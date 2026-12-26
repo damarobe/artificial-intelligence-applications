@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recommender Systems — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on recommender systems for students: ratings matrix, content-based and collaborative filtering, matrix factorisation, evaluation and feedback loops, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+@media (max-width:560px){table.cmp{font-size:13px}table.cmp th,table.cmp td{padding:6px 4px}table.cmp th{font-size:11px;letter-spacing:0}}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Recommender Systems</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Machine learning basics</div>
+  <h1>Recommender Systems</h1>
+  <p class="sub">A hands-on introduction to the algorithms behind “you might also like”: how computers learn your taste from ratings and clicks, and suggest what to watch, read or buy next.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 30 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>How user preferences are stored in a <b>ratings matrix</b>, and why it is mostly empty.</li>
+<li><b>Content-based filtering</b>: recommending items similar to what you already liked.</li>
+<li><b>Collaborative filtering</b>: recommending what similar people liked.</li>
+<li><b>Matrix factorisation</b>: discovering hidden “taste dimensions” from ratings alone.</li>
+<li>How recommenders are <b>evaluated</b>, and how they can create <b>feedback loops</b> and filter bubbles.</li>
+</ul>
+<p class="hint">Every figure is live. Rate the movies yourself in Figure 1 and your ratings are reused in Figure 4. Use the ▶ / ⏭ buttons to step through each animation; all recommendations are computed in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>Too many choices</h2>
+<p>Streaming services offer thousands of films, online shops millions of products, and music apps tens of millions of songs. Nobody can browse them all. A <b>recommender system</b> filters this huge catalogue down to a short list of items that a particular person is likely to enjoy. Recommenders decide much of what we see online: the next video, the products on a shop's front page, the posts in a social-media feed.</p>
+<p>Recommenders learn from two kinds of feedback:</p>
+<ul>
+<li><b>Explicit feedback</b>: ratings and reviews that users give on purpose, such as 4 stars out of 5.</li>
+<li><b>Implicit feedback</b>: behaviour such as clicks, purchases, watch time and skips. It is far more plentiful, but noisier: a click does not always mean you liked something (Hu, Koren &amp; Volinsky, 2008).</li>
+</ul>
+
+<h2 id="s2"><span class="n">2</span>The ratings matrix</h2>
+<p>The basic data structure is a table with one row per user and one column per item. Each cell holds a rating, or nothing if the user has not rated that item. Most cells are empty, because each person rates only a tiny fraction of the catalogue. The job of a recommender is to <b>predict the empty cells</b> and show each user the items with the highest predicted ratings.</p>
+<p>In Figure 1, seven people have rated ten (invented) movies. The bottom row is <b>you</b>: click a cell in your row to change your rating.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">The ratings matrix: add your own ratings</span><span class="tools"></span></div>
+  <div class="params">
+    <span class="hint" style="margin:0">Click a cell in the <b>You</b> row: each click cycles through 1–5 stars and back to empty.</span>
+    <button class="btn" type="button" data-act="clearyou">Clear my ratings</button>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 430" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">A table of 8 users by 10 movies. Filled cells show star ratings from 1 to 5; empty cells are unknown. The bottom row, You, can be edited by clicking.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-y)"></span>loved it (5)</span><span><span class="chip" style="background:var(--c-g)"></span>disliked (1)</span><span>empty = not rated yet</span></div>
+  <figcaption><b>Figure 1.</b> A tiny ratings matrix. Real ones have millions of users and items: in the Netflix Prize data set, about 99% of the cells were empty (Bennett &amp; Lanning, 2007). Your ratings are used again in Figure 4.</figcaption>
+</div></figure>
+
+<h2 id="s3"><span class="n">3</span>Content-based filtering: more of what you like</h2>
+<p>The simplest idea: if you liked a science-fiction action film, recommend other science-fiction action films. <b>Content-based</b> recommenders describe every item by its features, such as genres, actors, keywords or (for songs) tempo and mood (Pazzani &amp; Billsus, 2007). They build a <b>profile</b> of each user from the features of the items that user liked, and recommend the unseen items whose features match the profile best.</p>
+<div class="eq-words">your profile = features of liked items − features of disliked items &nbsp;·&nbsp; score(item) = how well the item's features match your profile</div>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">Content-based recommendations from genres</span><span class="tools"></span></div>
+  <div class="params">
+    <span class="hint" style="margin:0">Click a movie title to cycle: <b>neutral → 👍 like → 👎 dislike</b>.</span>
+    <button class="btn" type="button" data-act="clear">Clear likes</button>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 470" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">A grid of movies by genres, with dots marking each movie's genres. Your likes and dislikes are shown next to the titles, your profile appears as bars below the grid, and match scores for the other movies appear on the right.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 2.</b> Each movie is described by its genres (dots). The match score is the cosine similarity between your profile and the movie's genres (Section 4), ranging from −1 (opposite) through 0 (unrelated) to 1 (a perfect match). Content-based filtering can recommend brand-new items that nobody has rated yet, but it rarely surprises you: it only recommends more of the same.</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>Measuring similarity</h2>
+<p>To find people with similar taste, we need a number that says how alike two users' ratings are. A common choice is <b>cosine similarity</b>. Imagine each user's ratings as an arrow pointing from the origin. If two arrows point in the same direction, the users have the same taste (similarity close to 1). If they are at right angles, their tastes are unrelated (0). If they point in opposite directions, their tastes are opposite (−1).</p>
+<div class="eq-words">similarity = cosine of the angle between the two users' rating arrows</div>
+<p>Figure 3 shows two users and two movies, so the arrows can be drawn on paper. With ten movies the arrows live in ten dimensions, but the calculation is exactly the same.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Cosine similarity: the angle between two taste arrows</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Centre the ratings <input type="checkbox" data-p="centre"> (subtract 3, the middle of the scale)</label>
+    <label>Preset <select data-p="preset"><option value="alike" selected>Similar taste</option><option value="opp">Opposite taste</option><option value="unrel">Unrelated tastes</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 430" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">A plane with Galaxy Wars ratings on the horizontal axis and Love in Paris ratings on the vertical axis. Two draggable points, users A and B, are joined to the origin by arrows, and the angle between them is marked.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 3.</b> Drag the points A and B to change the two users' ratings (1–5 stars). Without centring, all ratings are positive, so every arrow points up and to the right and the similarity is always positive. Centring (subtracting a middle value or each user's average) lets “dislike” point the other way, which makes the similarity far more informative.</figcaption>
+</div></figure>
+
+<h2 id="s5"><span class="n">5</span>Collaborative filtering: people like you liked…</h2>
+<p><b>Collaborative filtering</b> ignores the item features completely. It uses only the ratings matrix: “people who agreed with you in the past will probably agree with you in the future” (Resnick et al., 1994). The classic <b>user-based</b> method works in three steps:</p>
+<ol>
+<li>Compute your similarity with every other user, using the movies you have both rated.</li>
+<li>Pick your <b>k nearest neighbours</b>: the k most similar users.</li>
+<li>Predict your rating of an unseen movie as a <b>similarity-weighted average</b> of your neighbours' ratings, adjusted for how generous each person usually is.</li>
+</ol>
+<p>Figure 4 uses <b>your ratings from Figure 1</b>. Change them there and come back to see your recommendations change.</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">User-based collaborative filtering with your ratings</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Neighbours k <select data-p="k"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+    <label>Min. movies in common <select data-p="minco"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label><input type="checkbox" data-p="centred" checked> adjust for each person's average</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 440" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">The ratings matrix with your row at the bottom, your similarity to each user as bars on the right, your nearest neighbours highlighted, and predicted ratings filled into your empty cells.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 4.</b> Similarities are computed only over the movies both people rated, and people with fewer movies in common than the minimum are ignored, because similarity based on one shared movie is unreliable. Untick “adjust for each person's average” to see why plain cosine similarity calls almost everyone a perfect match. The <b>item-based</b> variant compares movies instead of users (“people who liked this also liked…”); it was popularised by Amazon (Sarwar et al., 2001; Linden, Smith &amp; York, 2003).</figcaption>
+</div></figure>
+
+<h2 id="s6"><span class="n">6</span>Matrix factorisation: hidden taste dimensions</h2>
+<p>The breakthrough of the <b>Netflix Prize</b> competition (2006–2009) was <b>matrix factorisation</b> (Koren, Bell &amp; Volinsky, 2009). The idea is to describe every user <em>and</em> every item by a short list of numbers, called <b>latent factors</b> or <b>embeddings</b>, such that:</p>
+<div class="eq-words">predicted rating ≈ average + user's generosity + item's popularity + (user's taste numbers · item's numbers)</div>
+<p>Nobody tells the algorithm what the factors mean. It discovers them by gradient descent, adjusting all the numbers to match the known ratings. Often they turn out to be interpretable, for example “serious vs. light-hearted” or “for kids vs. for adults”. In Figure 5 we use just two factors, so each movie can be drawn as a point on a <b>taste map</b>. The data are generated from 40 imaginary users and 24 movies in four hidden genres. The algorithm sees only about 270 ratings, never the genres.</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">Matrix factorisation learns a taste map</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Learning rate <select data-p="lr"><option>0.01</option><option selected>0.03</option><option>0.1</option></select></label>
+    <label>Regularisation λ <select data-p="lam"><option>0</option><option selected>0.05</option><option>0.3</option><option>1</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+    <label><input type="checkbox" data-p="users" checked> show users</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 440" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">Left: a two-dimensional map in which each movie is a coloured point (colour = hidden genre) and each user a small grey dot. Right: prediction error on training and test ratings during training, with a dashed baseline.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-g)"></span>action</span><span><span class="chip" style="background:var(--c-h)"></span>romance</span><span><span class="chip" style="background:var(--c-y)"></span>animation</span><span><span class="chip" style="background:var(--c-x)"></span>documentary</span><span>grey dots = users</span></div>
+  <figcaption><b>Figure 5.</b> Each step is 2 passes (epochs) of stochastic gradient descent over the training ratings; 20% of the ratings are held back as a test set. The genre colours are added only for us: the algorithm never sees them. The error is RMSE (typical size of a prediction error, in stars). The dashed line is the error of always predicting the average rating. Compare λ = 0, 0.05, 0.3 and 1: with little regularisation the training error drops lowest, but the test error is what matters (with seed 1 it is best at λ = 0.3); with λ = 1 the model is held back so much that it is no better than predicting the average.</figcaption>
+</div></figure>
+
+<p>Modern systems use the same idea with dozens or hundreds of factors, and often replace the simple product by a neural network that also uses item features, user context and viewing history (Covington, Adams &amp; Sargin, 2016; He et al., 2017).</p>
+
+<h2 id="s7"><span class="n">7</span>Does it work? Evaluating recommenders</h2>
+<p>A recommender is useful if it puts things you will actually like near the top of the list. A standard test is <b>leave-one-out</b> evaluation: for each user, hide one item they rated highly, train on everything else, produce a top-5 list, and check whether the hidden item appears in it. The share of users for whom it does is the <b>hit rate at 5</b> (Herlocker et al., 2004).</p>
+<p>Figure 6 compares four approaches on the data from Figure 5:</p>
+<ul>
+<li><b>Random</b>: five random unseen movies, a baseline that any useful method must beat.</li>
+<li><b>Most popular</b>: the movies with the most good ratings overall. Everyone gets the same list.</li>
+<li><b>User-based kNN</b>: as in Section 5, with the 10 most similar users.</li>
+<li><b>Matrix factorisation</b>: as in Section 6.</li>
+</ul>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Leave-one-out test: who finds the hidden favourite?</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Data seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Left: for the current test user, the hidden favourite movie and the top-5 lists of four methods, with hits highlighted. Right: hit counts for each method so far.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 6.</b> One step per test user (users with fewer than three ratings or no rating of 4 or 5 are skipped). Coloured squares are movies, coloured by hidden genre; the outlined square is the held-out favourite. A small classroom test on synthetic data, not a benchmark: try a few seeds and see how stable the ranking of methods is.</figcaption>
+</div></figure>
+
+<p>Accuracy is not everything. Good recommenders also care about <b>diversity</b> (not ten nearly identical items), <b>novelty</b> and <b>serendipity</b> (pleasant surprises), <b>coverage</b> (whether niche items are ever shown), and <b>fairness</b> to both users and item creators. Real companies run <b>A/B tests</b>: they show different versions to different groups of users and measure long-term satisfaction.</p>
+
+<h2 id="s8"><span class="n">8</span>Feedback loops and filter bubbles</h2>
+<p>Recommenders do not only predict what people like; they also <b>shape</b> what people see, and therefore what they click. That click data then trains the next version of the recommender. This loop can amplify early luck: items that happen to be shown early get clicks, become “popular”, get shown even more, and good items that were never shown never get a chance. Similar loops can narrow what each person sees, a concern known as the <b>filter bubble</b> (Pariser, 2011; Chaney, Stewart &amp; Engelhardt, 2018).</p>
+<p>Figure 7 simulates a shop with 40 items of different (hidden) quality. Each visitor sees a top-5 list ranked by past clicks and clicks the first item they like. A little <b>exploration</b> (sometimes showing a random item, like ε-greedy in reinforcement learning) helps good items get discovered.</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">The popularity feedback loop</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Exploration <input type="range" data-p="eps" min="0" max="0.5" step="0.05" value="0"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="3" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 440" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">Top: bars of clicks per item, with items sorted from best to worst hidden quality, and the items currently recommended highlighted. Bottom right: average click rate over time, with and without exploration.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>currently in the top-5 list</span><span><span class="chip" style="background:var(--faint)"></span>other items</span><span>▲ = the 5 truly best items</span></div>
+  <figcaption><b>Figure 7.</b> Items are sorted left to right by their hidden appeal (chance of being clicked when shown); the system never sees it. Each step adds 50 visitors, for 2,000 in total. The line chart averages 30 simulated shops for your exploration level and for no exploration, so the effect is not a matter of luck.</figcaption>
+</div></figure>
+
+<p>Other challenges include the <b>cold-start problem</b> (new users and new items have no ratings yet, so content features or onboarding questions are needed), <b>privacy</b> (ratings can reveal sensitive information), <b>manipulation</b> (fake ratings and reviews), and <b>transparency</b> (“why am I seeing this?”).</p>
+
+<table class="cmp" aria-label="Comparison of approaches">
+<thead><tr><th>Approach</th><th>Uses</th><th>Strengths</th><th>Weaknesses</th></tr></thead>
+<tbody>
+<tr><td><b>Popularity</b></td><td>Counts of clicks or ratings</td><td>Simple; good for brand-new users</td><td>Not personal; reinforces the mainstream</td></tr>
+<tr><td><b>Content-based</b></td><td>Item features + your history</td><td>Works for new items; easy to explain</td><td>Little surprise; needs good features</td></tr>
+<tr><td><b>Collaborative (kNN)</b></td><td>The ratings matrix</td><td>No features needed; can surprise</td><td>Cold start; sparse data; slow at large scale</td></tr>
+<tr><td><b>Matrix factorisation</b></td><td>The ratings matrix</td><td>Accurate; compact; scales well</td><td>Cold start; factors are hard to explain</td></tr>
+</tbody></table>
+<p>Most real systems are <b>hybrids</b> that combine several of these signals.</p>
+
+<h2 id="s9"><span class="n">9</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s10"><span class="n">10</span>Summary</h2>
+<ol>
+<li>A recommender predicts the empty cells of a mostly empty user–item ratings matrix and shows the top-ranked items.</li>
+<li>Content-based filtering matches item features to a profile of what you liked.</li>
+<li>Collaborative filtering uses only ratings: similar users, or similar items, predict your taste.</li>
+<li>Cosine similarity measures the angle between rating vectors; centring the ratings makes it far more meaningful.</li>
+<li>Matrix factorisation learns hidden taste factors for users and items and predicts ratings from them.</li>
+<li>Recommenders are tested on held-out data (for example, hit rate at k), but diversity, novelty and fairness matter too.</li>
+<li>Recommenders influence the data they learn from, which can create feedback loops; exploration helps.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Ratings matrix</dt><dd>A table of users × items holding known ratings; most cells are empty.</dd>
+<dt>Explicit / implicit feedback</dt><dd>Ratings given on purpose / behaviour such as clicks, purchases and watch time.</dd>
+<dt>Sparsity</dt><dd>The share of empty cells in the ratings matrix.</dd>
+<dt>Content-based filtering</dt><dd>Recommending items whose features match a user's profile.</dd>
+<dt>Collaborative filtering</dt><dd>Recommending items based on the ratings of similar users (or similar items).</dd>
+<dt>Cosine similarity</dt><dd>The cosine of the angle between two vectors: 1 = same direction, 0 = unrelated, −1 = opposite.</dd>
+<dt>k nearest neighbours (kNN)</dt><dd>The k users (or items) most similar to the one in question.</dd>
+<dt>Matrix factorisation</dt><dd>Describing users and items with short vectors of latent factors whose product predicts ratings.</dd>
+<dt>Latent factor / embedding</dt><dd>A learned number (or vector) that captures a hidden aspect of taste or content.</dd>
+<dt>RMSE</dt><dd>Root mean squared error: the typical size of a prediction error.</dd>
+<dt>Hit rate at k</dt><dd>The share of test cases where the held-out item appears in the top-k list.</dd>
+<dt>Cold start</dt><dd>The problem of recommending for new users or new items that have no data yet.</dd>
+<dt>Filter bubble</dt><dd>A narrowing of what a person sees, caused by personalisation that keeps showing more of the same.</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Resnick, P., Iacovou, N., Suchak, M., Bergstrom, P., &amp; Riedl, J. (1994). GroupLens: An open architecture for collaborative filtering of netnews. <i>Proceedings of ACM CSCW</i>, 175–186.</li>
+<li>Sarwar, B., Karypis, G., Konstan, J., &amp; Riedl, J. (2001). Item-based collaborative filtering recommendation algorithms. <i>Proceedings of WWW</i>, 285–295.</li>
+<li>Linden, G., Smith, B., &amp; York, J. (2003). Amazon.com recommendations: Item-to-item collaborative filtering. <i>IEEE Internet Computing</i>, 7(1), 76–80.</li>
+<li>Herlocker, J. L., Konstan, J. A., Terveen, L. G., &amp; Riedl, J. T. (2004). Evaluating collaborative filtering recommender systems. <i>ACM Transactions on Information Systems</i>, 22(1), 5–53.</li>
+<li>Pazzani, M. J., &amp; Billsus, D. (2007). Content-based recommendation systems. In <i>The Adaptive Web</i> (LNCS 4321, pp. 325–341). Springer.</li>
+<li>Bennett, J., &amp; Lanning, S. (2007). The Netflix Prize. <i>Proceedings of KDD Cup and Workshop</i>.</li>
+<li>Hu, Y., Koren, Y., &amp; Volinsky, C. (2008). Collaborative filtering for implicit feedback datasets. <i>Proceedings of IEEE ICDM</i>, 263–272.</li>
+<li>Koren, Y., Bell, R., &amp; Volinsky, C. (2009). Matrix factorization techniques for recommender systems. <i>Computer</i>, 42(8), 30–37.</li>
+<li>Pariser, E. (2011). <i>The Filter Bubble: What the Internet Is Hiding from You</i>. Penguin Press.</li>
+<li>Covington, P., Adams, J., &amp; Sargin, E. (2016). Deep neural networks for YouTube recommendations. <i>Proceedings of ACM RecSys</i>, 191–198.</li>
+<li>He, X., Liao, L., Zhang, H., Nie, L., Hu, X., &amp; Chua, T.-S. (2017). Neural collaborative filtering. <i>Proceedings of WWW</i>, 173–182.</li>
+<li>Chaney, A. J. B., Stewart, B. M., &amp; Engelhardt, B. E. (2018). How algorithmic confounding in recommendation systems increases homogeneity and decreases utility. <i>Proceedings of ACM RecSys</i>, 224–232.</li>
+<li>Ricci, F., Rokach, L., &amp; Shapira, B. (Eds.). (2022). <i>Recommender Systems Handbook</i> (3rd ed.). Springer.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run in your browser. The movies, users and ratings are invented. Figures 5–7 use synthetic data generated with hidden tastes, so that we know the “right answers”. None of the demos reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Recommender Systems — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ===================== Recommender-system core ===================== */
+const RS = (() => {
+  const R = (typeof Train !== 'undefined') ? Train : require('../parts/train.js');
+  // ---------- small hand-made data set ----------
+  const MOVIES = ['Galaxy Wars', 'Robot Uprising', 'Car Chase 3', 'Love in Paris', 'Wedding Season', 'Laugh Out Loud', 'Pixel Pets', 'Dragon Friends', 'Haunted Manor', 'Deep Ocean'];
+  const GENRES = ['action', 'sci-fi', 'romance', 'comedy', 'animation', 'horror', 'documentary'];
+  const FEAT = [
+    [1, 1, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 1, 1, 0, 0], [0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 0, 1]
+  ];
+  const USERS = ['Ana', 'Ben', 'Chloe', 'Dev', 'Eva', 'Finn', 'Gia'];
+  const RATINGS = [
+    [0, 1, 0, 5, 5, 4, 0, 2, 0, 3],
+    [5, 4, 5, 1, 0, 2, 0, 0, 4, 0],
+    [0, 0, 1, 0, 3, 4, 5, 5, 0, 2],
+    [4, 5, 0, 0, 1, 0, 2, 0, 3, 4],
+    [1, 0, 2, 4, 0, 5, 3, 0, 0, 0],
+    [5, 0, 4, 2, 1, 0, 0, 3, 5, 0],
+    [0, 2, 0, 3, 0, 4, 5, 4, 0, 0]
+  ];
+  const YOU_DEFAULT = [5, 0, 4, 0, 0, 2, 0, 0, 0, 0];
+  const you = YOU_DEFAULT.slice(), youListeners = [];
+  const setYou = (i, v) => { you[i] = v; youListeners.forEach(f => f()); };
+  const resetYou = () => { YOU_DEFAULT.forEach((v, i) => (you[i] = v)); youListeners.forEach(f => f()); };
+  const mean = a => { const r = a.filter(v => v > 0); return r.length ? r.reduce((x, y) => x + y, 0) / r.length : 0; };
+  // similarity on co-rated items; centred = subtract each user's own mean first
+  function sim(a, b, centred) {
+    const ma = centred ? mean(a) : 0, mb = centred ? mean(b) : 0; let dot = 0, na = 0, nb = 0, co = 0;
+    for (let i = 0; i < a.length; i++) if (a[i] > 0 && b[i] > 0) { const x = a[i] - ma, y = b[i] - mb; dot += x * y; na += x * x; nb += y * y; co++; }
+    return { s: na > 0 && nb > 0 ? dot / Math.sqrt(na * nb) : 0, co };
+  }
+  // user-based kNN prediction for user vector u against matrix M
+  function knn(u, M, k, centred, minCo = 1) {
+    const sims = M.map((v, j) => ({ j, ...sim(u, v, centred) }));
+    const nb = sims.filter(x => x.s > 0 && x.co >= minCo).sort((a, b) => b.s - a.s).slice(0, k);
+    const mu = mean(u), preds = [];
+    for (let i = 0; i < u.length; i++) {
+      if (u[i] > 0) { preds.push(null); continue; }
+      let num = 0, den = 0; const used = [];
+      for (const n of nb) { const r = M[n.j][i]; if (r > 0) { num += n.s * (centred ? r - mean(M[n.j]) : r); den += n.s; used.push({ j: n.j, r, s: n.s }); } }
+      preds.push(den > 0 ? { p: Math.max(1, Math.min(5, (centred ? mu : 0) + num / den)), used } : null);
+    }
+    return { sims, nb, preds };
+  }
+  // ---------- synthetic data with hidden tastes ----------
+  const GROUPS = ['action', 'romance', 'animation', 'documentary'], GVEC = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function synth(seed, nU = 40, nI = 24, density = 0.35) {
+    const r = R.rngFrom(seed), g = () => R.gauss(r);
+    const items = [...Array(nI)].map((_, i) => { const grp = i % 4; return { grp, v: [GVEC[grp][0] + 0.25 * g(), GVEC[grp][1] + 0.25 * g()] }; });
+    const users = [...Array(nU)].map(() => { const a = r() * 2 * Math.PI, m = 0.6 + r() * 0.8; return [m * Math.cos(a), m * Math.sin(a)]; });
+    const ratings = [];
+    for (let u = 0; u < nU; u++) for (let i = 0; i < nI; i++) if (r() < density) {
+      const s = 3 + 1.6 * (users[u][0] * items[i].v[0] + users[u][1] * items[i].v[1]) + 0.5 * g();
+      ratings.push({ u, i, r: Math.max(1, Math.min(5, Math.round(s))) });
+    }
+    return { nU, nI, items, users, ratings };
+  }
+  // ---------- matrix factorisation (2 factors) trained with SGD ----------
+  function mfTrain(data, train, test, P_) {
+    const { nU, nI } = data, r = R.rngFrom(P_.seed), K = 2;
+    const mu = train.reduce((a, x) => a + x.r, 0) / train.length;
+    const Pu = [...Array(nU)].map(() => [0.1 * R.gauss(r), 0.1 * R.gauss(r)]), Qi = [...Array(nI)].map(() => [0.1 * R.gauss(r), 0.1 * R.gauss(r)]);
+    const bu = new Array(nU).fill(0), bi = new Array(nI).fill(0);
+    const pred = (u, i) => mu + bu[u] + bi[i] + Pu[u][0] * Qi[i][0] + Pu[u][1] * Qi[i][1];
+    const rmse = set => Math.sqrt(set.reduce((a, x) => a + (Math.max(1, Math.min(5, pred(x.u, x.i))) - x.r) ** 2, 0) / set.length);
+    const base = set => Math.sqrt(set.reduce((a, x) => a + (mu - x.r) ** 2, 0) / set.length);
+    const snaps = [{ P: Pu.map(p => p.slice()), Q: Qi.map(q => q.slice()), tr: rmse(train), te: rmse(test), ep: 0 }];
+    const order = train.map((_, k) => k);
+    for (let ep = 1; ep <= P_.epochs; ep++) {
+      for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+      for (const k of order) {
+        const { u, i, r: y } = train[k], e = y - pred(u, i), lr = P_.lr, lam = P_.lam;
+        bu[u] += lr * (e - lam * bu[u]); bi[i] += lr * (e - lam * bi[i]);
+        for (let f = 0; f < K; f++) { const pu = Pu[u][f], qi = Qi[i][f]; Pu[u][f] += lr * (e * qi - lam * pu); Qi[i][f] += lr * (e * pu - lam * qi); }
+      }
+      if (ep % P_.per === 0) snaps.push({ P: Pu.map(p => p.slice()), Q: Qi.map(q => q.slice()), tr: rmse(train), te: rmse(test), ep });
+    }
+    return { snaps, mu, baseTr: base(train), baseTe: base(test), pred, bu, bi, Pu, Qi };
+  }
+  function split(data, frac, seed) { const r = R.rngFrom(seed), tr = [], te = []; for (const x of data.ratings) (r() < frac ? te : tr).push(x); return { train: tr, test: te }; }
+  // ---------- leave-one-out evaluation ----------
+  function evaluate(data, seed, K = 5) {
+    const r = R.rngFrom(seed), { nU, nI } = data, held = [], train = [];
+    const byU = [...Array(nU)].map(() => []); data.ratings.forEach(x => byU[x.u].push(x));
+    for (let u = 0; u < nU; u++) {
+      const liked = byU[u].filter(x => x.r >= 4);
+      const h = liked.length >= 1 && byU[u].length >= 3 ? liked[Math.floor(r() * liked.length)] : null;
+      held.push(h); byU[u].forEach(x => { if (x !== h) train.push(x); });
+    }
+    const M = [...Array(nU)].map(() => new Array(nI).fill(0)); train.forEach(x => (M[x.u][x.i] = x.r));
+    const cnt = new Array(nI).fill(0), sum = new Array(nI).fill(0); train.forEach(x => { cnt[x.i]++; sum[x.i] += x.r; });
+    const pop = [...Array(nI)].map((_, i) => i).sort((a, b) => (cnt[b] * (sum[b] / Math.max(1, cnt[b])) - cnt[a] * (sum[a] / Math.max(1, cnt[a]))));
+    const mf = mfTrain(data, train, train.slice(0, 1), { seed: seed + 1, lr: 0.03, lam: 0.05, epochs: 60, per: 60 });
+    const rows = [];
+    for (let u = 0; u < nU; u++) {
+      if (!held[u]) continue;
+      const seen = new Set(train.filter(x => x.u === u).map(x => x.i)), cand = [...Array(nI)].map((_, i) => i).filter(i => !seen.has(i));
+      const popList = pop.filter(i => !seen.has(i)).slice(0, K);
+      const others = M.filter((_, j) => j !== u), kn = knn(M[u], others, 10, true);
+      const knnList = cand.slice().sort((a, b) => ((kn.preds[b] ? kn.preds[b].p : 0) - (kn.preds[a] ? kn.preds[a].p : 0))).slice(0, K);
+      const mfList = cand.slice().sort((a, b) => mf.pred(u, b) - mf.pred(u, a)).slice(0, K);
+      const rr = R.rngFrom(seed * 7 + u), sh = cand.slice(); for (let q = sh.length - 1; q > 0; q--) { const z = Math.floor(rr() * (q + 1)); [sh[q], sh[z]] = [sh[z], sh[q]]; } const rnd = sh.slice(0, K);
+      rows.push({ u, held: held[u].i, nCand: cand.length, lists: { random: rnd, popular: popList, knn: knnList, mf: mfList } });
+    }
+    return { rows, K };
+  }
+  // ---------- popularity feedback loop ----------
+  function feedback(seed, eps, nUsers, per, nItems = 40, slots = 5) {
+    const r = R.rngFrom(seed), appeal = [...Array(nItems)].map(() => 0.04 + r() * 0.36);
+    const clicks = appeal.map(() => (r() < 0.5 ? 1 : 0)), hist = [], shownCount = new Array(nItems).fill(0); let total = 0;
+    const snap = (t, rec) => hist.push({ t, clicks: clicks.slice(), rec: rec.slice(), total, shown: shownCount.slice() });
+    let rec = [];
+    const top = () => [...Array(nItems)].map((_, i) => i).sort((a, b) => clicks[b] - clicks[a] || a - b).slice(0, slots);
+    rec = top(); snap(0, rec);
+    for (let t = 1; t <= nUsers; t++) {
+      rec = top();
+      const shown = rec.map(i => (r() < eps ? Math.floor(r() * nItems) : i));
+      for (const i of shown) { shownCount[i]++; if (r() < appeal[i]) { clicks[i]++; total++; break; } }
+      if (t % per === 0) snap(t, top());
+    }
+    return { appeal, hist };
+  }
+  return { MOVIES, GENRES, FEAT, USERS, RATINGS, YOU_DEFAULT, you, setYou, resetYou, onYou: f => youListeners.push(f), mean, sim, knn, GROUPS, synth, split, mfTrain, evaluate, feedback };
+})();
+if (typeof module !== 'undefined') module.exports = RS;
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display', 'paint-order', 'stroke-linejoin'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ shared ratings-matrix view ============================ */
+const ratingFill = r => (r <= 0 ? 'var(--bg)' : r >= 4 ? `color-mix(in srgb, var(--c-y) ${r === 5 ? 55 : 32}%, var(--bg))` : r <= 2 ? `color-mix(in srgb, var(--c-g) ${r === 1 ? 45 : 26}%, var(--bg))` : 'color-mix(in srgb, var(--faint) 30%, var(--bg))');
+function matrixView(svg, X0, Y0, CW, CH) {
+  const nM = RS.MOVIES.length, rows = RS.USERS.concat(['You']), g = S(svg, 'g'), cells = [], txt = [], names = [];
+  RS.MOVIES.forEach((m, j) => T(g, X0 + (j + 0.5) * CW, Y0 - 8, m, 'ts', { transform: `rotate(-38 ${X0 + (j + 0.5) * CW} ${Y0 - 8})`, 'font-weight': 600, class: 'ts t' }));
+  const colHl = S(g, 'rect', { y: Y0 - 2, width: CW, height: rows.length * CH + 4, class: 'nofill sh', 'stroke-width': 3, opacity: 0, rx: 3 });
+  rows.forEach((u, r) => {
+    names.push(T(g, X0 - 10, Y0 + (r + 0.5) * CH + 5, u, 't', { 'text-anchor': 'end', 'font-weight': r === rows.length - 1 ? 700 : 500, 'font-size': 14 }));
+    cells.push([]); txt.push([]);
+    for (let j = 0; j < nM; j++) {
+      cells[r].push(S(g, 'rect', { x: X0 + j * CW, y: Y0 + r * CH, width: CW, height: CH, class: 'sm', 'stroke-width': 1 }));
+      txt[r].push(T(g, X0 + (j + 0.5) * CW, Y0 + (r + 0.5) * CH + 5, '', 't mono', { 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }));
+    }
+  });
+  S(g, 'rect', { x: X0, y: Y0, width: nM * CW, height: rows.length * CH, class: 'nofill sf', 'stroke-width': 1.6 });
+  S(g, 'line', { x1: X0, x2: X0 + nM * CW, y1: Y0 + RS.USERS.length * CH, y2: Y0 + RS.USERS.length * CH, class: 'sf', 'stroke-width': 2.4 });
+  const rowHl = S(g, 'rect', { x: X0 - 2, width: nM * CW + 4, height: CH + 4, class: 'nofill sh', 'stroke-width': 3, opacity: 0, rx: 3 });
+  const rowsHl = RS.USERS.map((_, r) => S(g, 'rect', { x: X0 - 92, y: Y0 + r * CH + 2, width: 90 + nM * CW, height: CH - 4, class: 'fhl', opacity: 0, rx: 4 }));
+  rowsHl.forEach(h => g.insertBefore(h, g.firstChild));
+  function fill(M, empty = '') {
+    M.forEach((row, r) => row.forEach((v, j) => { cells[r][j].style.fill = ratingFill(v); txt[r][j].textContent = v > 0 ? v + '★' : empty; txt[r][j].setAttribute('class', v > 0 ? 't mono' : 'tm mono'); }));
+  }
+  return { g, cells, txt, names, colHl, rowHl, rowsHl, fill, rows };
+}
+/* ============================ Figure 1: ratings matrix ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const X0 = 110, Y0 = 130, CW = 54, CH = 34, nM = RS.MOVIES.length, YR = RS.USERS.length;
+  const MV = matrixView(svg, X0, Y0, CW, CH);
+  MV.cells[YR].forEach((c, j) => { c.style.cursor = 'pointer'; c.style.pointerEvents = 'all'; MV.txt[YR][j].style.pointerEvents = 'none'; c.addEventListener('click', () => { RS.setYou(j, (RS.you[j] + 1) % 6); }); });
+  MV.txt[YR].forEach(t => (t.style.pointerEvents = 'none'));
+  fig.querySelector('[data-act="clearyou"]').addEventListener('click', () => { for (let j = 0; j < nM; j++) RS.you[j] = 0; RS.setYou(0, 0); });
+  RS.onYou(() => st.refresh(0));
+  const RX = 700, stats = [0, 1, 2, 3, 4].map(i => T(svg, RX, 150 + i * 30, '', 't', { 'font-size': 14.5 }));
+  T(svg, RX, 120, 'Facts about this matrix', 't', { 'font-weight': 700, 'font-size': 15 });
+  const COUNT = 5;
+  function state(k) { return { k }; }
+  function draw(s, k) {
+    const M = RS.RATINGS.concat([RS.you]);
+    MV.fill(M, k >= 1 ? '?' : '');
+    MV.rowHl.setAttribute('y', Y0 + YR * CH - 2); MV.rowHl.setAttribute('opacity', k === 2 ? 1 : 0);
+    const filled = M.flat().filter(v => v > 0).length, tot = M.length * nM, mine = RS.you.filter(v => v > 0).length;
+    const lines = [`${M.length} users × ${nM} movies = ${tot} cells`, `known ratings: ${filled} (${Math.round(filled / tot * 100)}%)`, `empty cells: ${tot - filled} (${Math.round((tot - filled) / tot * 100)}%)`, `your ratings: ${mine} of ${nM}`, k === 4 ? `to predict for you: ${nM - mine} movies` : ''];
+    stats.forEach((t, i) => { t.textContent = k >= 3 || i === 3 ? lines[i] : ''; t.setAttribute('class', i === 4 ? 'fh' : 't'); });
+  }
+  function text(k) {
+    const mine = RS.you.filter(v => v > 0).length;
+    switch (k) {
+      case 0: return { h: 'Users × items', p: 'Each row is a person and each column is a movie. Green cells are high ratings and red cells low ones.' };
+      case 1: return { h: 'Most cells are unknown', p: 'A question mark means the person has not rated that movie. They might love it or hate it: we do not know.' };
+      case 2: return { h: 'This row is you', p: `You have rated ${mine} movie${mine === 1 ? '' : 's'}. Click your cells to rate more (or fewer). An action fan's ratings are filled in to start with.` };
+      case 3: return { h: 'Sparsity', p: 'Even in this small example, many cells are empty. In real systems over 99% of the matrix is typically empty, because nobody can rate more than a tiny part of a huge catalogue.' };
+      default: return { h: 'The recommender’s job', p: `Predict your empty cells, then recommend the movies with the highest predictions. Sections 3–6 show four ways of doing that; Figure 4 uses exactly these ratings.` };
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2400, onReset: () => RS.resetYou() });
+  return st;
+}
+const divFill = (v, scale) => { const a = Math.round(Math.min(1, Math.abs(v) / (scale || 1)) * 80); return `color-mix(in srgb, var(${v >= 0 ? "--c-h" : "--c-x"}) ${a}%, var(--bg))`; };
+/* ============================ Figure 2: content-based filtering ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const nM = RS.MOVIES.length, nG = RS.GENRES.length, GX = 250, GW = 48, RY = 110, RH = 30;
+  const DEF = [1, 0, 1, -1, 0, 0, 0, 0, 0, 0];
+  let like = DEF.slice();
+  fig.querySelector('[data-act="clear"]').addEventListener('click', () => { like = new Array(nM).fill(0); st.refresh(0); });
+  const cos = (a, b) => { let d = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return na && nb ? d / Math.sqrt(na * nb) : 0; };
+  RS.GENRES.forEach((g, j) => T(svg, GX + (j + 0.5) * GW, RY - 10, g, 't ts', { transform: `rotate(-38 ${GX + (j + 0.5) * GW} ${RY - 10})`, 'font-weight': 600 }));
+  const rowHl = RS.MOVIES.map((_, i) => S(svg, 'rect', { x: 20, y: RY + i * RH + 2, width: 910, height: RH - 4, rx: 4, class: 'fhl', opacity: 0 }));
+  const titles = [], icons = [], dots = [];
+  RS.MOVIES.forEach((m, i) => {
+    const y = RY + (i + 0.5) * RH + 5;
+    const t = T(svg, 200, y, m, 't', { 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600 }); t.style.cursor = 'pointer';
+    const ic = T(svg, 222, y, '', 't', { 'text-anchor': 'middle', 'font-size': 15 }); ic.style.cursor = 'pointer';
+    const hit = S(svg, 'rect', { x: 30, y: RY + i * RH, width: 210, height: RH, fill: 'transparent', style: 'cursor:pointer' });
+    hit.addEventListener('click', () => { like[i] = like[i] === 0 ? 1 : like[i] === 1 ? -1 : 0; st.refresh(0); });
+    titles.push(t); icons.push(ic);
+    dots.push(RS.FEAT[i].map((f, j) => { S(svg, 'rect', { x: GX + j * GW, y: RY + i * RH, width: GW, height: RH, class: 'nofill sm', 'stroke-width': 0.6 }); return f ? S(svg, 'circle', { cx: GX + (j + 0.5) * GW, cy: RY + (i + 0.5) * RH, r: 8, class: 'fw' }) : null; }));
+  });
+  // profile row
+  const PY = RY + nM * RH + 26;
+  T(svg, 200, PY + 18, 'your profile', 't', { 'text-anchor': 'end', 'font-size': 14, 'font-weight': 700 });
+  const prof = RS.GENRES.map((_, j) => ({ r: S(svg, 'rect', { x: GX + j * GW + 3, y: PY, width: GW - 6, height: 28, rx: 4 }), t: T(svg, GX + (j + 0.5) * GW, PY + 19, '', 't mono', { 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }) }));
+  // scores
+  const SX0 = 640, SXC = 785, SW = 140;
+  T(svg, SXC, RY - 30, 'match score (−1 … 1)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'line', { x1: SXC, x2: SXC, y1: RY, y2: RY + nM * RH, class: 'lnm' });
+  const bars = RS.MOVIES.map((_, i) => ({ b: S(svg, 'rect', { y: RY + i * RH + 7, height: RH - 14, rx: 3 }), t: T(svg, 0, RY + (i + 0.5) * RH + 5, '', 'ts mono', { 'font-weight': 700 }) }));
+  const rank = RS.MOVIES.map((_, i) => T(svg, 620, RY + (i + 0.5) * RH + 5, '', 'fh', { 'text-anchor': 'end', 'font-weight': 700, 'font-size': 13 }));
+  function compute() {
+    const p = new Array(nG).fill(0); like.forEach((l, i) => { if (l) RS.FEAT[i].forEach((f, j) => (p[j] += l * f)); });
+    const sc = RS.MOVIES.map((_, i) => (like[i] ? null : cos(p, RS.FEAT[i])));
+    const order = sc.map((v, i) => [v, i]).filter(x => x[0] !== null).sort((a, b) => b[0] - a[0]);
+    return { p, sc, top: order.slice(0, 3).map(x => x[1]) };
+  }
+  const COUNT = 5;
+  function state(k) { return { k }; }
+  function draw(s, k) {
+    const { p, sc, top } = compute(), pm = Math.max(1, ...p.map(Math.abs));
+    icons.forEach((ic, i) => { ic.textContent = like[i] === 1 ? '👍' : like[i] === -1 ? '👎' : '·'; });
+    titles.forEach((t, i) => t.setAttribute('class', like[i] ? 't' : 'tm'));
+    rowHl.forEach((h, i) => h.setAttribute('opacity', (k === 1 && like[i]) || (k === 4 && top.includes(i)) ? 1 : 0));
+    prof.forEach((o, j) => { o.r.style.fill = k >= 2 ? divFill(p[j], pm) : 'var(--bg)'; o.r.setAttribute('class', 'sm'); o.t.textContent = k >= 2 ? (p[j] > 0 ? '+' : '') + p[j] : ''; });
+    bars.forEach((o, i) => {
+      const v = sc[i], show = k >= 3 && v !== null;
+      const w = show ? Math.abs(v) * SW / 2 * 2 / 2 : 0;
+      o.b.setAttribute('x', v >= 0 ? SXC : SXC - w); o.b.setAttribute('width', Math.max(0.001, w)); o.b.setAttribute('class', v >= 0 ? 'fh' : 'fx'); o.b.setAttribute('opacity', show ? 1 : 0);
+      o.t.setAttribute('x', v >= 0 ? SXC + w + 6 : SXC - w - 6); o.t.setAttribute('text-anchor', v >= 0 ? 'start' : 'end');
+      o.t.textContent = k >= 3 ? (v === null ? (like[i] === 1 ? 'you liked it' : 'you disliked it') : fmt(v, 2)) : '';
+      o.t.setAttribute('class', v === null ? 'tm ts' : 'ts mono');
+      if (v === null) { o.t.setAttribute('x', SXC + 8); o.t.setAttribute('text-anchor', 'start'); }
+      rank[i].textContent = k === 4 && top.includes(i) ? `#${top.indexOf(i) + 1}` : '';
+    });
+  }
+  function text(k) {
+    const { p, sc, top } = compute(), nl = like.filter(l => l).length;
+    switch (k) {
+      case 0: return { h: 'Describe every movie by its features', p: 'Each row shows which genres a movie belongs to. Real systems use many more features: actors, director, keywords, even features computed from the trailer or the plot summary.' };
+      case 1: return { h: 'Tell the system what you like', p: nl ? `You have ${like.filter(l => l === 1).length} like${like.filter(l => l === 1).length === 1 ? '' : 's'} and ${like.filter(l => l === -1).length} dislike${like.filter(l => l === -1).length === 1 ? '' : 's'} (highlighted). Click any title to change it.` : 'You have not liked or disliked anything yet. Click some titles!' };
+      case 2: { const best = p.indexOf(Math.max(...p)); return { h: 'Build your profile', p: nl ? `Add up the genres of the movies you liked and subtract those you disliked. Your strongest genre is <b>${RS.GENRES[best]}</b> (${p[best] > 0 ? '+' : ''}${p[best]}).` : 'With no likes, the profile is empty, so nothing can be recommended: this is the <b>cold-start problem</b>.' }; }
+      case 3: return { h: 'Score every other movie', p: 'Each unrated movie gets a score: the cosine similarity between your profile and its genres. Movies sharing your favourite genres score high; movies in genres you disliked score negative.' };
+      default: {
+        if (!top.length || sc[top[0]] <= 0) return { h: 'Nothing matches yet', p: 'No movie has a positive score. Like a few more movies to get recommendations.' };
+        const liked = like.map((l, i) => (l === 1 ? i : -1)).filter(i => i >= 0);
+        const why = liked.length ? liked.map(i => [cos(RS.FEAT[i], RS.FEAT[top[0]]), i]).sort((a, b) => b[0] - a[0])[0][1] : null;
+        return { h: `Top pick: ${RS.MOVIES[top[0]]}`, p: `Recommendations: ${top.filter(i => sc[i] > 0).map(i => `<b>${RS.MOVIES[i]}</b> (${fmt(sc[i], 2)})`).join(', ')}. A content-based system can explain itself: “because you liked ${why !== null ? RS.MOVIES[why] : 'similar movies'}”.` };
+      }
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2400, onReset: () => { like = DEF.slice(); } });
+  return st;
+}
+/* ============================ Figure 3: cosine similarity in 2D ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f3');
+  const PRE = { alike: [[5, 1], [4, 2]], opp: [[5, 1], [1, 5]], unrel: [[5, 3], [3, 5]] };
+  let A = [5, 1], B = [4, 2];
+  const prm = bindParams(fig, {}, key => { if (key === 'preset') { [A, B] = PRE[prm.P.preset].map(p => p.slice()); } st.refresh(key === 'centre' ? 500 : 250); });
+  const X0 = 70, Y0 = 395, SC = 62, px = v => X0 + v * SC, py = v => Y0 - v * SC;
+  S(svg, 'rect', { x: px(0), y: py(5.6), width: 5.6 * SC, height: 5.6 * SC, class: 'nofill sm' });
+  for (let v = 1; v <= 5; v++) { S(svg, 'line', { x1: px(v), x2: px(v), y1: py(0), y2: py(5.6), class: 'grid' }); S(svg, 'line', { y1: py(v), y2: py(v), x1: px(0), x2: px(5.6), class: 'grid' }); T(svg, px(v), Y0 + 18, v + '★', 'tm ts', { 'text-anchor': 'middle' }); T(svg, X0 - 8, py(v) + 4, v + '★', 'tm ts', { 'text-anchor': 'end' }); }
+  T(svg, px(5.6), Y0 + 36, 'rating of Galaxy Wars →', 'tm ts', { 'text-anchor': 'end' });
+  T(svg, X0, py(5.6) - 10, '↑ rating of Love in Paris', 'tm ts');
+  const axX = S(svg, 'line', { class: 'sf', 'stroke-width': 1.4 }), axY = S(svg, 'line', { class: 'sf', 'stroke-width': 1.4 });
+  const org = S(svg, 'circle', { r: 5, class: 'ff' });
+  const arc = S(svg, 'path', { class: 'nofill sw', 'stroke-width': 3 });
+  const tAng = T(svg, 0, 0, '', 'ts fw halo', { 'font-weight': 700 });
+  const vA = S(svg, 'line', { class: 'sh', 'stroke-width': 3, 'marker-end': AH('h') }), vB = S(svg, 'line', { class: 'sx', 'stroke-width': 3, 'marker-end': AH('x') });
+  const pA = S(svg, 'circle', { r: 11, class: 'fh', stroke: 'white', 'stroke-width': 2, style: 'cursor:grab' }), pB = S(svg, 'circle', { r: 11, class: 'fx', stroke: 'white', 'stroke-width': 2, style: 'cursor:grab' });
+  const lA = T(svg, 0, 0, 'A', 't', { 'font-weight': 700, 'font-size': 15 }), lB = T(svg, 0, 0, 'B', 't', { 'font-weight': 700, 'font-size': 15 });
+  let drag = null;
+  const toR = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return [clamp(Math.round((p.x - X0) / SC * 2) / 2, 1, 5), clamp(Math.round((Y0 - p.y) / SC * 2) / 2, 1, 5)]; };
+  for (const [el, who] of [[pA, 'A'], [pB, 'B']]) {
+    el.addEventListener('pointerdown', e => { drag = who; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+    el.addEventListener('pointermove', e => { if (drag !== who) return; const r = toR(e); if (who === 'A') A = r; else B = r; st.refresh(0); });
+    el.addEventListener('pointerup', () => (drag = null));
+  }
+  // right panel
+  const RX = 520;
+  const lines = [0, 1, 2, 3, 4, 5].map(i => T(svg, RX, 70 + i * 32, '', 't mono', { 'font-size': 14.5 }));
+  const SX0 = RX + 10, SX1 = 920, SY = 330, sx = c => SX0 + (c + 1) / 2 * (SX1 - SX0);
+  S(svg, 'line', { x1: SX0, x2: SX1, y1: SY, y2: SY, class: 'ln', 'stroke-width': 2 });
+  [[-1, 'opposite'], [0, 'unrelated'], [1, 'same taste']].forEach(([c, t]) => { S(svg, 'line', { x1: sx(c), x2: sx(c), y1: SY - 6, y2: SY + 6, class: 'ln' }); T(svg, sx(c), SY + 24, `${c > 0 ? '+' : ''}${c}  ${t}`, 'tm ts', { 'text-anchor': 'middle' }); });
+  const mk = S(svg, 'path', { d: 'M0,0 L-9,-16 L9,-16 Z', class: 'fw' });
+  const tC = T(svg, 0, SY - 24, '', 'ts fw', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const calc = c => { const o = c ? 3 : 0, a = [A[0] - o, A[1] - o], b = [B[0] - o, B[1] - o], dot = a[0] * b[0] + a[1] * b[1], na = Math.hypot(...a), nb = Math.hypot(...b), cs = na && nb ? dot / (na * nb) : 0; return { o, a, b, dot, na, nb, cs, ang: Math.acos(clamp(cs, -1, 1)) * 180 / Math.PI }; };
+  const COUNT = 5;
+  function state(k) { const o = prm.P.centre ? 3 : 0; return { o, A: A.slice(), B: B.slice() }; }
+  function draw(s, k) {
+    const o = s.o, Ap = s.A, Bp = s.B, c = calc(prm.P.centre);
+    axX.setAttribute('x1', px(0)); axX.setAttribute('x2', px(5.6)); axX.setAttribute('y1', py(o)); axX.setAttribute('y2', py(o));
+    axY.setAttribute('y1', py(0)); axY.setAttribute('y2', py(5.6)); axY.setAttribute('x1', px(o)); axY.setAttribute('x2', px(o));
+    org.setAttribute('cx', px(o)); org.setAttribute('cy', py(o));
+    pA.setAttribute('cx', px(Ap[0])); pA.setAttribute('cy', py(Ap[1])); pB.setAttribute('cx', px(Bp[0])); pB.setAttribute('cy', py(Bp[1]));
+    lA.setAttribute('x', px(Ap[0]) + 14); lA.setAttribute('y', py(Ap[1]) - 10); lB.setAttribute('x', px(Bp[0]) + 14); lB.setAttribute('y', py(Bp[1]) - 10);
+    const shorten = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); return L < 0.3 ? q : [q[0] - dx / L * 0.2, q[1] - dy / L * 0.2]; };
+    const aE = shorten([o, o], Ap), bE = shorten([o, o], Bp);
+    for (const [v, e] of [[vA, aE], [vB, bE]]) { v.setAttribute('x1', px(o)); v.setAttribute('y1', py(o)); v.setAttribute('x2', px(e[0])); v.setAttribute('y2', py(e[1])); v.setAttribute('opacity', k >= 1 ? 1 : 0); }
+    const a1 = Math.atan2(Ap[1] - o, Ap[0] - o), a2 = Math.atan2(Bp[1] - o, Bp[0] - o), R = 46;
+    let d1 = a1, d2 = a2; if (Math.abs(d2 - d1) > Math.PI) { if (d2 > d1) d1 += 2 * Math.PI; else d2 += 2 * Math.PI; }
+    const sweep = d2 > d1 ? 0 : 1;
+    arc.setAttribute('d', `M${px(o) + R * Math.cos(d1)},${py(o) - R * Math.sin(d1)} A${R},${R} 0 0 ${sweep} ${px(o) + R * Math.cos(d2)},${py(o) - R * Math.sin(d2)}`);
+    arc.setAttribute('opacity', k >= 2 && c.na && c.nb ? 1 : 0);
+    const mid = (d1 + d2) / 2; tAng.setAttribute('x', px(o) + (R + 16) * Math.cos(mid) - 12); tAng.setAttribute('y', py(o) - (R + 16) * Math.sin(mid) + 4); tAng.textContent = k >= 2 ? `${Math.round(c.ang)}°` : ''; tAng.setAttribute('opacity', k >= 2 ? 1 : 0);
+    const L = [
+      `A = (${fmt(c.a[0], 1)}, ${fmt(c.a[1], 1)})   B = (${fmt(c.b[0], 1)}, ${fmt(c.b[1], 1)})`,
+      k >= 3 ? `A·B = ${fmt(c.a[0], 1)}×${fmt(c.b[0], 1)} + ${fmt(c.a[1], 1)}×${fmt(c.b[1], 1)} = ${fmt(c.dot, 2)}` : '',
+      k >= 3 ? `length A = ${fmt(c.na, 2)}   length B = ${fmt(c.nb, 2)}` : '',
+      k >= 3 ? `cosine = ${fmt(c.dot, 2)} ÷ (${fmt(c.na, 2)} × ${fmt(c.nb, 2)}) = ${fmt(c.cs, 2)}` : '',
+      k >= 2 ? `angle = ${Math.round(c.ang)}°` : '',
+      prm.P.centre ? '(ratings centred: 3 subtracted)' : ''
+    ];
+    lines.forEach((l, i) => { l.textContent = L[i]; l.setAttribute('class', i === 3 ? 't mono fw' : i === 5 ? 'tm ts' : 't mono'); });
+    mk.setAttribute('transform', `translate(${sx(c.cs)},${SY - 2})`); mk.setAttribute('opacity', k >= 3 ? 1 : 0.15);
+    tC.setAttribute('x', sx(c.cs)); tC.textContent = k >= 3 ? fmt(c.cs, 2) : '';
+  }
+  function text(k) {
+    const c = calc(prm.P.centre);
+    switch (k) {
+      case 0: return { h: 'Two users, two movies', p: `User A rated Galaxy Wars ${A[0]}★ and Love in Paris ${A[1]}★; user B rated them ${B[0]}★ and ${B[1]}★. Drag the points to change their ratings.` };
+      case 1: return { h: 'Ratings as arrows', p: `Draw an arrow from the ${prm.P.centre ? 'centre (3★, 3★)' : 'origin (0, 0)'} to each user's point. The direction of an arrow says what the user prefers; its length says how strongly.` };
+      case 2: return { h: 'Look at the angle', p: `The angle between the arrows is ${Math.round(c.ang)}°. A small angle means similar preferences, whatever the arrows' lengths.` };
+      case 3: return { h: 'Compute the cosine', p: `cosine = (A·B) ÷ (length A × length B) = <b>${fmt(c.cs, 2)}</b>. The dot product A·B multiplies the ratings movie by movie and adds them up.` };
+      default: {
+        let v = c.cs > 0.8 ? 'very similar tastes' : c.cs > 0.3 ? 'somewhat similar tastes' : c.cs > -0.3 ? 'unrelated tastes' : 'opposite tastes';
+        return { h: `Verdict: ${v}`, p: prm.P.centre ? 'With centred ratings, “below 3 stars” points the other way, so opposite tastes really do give a negative similarity.' : `Without centring, every rating is positive, so the arrows always point into the same quarter and the cosine is ${c.cs > 0.3 ? 'positive even for people who disagree. Try the “Opposite taste” preset, then tick “Centre the ratings”.' : 'never strongly negative.'}` };
+      }
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2200, onReset: () => { prm.reset(); [A, B] = PRE.alike.map(p => p.slice()); } });
+  return st;
+}
+/* ============================ Figure 4: user-based collaborative filtering ============================ */
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const X0 = 110, Y0 = 130, CW = 52, CH = 34, nM = RS.MOVIES.length, YR = RS.USERS.length;
+  const MV = matrixView(svg, X0, Y0, CW, CH);
+  let K, unseen;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  RS.onYou(() => { compute(); st.refresh(0); });
+  function compute() { K = RS.knn(RS.you, RS.RATINGS, +prm.P.k, prm.P.centred, +prm.P.minco); unseen = RS.you.map((v, i) => (v > 0 ? -1 : i)).filter(i => i >= 0); }
+  const SXC = 750, SW = 80;
+  T(svg, SXC, Y0 - 16, 'similarity to you', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'line', { x1: SXC, x2: SXC, y1: Y0, y2: Y0 + YR * CH, class: 'lnm' });
+  const sb = RS.USERS.map((_, r) => ({ b: S(svg, 'rect', { y: Y0 + r * CH + 8, height: CH - 16, rx: 3 }), t: T(svg, 0, Y0 + (r + 0.5) * CH + 5, '', 'ts mono', { 'font-weight': 700 }) }));
+  const tRec = [0, 1, 2, 3].map(i => T(svg, 690, Y0 + YR * CH + 40 + i * 0, '', 't', { 'font-size': 14 }));
+  const recBox = T(svg, 110, 425, '', 't', { 'font-size': 15, 'font-weight': 700 });
+  const COUNT = () => 3 + unseen.length + 1;
+  function state(k) { return { k }; }
+  function draw(s, k) {
+    const M = RS.RATINGS.concat([RS.you.slice()]), nbSet = new Set(K.nb.map(n => n.j));
+    MV.fill(M, '');
+    const cur = k >= 3 && k < 3 + unseen.length ? unseen[k - 3] : null;
+    // predicted values in your row
+    for (let i = 0; i < nM; i++) {
+      if (RS.you[i] > 0) continue;
+      const idx = unseen.indexOf(i), shown = k >= 3 && (idx < k - 3 || k >= 3 + unseen.length);
+      const pr = K.preds[i];
+      if (shown && pr) { MV.cells[YR][i].style.fill = `color-mix(in srgb, var(--c-h) ${Math.round(10 + (pr.p - 1) / 4 * 40)}%, var(--bg))`; MV.txt[YR][i].textContent = fmt(pr.p, 1); MV.txt[YR][i].setAttribute('class', 'fh mono'); }
+      else if (shown) { MV.txt[YR][i].textContent = '–'; }
+      else MV.txt[YR][i].textContent = k >= 1 ? '?' : '';
+    }
+    MV.rowHl.setAttribute('y', Y0 + YR * CH - 2); MV.rowHl.setAttribute('opacity', k === 0 ? 1 : 0);
+    MV.rowsHl.forEach((h, r) => h.setAttribute('opacity', k >= 2 && nbSet.has(r) ? 1 : 0));
+    MV.colHl.setAttribute('x', X0 + (cur === null ? 0 : cur) * CW); MV.colHl.setAttribute('opacity', cur === null ? 0 : 1);
+    MV.names.forEach((n, r) => { if (r < YR) n.setAttribute('class', k >= 2 && nbSet.has(r) ? 'fh' : 't'); });
+    K.sims.forEach((x, r) => {
+      const show = k >= 1, w = Math.abs(x.s) * SW, ok = x.co >= +prm.P.minco;
+      sb[r].b.setAttribute('x', x.s >= 0 ? SXC : SXC - w); sb[r].b.setAttribute('width', Math.max(0.001, show ? w : 0)); sb[r].b.setAttribute('class', x.s >= 0 ? 'fh' : 'fx'); sb[r].b.setAttribute('opacity', ok ? (k >= 2 && nbSet.has(r) ? 1 : 0.45) : 0.15);
+      sb[r].t.setAttribute('x', SXC + (x.s >= 0 ? w : 0) + 6); sb[r].t.setAttribute('text-anchor', 'start');
+      sb[r].t.textContent = show ? (x.co === 0 ? 'nothing in common' : `${fmt(x.s, 2)} (${x.co} shared)`) : '';
+      if (show && x.co === 0) { sb[r].t.setAttribute('x', SXC + 6); sb[r].t.setAttribute('text-anchor', 'start'); }
+      sb[r].t.setAttribute('class', ok ? 'ts mono' : 'tm ts');
+    });
+    const top = unseen.filter(i => K.preds[i]).sort((a, b) => K.preds[b].p - K.preds[a].p).slice(0, 3);
+    recBox.textContent = k === COUNT() - 1 ? (top.length ? 'Recommended for you: ' + top.map((i, n) => `${n + 1}. ${RS.MOVIES[i]} (${fmt(K.preds[i].p, 1)}★)`).join('   ') : 'No recommendations: rate more movies or lower the minimum overlap.') : '';
+    recBox.setAttribute('class', 'fh');
+  }
+  function text(k) {
+    const n = COUNT(), mine = RS.you.filter(v => v > 0).length;
+    if (k === 0) return { h: 'Start from your ratings', p: `You have rated ${mine} movie${mine === 1 ? '' : 's'} (change them in Figure 1). We want to predict the ${unseen.length} empty cells in your row.` };
+    if (k === 1) { const best = K.sims.filter(x => x.co >= +prm.P.minco).sort((a, b) => b.s - a.s)[0]; return { h: 'Compute your similarity with everyone', p: `Similarities use only the movies you both rated${prm.P.centred ? ', after subtracting each person’s average rating' : ''}. ${best ? `Your best match is <b>${RS.USERS[best.j]}</b> (${fmt(best.s, 2)}).` : 'Nobody shares enough movies with you yet.'} Faded bars belong to people with fewer than ${prm.P.minco} movie${+prm.P.minco > 1 ? 's' : ''} in common with you.${prm.P.centred ? '' : ' <b>Notice how plain cosine rates almost everyone as very similar.</b>'}` }; }
+    if (k === 2) return { h: `Pick your ${K.nb.length} nearest neighbour${K.nb.length === 1 ? '' : 's'}`, p: K.nb.length ? `Your neighbours: <b>${K.nb.map(x => RS.USERS[x.j]).join(', ')}</b> (highlighted). Only users with a positive similarity are used.` : 'No suitable neighbours. Rate more movies in Figure 1, or relax the settings.' };
+    if (k === n - 1) return { h: 'Your recommendations', p: 'Movies are ranked by predicted rating. Collaborative filtering never looked at genres: it found your neighbours purely from ratings, yet the suggestions usually fit your taste.' };
+    const i = unseen[k - 3], pr = K.preds[i];
+    if (!pr) return { h: `Predict: ${RS.MOVIES[i]}`, p: 'None of your neighbours rated this movie, so no prediction is possible (–). This is a typical problem with sparse data.' };
+    const parts = pr.used.map(u => `${RS.USERS[u.j]} ${u.r}★ (similarity ${fmt(u.s, 2)})`).join(', ');
+    return { h: `Predict: ${RS.MOVIES[i]} → ${fmt(pr.p, 1)}★`, p: `Neighbours who rated it: ${parts}. ${prm.P.centred ? `Each neighbour's rating is compared with their own average, weighted by similarity, and added to your average (${fmt(RS.mean(RS.you), 1)}★).` : 'The prediction is the similarity-weighted average of their ratings.'}` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 2000, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 5: matrix factorisation ============================ */
+const GCOL = ['--c-g', '--c-h', '--c-y', '--c-x'];
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const NCK = 40, PER = 2;
+  let data, sp, mf, lim;
+  const prm = bindParams(fig, {}, key => { if (key === 'users') { st.refresh(0); return; } compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() {
+    data = RS.synth(prm.P.seed); sp = RS.split(data, 0.2, prm.P.seed * 3 + 1);
+    mf = RS.mfTrain(data, sp.train, sp.test, { seed: prm.P.seed * 5 + 2, lr: +prm.P.lr, lam: +prm.P.lam, epochs: NCK * PER, per: PER });
+    lim = Math.max(0.5, ...mf.snaps.flatMap(s => s.Q.concat(s.P).map(v => Math.max(Math.abs(v[0]), Math.abs(v[1]))))) * 1.1;
+    drawStatic();
+  }
+  const MX = 30, MY = 20, MW = 400, mx = v => MX + MW / 2 + v / lim * MW / 2, my = v => MY + MW / 2 - v / lim * MW / 2;
+  S(svg, 'rect', { x: MX, y: MY, width: MW, height: MW, class: 'nofill sm' });
+  S(svg, 'line', { x1: MX, x2: MX + MW, y1: MY + MW / 2, y2: MY + MW / 2, class: 'grid' }); S(svg, 'line', { x1: MX + MW / 2, x2: MX + MW / 2, y1: MY, y2: MY + MW, class: 'grid' });
+  T(svg, MX + MW, MY + MW + 18, 'factor 1 →', 'tm ts', { 'text-anchor': 'end' }); T(svg, MX + 4, MY + 14, '↑ factor 2', 'tm ts');
+  const gU = S(svg, 'g'), gM = S(svg, 'g');
+  let uDots = [], mDots = [];
+  const C = { x0: 520, x1: 930, y0: 40, y1: 330 };
+  T(svg, C.x0, C.y0 - 14, 'Prediction error (RMSE, stars)', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  const gAx = S(svg, 'g');
+  const lTr = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6 }), lTe = S(svg, 'polyline', { class: 'nofill sw', 'stroke-width': 2.6, 'stroke-dasharray': '6 4' });
+  const base = S(svg, 'line', { x1: C.x0, x2: C.x1, class: 'sf', 'stroke-dasharray': '3 4', 'stroke-width': 1.4 }), tBase = T(svg, C.x1 - 4, 0, '', 'tm ts', { 'text-anchor': 'end' });
+  const labTr = T(svg, 0, 0, 'training', 'ts fh', { 'font-weight': 700 }), labTe = T(svg, 0, 0, 'test', 'ts fw', { 'font-weight': 700 });
+  const tInfo = [0, 1].map(i => T(svg, C.x0, 370 + i * 24, '', 't', { 'font-size': 14 }));
+  const cx = k => C.x0 + k / NCK * (C.x1 - C.x0); let cy = v => 0;
+  function drawStatic() {
+    while (gU.firstChild) gU.removeChild(gU.firstChild); while (gM.firstChild) gM.removeChild(gM.firstChild);
+    uDots = data.users.map(() => S(gU, 'circle', { r: 3, class: 'fm', opacity: 0.55 }));
+    mDots = data.items.map(it => { const c = S(gM, 'circle', { r: 7.5, stroke: 'white', 'stroke-width': 1.5 }); c.style.fill = `var(${GCOL[it.grp]})`; return c; });
+    const hi = Math.max(mf.baseTe, ...mf.snaps.map(s => Math.max(s.tr, s.te))) * 1.08;
+    cy = v => C.y1 - Math.min(v, hi) / hi * (C.y1 - C.y0);
+    while (gAx.firstChild) gAx.removeChild(gAx.firstChild);
+    for (let v = 0; v <= hi; v += 0.25) { S(gAx, 'line', { x1: C.x0, x2: C.x1, y1: cy(v), y2: cy(v), class: 'grid' }); T(gAx, C.x0 - 6, cy(v) + 4, fmt(v, 2), 'tm ts', { 'text-anchor': 'end' }); }
+    for (let k = 0; k <= NCK; k += 10) T(gAx, cx(k), C.y1 + 16, String(k * PER), 'tm ts', { 'text-anchor': 'middle' });
+    T(gAx, C.x1, C.y1 + 32, 'epochs →', 'tm ts', { 'text-anchor': 'end' });
+    base.setAttribute('y1', cy(mf.baseTe)); base.setAttribute('y2', cy(mf.baseTe)); tBase.setAttribute('y', cy(mf.baseTe) - 6); tBase.textContent = `always predict the average: ${fmt(mf.baseTe, 2)}`;
+  }
+  const COUNT = NCK + 1;
+  function state(k) { const s = mf.snaps[k]; return { P: s.P.map(p => p.slice()), Q: s.Q.map(q => q.slice()) }; }
+  function draw(s, k) {
+    s.Q.forEach((q, i) => { mDots[i].setAttribute('cx', mx(q[0])); mDots[i].setAttribute('cy', my(q[1])); });
+    s.P.forEach((p, u) => { uDots[u].setAttribute('cx', mx(p[0])); uDots[u].setAttribute('cy', my(p[1])); });
+    gU.setAttribute('opacity', prm.P.users ? 1 : 0);
+    const sn = mf.snaps.slice(0, k + 1);
+    lTr.setAttribute('points', sn.map((x, i) => cx(i) + ',' + cy(x.tr)).join(' ')); lTe.setAttribute('points', sn.map((x, i) => cx(i) + ',' + cy(x.te)).join(' '));
+    const last = sn[sn.length - 1]; let ya = cy(last.tr), yb = cy(last.te); if (Math.abs(ya - yb) < 14) { if (ya < yb) { ya -= 7; yb += 7; } else { ya += 7; yb -= 7; } }
+    const lx = Math.min(cx(k) + 8, C.x1 - 56); labTr.setAttribute('x', lx); labTr.setAttribute('y', ya + 4); labTe.setAttribute('x', lx); labTe.setAttribute('y', yb + 4);
+    tInfo[0].textContent = `${sp.train.length} training ratings, ${sp.test.length} test ratings`;
+    tInfo[1].textContent = `epoch ${last.ep}: training ${fmt(last.tr, 2)}, test ${fmt(last.te, 2)} stars`;
+  }
+  // how well do the genres separate? average distance to own group centre vs others
+  function separation(Q) {
+    const cent = [0, 1, 2, 3].map(g => { const m = Q.filter((_, i) => data.items[i].grp === g); return [m.reduce((a, q) => a + q[0], 0) / m.length, m.reduce((a, q) => a + q[1], 0) / m.length]; });
+    let ok = 0; Q.forEach((q, i) => { const d = cent.map(c => Math.hypot(q[0] - c[0], q[1] - c[1])); ok += d.indexOf(Math.min(...d)) === data.items[i].grp ? 1 : 0; });
+    return ok / Q.length;
+  }
+  function text(k) {
+    const s = mf.snaps[k];
+    if (k === 0) return { h: 'Random starting positions', p: `Every movie (coloured) and user (grey) starts with two small random numbers, so all points sit in a jumble near the middle. The algorithm sees ${sp.train.length} ratings, never the genres.` };
+    const sep = separation(s.Q);
+    return { h: `After ${s.ep} epochs`, p: `Test error ${fmt(s.te, 2)} stars (the average-only baseline is ${fmt(mf.baseTe, 2)}). ${sep > 0.85 ? 'Movies of the same hidden genre have gathered together: the factors have discovered the genres on their own. Users tend to sit towards the genres they like.' : sep > 0.5 ? 'Groups of movies are starting to form.' : 'The map is still mostly unorganised.'}${s.te > mf.baseTe - 0.03 ? ' The model is no better than always predicting the average: too much regularisation (or too few epochs) stops it from learning.' : s.tr < s.te - 0.25 ? ' The training error is much lower than the test error: some overfitting.' : ''}` };
+  }
+  CSV.fig5 = () => { let s = `# matrix factorisation: factors=2,lr=${prm.P.lr},lambda=${prm.P.lam},seed=${prm.P.seed}\nepoch,train_rmse,test_rmse,baseline_test_rmse\n`; mf.snaps.forEach(x => { s += `${x.ep},${x.tr},${x.te},${mf.baseTe}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 450, dur: 380, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 6: leave-one-out evaluation ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg');
+  const METH = [['random', 'Random'], ['popular', 'Most popular'], ['knn', 'User-based kNN'], ['mf', 'Matrix factorisation']];
+  let data, ev;
+  const prm = bindParams(fig, {}, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() { data = RS.synth(prm.P.seed); ev = RS.evaluate(data, prm.P.seed * 11 + 3, 5); }
+  const sq = (g, x, y, i, outline) => { const r = S(g, 'rect', { x, y, width: 40, height: 40, rx: 6, stroke: outline ? 'var(--fg)' : 'white', 'stroke-width': outline ? 3.5 : 1.5 }); r.style.fill = `color-mix(in srgb, var(${GCOL[data.items[i].grp]}) 70%, var(--bg))`; T(g, x + 20, y + 25, 'M' + (i + 1), 't mono', { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 }); };
+  const gL = S(svg, 'g');
+  const RX0 = 640, RX1 = 930;
+  T(svg, RX0, 30, 'Hits so far (hidden favourite in top 5)', 't', { 'font-weight': 700, 'font-size': 14 });
+  const hb = METH.map(([, nm], m) => { const y = 54 + m * 58; T(svg, RX0, y + 12, nm, 't', { 'font-size': 13.5 }); S(svg, 'rect', { x: RX0, y: y + 20, width: RX1 - RX0, height: 18, rx: 3, class: 'fp' }); return { b: S(svg, 'rect', { x: RX0, y: y + 20, width: 0, height: 18, rx: 3, class: 'fw' }), t: T(svg, RX1, y + 12, '', 't mono', { 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700 }) }; });
+  const tRand = T(svg, RX0, 300, '', 'tm ts');
+  const COUNT = () => ev.rows.length + 2;
+  function state(k) { return { k }; }
+  function draw(s, k) {
+    while (gL.firstChild) gL.removeChild(gL.firstChild);
+    const n = Math.min(Math.max(k, 0), ev.rows.length), fin = k === ev.rows.length + 1;
+    if (k >= 1 && !fin) {
+      const row = ev.rows[k - 1];
+      T(gL, 30, 34, `Test user #${row.u + 1}: hidden favourite`, 't', { 'font-weight': 700, 'font-size': 14 });
+      sq(gL, 270, 8, row.held, true);
+      T(gL, 322, 34, `(${RS.GROUPS[data.items[row.held].grp]})`, 'tm ts');
+      METH.forEach(([key, nm], m) => {
+        const y = 80 + m * 74, hit = row.lists[key].includes(row.held);
+        T(gL, 30, y + 26, nm, 't', { 'font-size': 14, 'font-weight': 600 });
+        row.lists[key].forEach((i, j) => sq(gL, 210 + j * 48, y, i, i === row.held));
+        T(gL, 470, y + 26, hit ? '✓ hit' : '✗ miss', hit ? 'fy' : 'fg', { 'font-weight': 700, 'font-size': 15 });
+      });
+    } else if (k === 0) {
+      T(gL, 30, 40, `${ev.rows.length} test users. For each, one movie they rated 4★ or 5★ is hidden,`, 't', { 'font-size': 14 });
+      T(gL, 30, 64, 'and each method must find it among the movies the user has not seen.', 't', { 'font-size': 14 });
+    } else {
+      T(gL, 30, 40, 'Hit rate at 5 over all test users', 't', { 'font-weight': 700, 'font-size': 15 });
+      METH.forEach(([key, nm], m) => { const hits = ev.rows.filter(r => r.lists[key].includes(r.held)).length, rate = hits / ev.rows.length, y = 70 + m * 66; T(gL, 30, y + 20, nm, 't', { 'font-size': 14 }); const b = S(gL, 'rect', { x: 220, y: y + 4, width: rate * 300, height: 26, rx: 4, class: key === 'mf' ? 'fh' : 'fw' }); T(gL, 230 + rate * 300, y + 23, `${Math.round(rate * 100)}%`, 't mono', { 'font-weight': 700 }); });
+    }
+    const upto = fin ? ev.rows.length : n, mx = Math.max(1, ev.rows.length);
+    METH.forEach(([key], m) => { const hits = ev.rows.slice(0, upto).filter(r => r.lists[key].includes(r.held)).length; hb[m].b.setAttribute('width', Math.max(0.5, hits / mx * (RX1 - RX0))); hb[m].t.textContent = `${hits} / ${upto}`; hb[m].b.setAttribute('class', key === 'mf' ? 'fh' : 'fw'); });
+    const avgC = ev.rows.reduce((a, r) => a + r.nCand, 0) / ev.rows.length;
+    tRand.textContent = `expected by pure luck: ~${Math.round(5 / avgC * 100)}% (5 picks from ~${Math.round(avgC)} unseen)`;
+  }
+  function text(k) {
+    const N = ev.rows.length;
+    if (k === 0) return { h: 'Leave-one-out test', p: 'Press ▶ to go through the test users one by one, or drag the step slider to the end for the summary.' };
+    if (k === N + 1) {
+      const rate = key => ev.rows.filter(r => r.lists[key].includes(r.held)).length / N, best = METH.slice().sort((a, b) => rate(b[0]) - rate(a[0]))[0];
+      return { h: 'Summary', p: `Hit rates at 5: random ${Math.round(rate('random') * 100)}%, most popular ${Math.round(rate('popular') * 100)}%, user-based kNN ${Math.round(rate('knn') * 100)}%, matrix factorisation ${Math.round(rate('mf') * 100)}%. <b>${best[1]}</b> did best on this data. Personalised methods help because people's tastes differ: one popularity list cannot suit everyone.` };
+    }
+    const row = ev.rows[k - 1], hits = METH.filter(([key]) => row.lists[key].includes(row.held)).map(m => m[1]);
+    return { h: `Test user ${k} of ${N}`, p: `This user's hidden favourite is M${row.held + 1}, a ${RS.GROUPS[data.items[row.held].grp]} movie. ${hits.length ? `Found by: ${hits.join(', ')}.` : 'No method found it.'} The colours show genres: personalised lists tend to match the user's favourite genre.` };
+  }
+  CSV.fig6 = () => { let s = `# leave-one-out, hit@5, data seed=${prm.P.seed}\nuser,held_out_item,n_candidates,random_hit,popular_hit,knn_hit,mf_hit\n`; ev.rows.forEach(r => { s += `${r.u + 1},${r.held + 1},${r.nCand},${METH.map(([k]) => (r.lists[k].includes(r.held) ? 1 : 0)).join(',')}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 900, dur: 200, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 7: popularity feedback loop ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const NU = 2000, PER = 50, NCK = NU / PER, NI = 40, RUNS = 30;
+  let sim, order, best5, avgE, avg0;
+  const prm = bindParams(fig, { eps: v => Math.round(v * 100) + '%' }, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function avgCurve(eps) {
+    const acc = new Float64Array(NCK + 1);
+    for (let r = 0; r < RUNS; r++) { const f = RS.feedback(1000 + r * 17, eps, NU, PER, NI); f.hist.forEach((h, k) => { acc[k] += h.t ? h.total / h.t : 0; }); }
+    return Array.from(acc, v => v / RUNS);
+  }
+  function compute() {
+    sim = RS.feedback(prm.P.seed * 31 + 7, prm.P.eps, NU, PER, NI);
+    order = [...Array(NI)].map((_, i) => i).sort((a, b) => sim.appeal[b] - sim.appeal[a]);
+    best5 = new Set(order.slice(0, 5));
+    avgE = avgCurve(prm.P.eps); avg0 = avgCurve(0);
+    drawChartStatic();
+  }
+  const BX0 = 40, BX1 = 930, BY0 = 40, BY1 = 240, bw = (BX1 - BX0) / NI;
+  T(svg, BX0, 26, 'Clicks per item (items sorted by hidden appeal: best on the left)', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'line', { x1: BX0, x2: BX1, y1: BY1, y2: BY1, class: 'lnm' });
+  const bars = [...Array(NI)].map((_, j) => S(svg, 'rect', { x: BX0 + j * bw + 2, width: bw - 4, y: BY1, height: 0, rx: 2 }));
+  const appealMarks = [...Array(NI)].map((_, j) => S(svg, 'rect', { x: BX0 + j * bw + 4, width: bw - 8, height: 3, y: BY1 + 6, class: 'fm' }));
+  const tri = [...Array(NI)].map((_, j) => T(svg, BX0 + (j + 0.5) * bw, BY1 + 26, '', 'fy', { 'text-anchor': 'middle', 'font-size': 13 }));
+  T(svg, BX0, BY1 + 44, 'grey ticks: hidden appeal (taller = better); ▲ = the 5 best items', 'tm ts');
+  const tStats = [0, 1, 2, 3].map(i => T(svg, BX0, 320 + i * 26, '', 't', { 'font-size': 14 }));
+  const C = { x0: 560, x1: 930, y0: 310, y1: 425 };
+  T(svg, C.x0, C.y0 - 12, 'Clicks per visitor (30 simulated shops)', 't', { 'font-weight': 700, 'font-size': 13.5 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  const gAx = S(svg, 'g'), lE = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6 }), l0 = S(svg, 'polyline', { class: 'nofill sx', 'stroke-width': 2.2, 'stroke-dasharray': '6 4' });
+  const labE = T(svg, 0, 0, '', 'ts fh', { 'font-weight': 700 }), lab0 = T(svg, 0, 0, 'no exploration', 'ts fx', { 'font-weight': 700 });
+  let cy = v => 0; const cx = k => C.x0 + k / NCK * (C.x1 - C.x0);
+  function drawChartStatic() {
+    const vals = avgE.slice(4).concat(avg0.slice(4)), lo = Math.floor(Math.min(...vals) * 20) / 20, hi = Math.ceil(Math.max(...vals) * 20) / 20 + 0.001;
+    cy = v => C.y1 - (clamp(v, lo, hi) - lo) / (hi - lo) * (C.y1 - C.y0);
+    while (gAx.firstChild) gAx.removeChild(gAx.firstChild);
+    for (const v of [lo, hi]) T(gAx, C.x0 - 6, cy(v) + 4, fmt(v, 2), 'tm ts', { 'text-anchor': 'end' });
+    T(gAx, C.x1, C.y1 + 16, `${NU} visitors`, 'tm ts', { 'text-anchor': 'end' }); T(gAx, C.x0, C.y1 + 16, '0', 'tm ts');
+    appealMarks.forEach((m, j) => { const a = sim.appeal[order[j]]; m.setAttribute('height', a * 40); });
+    tri.forEach((t, j) => (t.textContent = j < 5 ? '▲' : ''));
+  }
+  const COUNT = NCK + 1;
+  function state(k) { const h = sim.hist[k]; return { c: order.map(i => h.clicks[i]) }; }
+  function draw(s, k) {
+    const h = sim.hist[k], rec = new Set(h.rec), mx = Math.max(5, ...sim.hist[NCK].clicks);
+    bars.forEach((b, j) => { const i = order[j], hh = s.c[j] / mx * (BY1 - BY0); b.setAttribute('y', BY1 - hh); b.setAttribute('height', Math.max(0.5, hh)); b.setAttribute('class', rec.has(i) ? 'fh' : 'fm'); b.setAttribute('opacity', rec.has(i) ? 1 : 0.45); });
+    const tot = h.clicks.reduce((a, b) => a + b, 0), top5 = h.clicks.slice().sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0), found = [...rec].filter(i => best5.has(i)).length;
+    tStats[0].textContent = `visitors so far: ${h.t}`;
+    tStats[1].textContent = h.t ? `clicks per visitor: ${fmt(h.total / h.t, 2)}` : '';
+    tStats[2].textContent = `share of all clicks on the 5 most-clicked items: ${Math.round(top5 / Math.max(1, tot) * 100)}%`;
+    tStats[3].textContent = `truly best items in the current top-5 list: ${found} of 5`;
+    tStats[3].setAttribute('class', found >= 3 ? 'fy' : 't');
+    lE.setAttribute('points', avgE.slice(1, k + 1).map((v, j) => cx(j + 1) + ',' + cy(v)).join(' ')); l0.setAttribute('points', avg0.slice(1, k + 1).map((v, j) => cx(j + 1) + ',' + cy(v)).join(' '));
+    labE.textContent = `exploration ${Math.round(prm.P.eps * 100)}%`; labE.setAttribute('opacity', prm.P.eps > 0 && k > 0 ? 1 : 0); lab0.setAttribute('opacity', k > 0 ? 1 : 0);
+    if (k > 0) { let ya = cy(avgE[k]), yb = cy(avg0[k]); if (Math.abs(ya - yb) < 13) { if (ya <= yb) { ya -= 7; yb += 7; } else { ya += 7; yb -= 7; } } const lx = Math.min(cx(k) + 6, C.x1 - 96); labE.setAttribute('x', lx); labE.setAttribute('y', ya + 4); lab0.setAttribute('x', lx); lab0.setAttribute('y', yb + 4); }
+  }
+  function text(k) {
+    const h = sim.hist[k], found = h.rec.filter(i => best5.has(i)).length;
+    if (k === 0) return { h: 'A shop with 40 items', p: 'Each item has a hidden appeal: the chance that a visitor who sees it will click it. To start with, half the items have one random click. The shop shows every visitor the 5 most-clicked items.' };
+    const eps = prm.P.eps;
+    const end = k === NCK ? ` After ${NU} visitors, ${found} of the 5 truly best items ${found === 1 ? 'is' : 'are'} in the list. ${eps > 0 ? `Averaged over 30 shops, clicks per visitor: ${fmt(avgE[NCK], 3)} with ${Math.round(eps * 100)}% exploration vs. ${fmt(avg0[NCK], 3)} without.` : `Averaged over 30 shops: ${fmt(avg0[NCK], 3)} clicks per visitor. Move the exploration slider to compare.`}` : '';
+    return { h: `After ${h.t} visitors`, p: (eps === 0 ? 'Only already-popular items are ever shown, so only they can collect clicks: the rich get richer. Good items that started with no clicks may never be seen.' : `${Math.round(eps * 100)}% of slots show a random item, so every item occasionally gets a chance, and good ones can climb into the list.`) + end };
+  }
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 450, dur: 380, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'What does a ratings matrix contain?', o: ['One row per item and one column per feature', 'One row per user and one column per item, holding known ratings (most cells are empty)', 'Only the most popular items', 'The weights of a neural network'], a: 1, e: 'Users × items, with each cell a rating or empty. Predicting the empty cells is the recommender’s job.' },
+    { q: 'Which is an example of implicit feedback?', o: ['A 5-star review', 'Watching a video to the end', 'Filling in a taste questionnaire', 'Writing a comment “I loved this”'], a: 1, e: 'Implicit feedback is behaviour (clicks, purchases, watch time), not an explicit statement of preference.' },
+    { q: 'How does content-based filtering choose what to recommend?', o: ['It copies what similar users liked', 'It finds items whose features (genres, keywords, …) match the profile of items you liked', 'It always recommends the most popular items', 'It picks items at random'], a: 1, e: 'It compares item features with your profile, so it can recommend brand-new items, but it rarely surprises you.' },
+    { q: 'What does collaborative filtering need that content-based filtering does not?', o: ['Item features', 'Ratings from many other users', 'A neural network', 'Images of the items'], a: 1, e: 'Collaborative filtering learns only from the ratings matrix: what people with similar taste liked.' },
+    { q: 'Two users’ rating arrows point in exactly the same direction. What is their cosine similarity?', o: ['0', '1', '−1', 'It depends on the arrows’ lengths'], a: 1, e: 'Cosine similarity depends only on the angle: an angle of 0° gives a cosine of 1.' },
+    { q: 'Why is it useful to centre ratings (subtract an average) before computing similarity?', o: ['It makes the numbers smaller', 'It lets “disliked” point the opposite way from “liked”, so opposite tastes give a negative similarity', 'It removes all empty cells', 'It is required by law'], a: 1, e: 'Without centring all ratings are positive and nearly everyone looks similar (Figures 3 and 4).' },
+    { q: 'In matrix factorisation, what are latent factors?', o: ['Genres typed in by people', 'Numbers learned for every user and item, whose combination predicts the ratings', 'The number of users', 'The empty cells'], a: 1, e: 'They are discovered from ratings alone. In Figure 5 the two factors rediscovered the hidden genres.' },
+    { q: 'What is the cold-start problem?', o: ['The servers are too cold', 'New users or new items have no ratings yet, so collaborative methods cannot recommend for or with them', 'Training takes too long', 'Ratings are too low'], a: 1, e: 'Content features, popularity lists or a few onboarding questions are common fixes.' },
+    { q: 'In a leave-one-out test with hit rate at 5, what counts as a “hit”?', o: ['The user clicked the recommendation', 'The hidden item appears in the method’s top-5 list', 'The method predicted exactly 5 stars', 'The list contains 5 items'], a: 1, e: 'Each user’s favourite is hidden; a method scores a hit if that item is among its top-5 suggestions.' },
+    { q: 'Why can a popularity-based recommender create a feedback loop?', o: ['Popular items are always the best', 'Only shown items can collect clicks, so early winners keep being shown while good unseen items never get a chance', 'Users never click recommendations', 'It uses too much memory'], a: 1, e: 'Recommendations shape the data the system learns from. A little exploration helps (Figure 7).' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

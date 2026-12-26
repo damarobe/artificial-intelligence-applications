@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Trees — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on decision trees and random forests for students, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Decision Trees</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Machine learning basics</div>
+  <h1>Decision Trees</h1>
+  <p class="sub">A hands-on introduction to models that make predictions by asking a series of simple yes/no questions, and to how a computer learns which questions to ask.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 30 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>How a decision tree makes a prediction by following a path of <b>questions</b>.</li>
+<li>How to measure how <b>mixed</b> a group is (Gini impurity and entropy).</li>
+<li>How the computer picks the <b>best question</b> at each step, and grows a whole tree.</li>
+<li>Why deep trees <b>overfit</b>, and how to stop them.</li>
+<li>Why a <b>random forest</b> of many trees usually beats a single tree.</li>
+</ul>
+<p class="hint">Every figure is live: choose options, drag the sliders, and use the ▶ / ⏭ buttons to step through each animation. All trees are actually built in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>What is a decision tree?</h2>
+<p>You use decision trees every day without noticing. A doctor asks: <em>Do you have a fever? If yes, do you have a cough?</em> A bank asks: <em>Is your income above a certain level? If not, do you have savings?</em> Each answer leads to the next question, until you reach a decision.</p>
+<p>A <b>decision tree</b> is exactly such a flowchart, learned from data. It is drawn upside down: the first question, the <b>root</b>, is at the top. Each question is a <b>node</b>, each possible answer is a <b>branch</b>, and the final answers at the bottom are the <b>leaves</b>. To make a prediction, start at the root and follow the branches that match your example until you reach a leaf.</p>
+<p>Figure 1 shows a famous textbook tree that predicts whether the weather is suitable for playing tennis (Quinlan, 1986; Mitchell, 1997). It was learned from just 14 days of records. Choose today's weather and follow the path.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">Follow the tree: shall we play tennis today?</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Outlook <select data-p="outlook"><option>Sunny</option><option>Overcast</option><option selected>Rain</option></select></label>
+    <label>Temperature <select data-p="temp"><option>Hot</option><option selected>Mild</option><option>Cool</option></select></label>
+    <label>Humidity <select data-p="hum"><option selected>High</option><option>Normal</option></select></label>
+    <label>Wind <select data-p="wind"><option selected>Weak</option><option>Strong</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">A decision tree with Outlook at the root, Humidity under Sunny, a Yes leaf under Overcast, and Wind under Rain. A marker moves down the path that matches the chosen weather.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-w)"></span>question (node)</span><span><span class="chip" style="background:var(--c-y)"></span>leaf: play</span><span><span class="chip" style="background:var(--c-g)"></span>leaf: don't play</span><span><span class="chip" style="background:var(--c-h)"></span>your path</span></div>
+  <figcaption><b>Figure 1.</b> The Play Tennis tree. Leaves show how many of the 14 training days ended up there. Notice that temperature is never asked: the learning algorithm found it was not needed (Section 4 shows why).</figcaption>
+</div></figure>
+
+<h2 id="s2"><span class="n">2</span>Good questions make groups pure</h2>
+<p>A good question splits the data into groups that are each as <b>pure</b> as possible, ideally all “yes” or all “no”. A question that leaves every group half “yes” and half “no” has taught us nothing. To compare questions, we need a number that measures how <b>mixed</b> (impure) a group is. Two popular measures are:</p>
+<ul>
+<li><b>Gini impurity</b>: the chance of being wrong if you label a randomly chosen item using a random guess drawn from the group's own mix. Gini = 1 − (share of A)² − (share of B)². It is 0 for a pure group and 0.5 for a 50/50 group.</li>
+<li><b>Entropy</b>: from information theory (Shannon, 1948), the “surprise” or uncertainty in the group, measured in bits. It is 0 for a pure group and 1 bit for a 50/50 group.</li>
+</ul>
+<p>Both measures agree on the basic idea: <b>pure = 0, half-and-half = maximum</b>. Step through Figure 2 to see them change as a group of 10 items becomes more mixed.</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">Measuring how mixed a group is</span><span class="tools"></span></div>
+  <div class="params">
+    <label><input type="checkbox" data-p="gini" checked> Gini impurity</label>
+    <label><input type="checkbox" data-p="ent" checked> entropy</label>
+    <label>Group size <select data-p="n"><option>10</option><option>20</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">Left: a box of orange and blue balls. Right: Gini impurity and entropy plotted against the share of orange balls, with dots at the current mixture.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>class A (orange)</span><span><span class="chip" style="background:var(--c-x)"></span>class B (blue)</span><span><span class="chip" style="background:var(--c-w)"></span>Gini</span><span><span class="chip" style="background:var(--c-c)"></span>entropy</span></div>
+  <figcaption><b>Figure 2.</b> Each step swaps one blue ball for an orange one. Both curves peak when the group is half-and-half and drop to zero when it is pure.</figcaption>
+</div></figure>
+
+<h2 id="s3"><span class="n">3</span>Finding the best question</h2>
+<p>For a number feature, such as “hours studied”, a question has the form <b>“Is hours ≤ <i>t</i>?”</b>. Which threshold <i>t</i> is best? The computer simply <b>tries them all</b>. For each candidate threshold it:</p>
+<ol>
+<li>splits the examples into a left group (≤ <i>t</i>) and a right group (&gt; <i>t</i>);</li>
+<li>measures the impurity of each group;</li>
+<li>averages the two, weighting each by its size;</li>
+<li>computes the <b>information gain</b>: impurity before the split minus the weighted impurity after it.</li>
+</ol>
+<div class="eq-words">gain = impurity(parent) − [ share left × impurity(left) + share right × impurity(right) ]</div>
+<p>The threshold with the <b>largest gain</b> wins. Watch the search in Figure 3.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Trying every threshold: hours studied → pass or fail?</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Measure <select data-p="crit"><option value="gini">Gini impurity</option><option value="entropy">entropy</option></select></label>
+    <label>Students <select data-p="n"><option>12</option><option selected>20</option><option>30</option></select></label>
+    <label>Noise <input type="range" data-p="noise" min="0" max="0.4" step="0.05" value="0.15"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="3" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 430" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Top: students placed on a number line of hours studied, coloured pass or fail, with a threshold line splitting them into two groups. Bottom: bars showing the information gain of every threshold tried so far.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>passed</span><span><span class="chip" style="background:var(--c-x)"></span>failed</span><span><span class="chip" style="background:var(--c-w)"></span>information gain of each threshold</span></div>
+  <figcaption><b>Figure 3.</b> Candidate thresholds lie halfway between neighbouring students. The last step highlights the best one. Increase the noise to make the data messier: the best gain drops, because no threshold can separate the groups cleanly.</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>Growing a whole tree</h2>
+<p>A tree is grown with a simple recipe that repeats itself. The two classic versions are ID3 (Quinlan, 1986) and CART (Breiman et al., 1984):</p>
+<ol>
+<li>Start with all training examples at the root.</li>
+<li>If the group is pure (or another stopping rule applies), make it a <b>leaf</b> that predicts the majority answer.</li>
+<li>Otherwise, compute the information gain of every possible question, and pick the best one.</li>
+<li>Split the group by that question, and repeat from step 2 for each new group.</li>
+</ol>
+<p>This approach is called <b>greedy</b>: at each node it takes the best question <em>right now</em> and never looks back. It does not guarantee the smallest possible tree; finding that is a very hard problem in general (Hyafil &amp; Rivest, 1976). In practice, though, the greedy recipe works remarkably well. Figure 4 grows the Play Tennis tree from its 14 days of data.</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">Growing the Play Tennis tree, step by step</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Measure <select data-p="crit"><option value="entropy">entropy (ID3)</option><option value="gini">Gini impurity (CART)</option></select></label>
+    <label>Hide a column <select data-p="ex"><option value="">none</option><option value="Outlook">Outlook</option><option value="Humidity">Humidity</option><option value="Wind">Wind</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 540" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Left: the tree being grown. Right top: information gain of each column at the current node. Right bottom: the table of training days, with the days at the current node highlighted.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 4.</b> The Play Tennis data: 14 days, 9 “Yes” and 5 “No” (Quinlan, 1986; Mitchell, 1997). At each question node the algorithm computes the gain of every column that is still available and splits on the best one. Hide a column to see how the algorithm adapts and builds a different tree.</figcaption>
+</div></figure>
+
+<h2 id="s5"><span class="n">5</span>Trees cut space into boxes</h2>
+<p>When the features are numbers, each question such as “Is x₁ ≤ 4.3?” cuts the data space with a straight line parallel to an axis. Every new question cuts one existing box into two smaller ones, and each box (leaf) predicts its majority colour. So a decision tree divides the space into <b>rectangles</b>.</p>
+<p>In Figure 5 the tree is grown one split at a time, always making the split with the largest total gain next. Watch how the boxes and the tree diagram grow together.</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">Split by split: boxes in the data and nodes in the tree</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Dataset <select data-p="ds"><option value="groups">Two groups</option><option value="diagonal">Diagonal line</option><option value="circle" selected>Circle</option><option value="xor">Checkerboard (XOR)</option></select></label>
+    <label>Points <select data-p="n"><option>40</option><option selected>70</option><option>120</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="4" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 450" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">Left: points in a square, divided into coloured rectangles by the tree's splits; the newest split is highlighted. Right: the tree diagram with one node per split.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 5.</b> A CART tree with Gini impurity, shown for up to 10 splits. Box colour shows the majority class; paler means more mixed. Try the diagonal line: a tree needs many small steps (a “staircase”) to follow a slanted boundary, because it can only cut parallel to the axes.</figcaption>
+</div></figure>
+
+<h2 id="s6"><span class="n">6</span>How deep should a tree grow?</h2>
+<p>If we let a tree keep splitting, it will eventually give every training point its own box and reach 100% training accuracy. But real data contain <b>noise</b> (mislabelled or unusual examples). A very deep tree memorises that noise and draws strange little boxes around it. It then does <em>worse</em> on new data: it <b>overfits</b>. A tree that is too shallow, on the other hand, <b>underfits</b>: it is too simple to capture the pattern.</p>
+<p>Common ways to keep a tree in check:</p>
+<ul>
+<li><b>Maximum depth</b>: stop after a fixed number of questions.</li>
+<li><b>Minimum samples per leaf</b>: do not create leaves with fewer than, for example, 5 examples.</li>
+<li><b>Pruning</b>: grow a large tree first, then cut back branches that do not improve accuracy on held-out data (Breiman et al., 1984; Quinlan, 1993).</li>
+</ul>
+<p>In Figure 6, about 1 in 12 training labels is deliberately flipped (noise). Test points are labelled by the true rule, so test accuracy measures how well the tree has learned the real pattern.</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Underfitting, the sweet spot, and overfitting</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Dataset <select data-p="ds"><option value="circle" selected>Circle</option><option value="wave">Wave</option><option value="diagonal">Diagonal line</option><option value="groups">Two groups</option></select></label>
+    <label>Label noise <input type="range" data-p="noise" min="0" max="0.3" step="0.02" value="0.08"><output></output></label>
+    <label>Min samples per leaf <select data-p="minLeaf"><option selected>1</option><option>3</option><option>5</option><option>10</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="2" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 450" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Left: the regions of a tree limited to the current maximum depth, with training points. Right: training and test accuracy plotted against maximum depth.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>training accuracy</span><span><span class="chip" style="background:var(--c-w)"></span>test accuracy (dashed)</span><span>ringed points = training labels that were flipped by noise</span></div>
+  <figcaption><b>Figure 6.</b> 120 training points and 400 test points. Each step increases the maximum depth by 1. Training accuracy always rises with depth, but test accuracy usually peaks at a moderate depth and then falls. Try raising “min samples per leaf”: it smooths the boxes and reduces overfitting.</figcaption>
+</div></figure>
+
+<h2 id="s7"><span class="n">7</span>Many trees are better than one: random forests</h2>
+<p>Single trees have a weakness: they are <b>unstable</b>. Change a few training points and you may get a very different tree. Leo Breiman turned this weakness into a strength (Breiman, 1996; 2001). A <b>random forest</b>:</p>
+<ol>
+<li>trains many trees, each on a different <b>random sample</b> of the training data (drawn with replacement, called a <b>bootstrap</b> sample);</li>
+<li>at each split, lets every tree consider only a <b>random subset of the features</b>, so the trees become different from each other;</li>
+<li>makes predictions by a <b>majority vote</b> of all the trees.</li>
+</ol>
+<p>Each tree overfits in its own way, but their mistakes tend to cancel out in the vote, a little like asking a crowd instead of one person. Press ▶ to add trees one at a time.</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">A random forest: adding trees to the vote</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Dataset <select data-p="ds"><option value="circle" selected>Circle</option><option value="wave">Wave</option><option value="diagonal">Diagonal line</option><option value="xor">Checkerboard (XOR)</option></select></label>
+    <label>Label noise <input type="range" data-p="noise" min="0" max="0.3" step="0.02" value="0.08"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="2" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 470" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">Left: the forest's vote over the plane, with training points. Right top: the first six individual trees. Right bottom: test accuracy of the forest against the number of trees, with a single tree as reference.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 7.</b> Each tree is grown fully (no depth limit) on a bootstrap sample of the 120 training points, and considers one randomly chosen feature at each split. The left map is coloured by the share of trees voting orange; the dashed line on the right is a single fully grown tree trained on all the data.</figcaption>
+</div></figure>
+
+<p>A related family of methods, <b>gradient boosting</b>, also combines many trees, but builds them one after another, with each new tree correcting the errors of the previous ones (Friedman, 2001). Libraries such as XGBoost (Chen &amp; Guestrin, 2016) made boosted trees one of the most successful methods for table-shaped data, and they are often the first thing practitioners try.</p>
+
+<h2 id="s8"><span class="n">8</span>Strengths, weaknesses and uses</h2>
+<table class="cmp" aria-label="Strengths and weaknesses of decision trees">
+<thead><tr><th>Strengths</th><th>Weaknesses</th></tr></thead>
+<tbody>
+<tr><td><b>Easy to understand</b>: you can read the rules and explain a decision</td><td><b>Overfit easily</b> if they are allowed to grow too deep</td></tr>
+<tr><td>Handle numbers and categories together, with little data preparation (no scaling needed)</td><td><b>Unstable</b>: small changes in the data can produce a very different tree</td></tr>
+<tr><td>Fast to train and very fast to predict</td><td>Boundaries are made of axis-parallel steps, so slanted boundaries need many splits</td></tr>
+<tr><td>Basis of very strong ensembles (random forests, boosting)</td><td>A single tree is usually less accurate than an ensemble</td></tr>
+</tbody></table>
+<p>Decision trees and tree ensembles are used for <b>credit scoring</b> and <b>fraud detection</b>, <b>medical triage</b> checklists, <b>customer churn</b> prediction, <b>remote sensing</b> (classifying land cover from satellite images), and many data-science competitions on tabular data. When decisions must be explained to people, for example why a loan was refused, a small readable tree is especially valuable.</p>
+
+<h2 id="s9"><span class="n">9</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s10"><span class="n">10</span>Summary</h2>
+<ol>
+<li>A decision tree predicts by asking questions from the root down to a leaf.</li>
+<li>Good questions create pure groups. Gini impurity and entropy measure how mixed a group is (0 means pure).</li>
+<li>The best question is the one with the largest information gain: the biggest drop in impurity.</li>
+<li>Trees are grown greedily: pick the best question, split, and repeat on each group until the groups are pure or a stopping rule applies.</li>
+<li>With numeric features, trees cut the space into axis-parallel boxes.</li>
+<li>Deep trees overfit. Maximum depth, minimum leaf size and pruning keep them in check.</li>
+<li>Random forests vote over many randomised trees and are usually more accurate and more stable than a single tree.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Root, node, branch, leaf</dt><dd>The first question; any question; an answer leading to the next node; a final prediction.</dd>
+<dt>Feature (attribute)</dt><dd>A property of an example that the tree can ask about, such as Outlook or hours studied.</dd>
+<dt>Impurity</dt><dd>How mixed the classes in a group are; 0 means pure.</dd>
+<dt>Gini impurity</dt><dd>1 minus the sum of the squared class shares; at most 0.5 for two classes.</dd>
+<dt>Entropy</dt><dd>The uncertainty in a group, in bits; 1 bit at most for two classes.</dd>
+<dt>Information gain</dt><dd>Impurity before a split minus the size-weighted impurity after it.</dd>
+<dt>Greedy algorithm</dt><dd>An algorithm that takes the best-looking step at each moment, without looking ahead.</dd>
+<dt>Overfitting / underfitting</dt><dd>Too complex a model that memorises noise / too simple a model that misses the pattern.</dd>
+<dt>Pruning</dt><dd>Removing branches of a grown tree that do not help on held-out data.</dd>
+<dt>Bootstrap sample</dt><dd>A random sample of the training data, drawn with replacement, of the same size as the original.</dd>
+<dt>Random forest</dt><dd>Many trees trained on bootstrap samples with random feature choices, combined by voting.</dd>
+<dt>Gradient boosting</dt><dd>Building trees one after another, with each new tree correcting the previous ones' errors.</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Breiman, L., Friedman, J. H., Olshen, R. A., &amp; Stone, C. J. (1984). <i>Classification and Regression Trees</i>. Wadsworth.</li>
+<li>Quinlan, J. R. (1986). Induction of decision trees. <i>Machine Learning</i>, 1(1), 81–106.</li>
+<li>Quinlan, J. R. (1993). <i>C4.5: Programs for Machine Learning</i>. Morgan Kaufmann.</li>
+<li>Hyafil, L., &amp; Rivest, R. L. (1976). Constructing optimal binary decision trees is NP-complete. <i>Information Processing Letters</i>, 5(1), 15–17.</li>
+<li>Shannon, C. E. (1948). A mathematical theory of communication. <i>Bell System Technical Journal</i>, 27(3), 379–423.</li>
+<li>Breiman, L. (1996). Bagging predictors. <i>Machine Learning</i>, 24(2), 123–140.</li>
+<li>Breiman, L. (2001). Random forests. <i>Machine Learning</i>, 45(1), 5–32.</li>
+<li>Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. <i>Annals of Statistics</i>, 29(5), 1189–1232.</li>
+<li>Chen, T., &amp; Guestrin, C. (2016). XGBoost: A scalable tree boosting system. <i>Proceedings of ACM SIGKDD</i>, 785–794.</li>
+<li>Mitchell, T. M. (1997). <i>Machine Learning</i>. McGraw-Hill. (Chapter 3: Decision tree learning.)</li>
+<li>James, G., Witten, D., Hastie, T., &amp; Tibshirani, R. (2013). <i>An Introduction to Statistical Learning</i>. Springer. (Chapter 8: Tree-based methods.)</li>
+<li>Hastie, T., Tibshirani, R., &amp; Friedman, J. (2009). <i>The Elements of Statistical Learning</i> (2nd ed.). Springer.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run in your browser on small or synthetic datasets. Figure 1 shows the tree that Figure 4 learns from the Play Tennis data; Figures 3–7 run real tree-learning algorithms. None of them reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Decision Trees — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ===================== Decision-tree algorithms (CART for 2 numeric features, ID3 for categorical) ===================== */
+const DT = (() => {
+  const R = (typeof Train !== 'undefined') ? Train : require('../parts/train.js');
+  const gini = (pos, n) => { if (!n) return 0; const p = pos / n; return 1 - p * p - (1 - p) * (1 - p); };
+  const entropy = (pos, n) => { if (!n) return 0; const p = pos / n, q = 1 - p; let h = 0; if (p > 0) h -= p * Math.log2(p); if (q > 0) h -= q * Math.log2(q); return h; };
+  const imp = (crit, pos, n) => (crit === 'entropy' ? entropy(pos, n) : gini(pos, n));
+
+  // best threshold split of index set idx on feature f; returns {gain, t, f} or null
+  function bestSplit(X, Y, idx, f, minLeaf, crit) {
+    const s = idx.slice().sort((a, b) => X[a][f] - X[b][f]), n = s.length;
+    let totPos = 0; for (const i of s) totPos += Y[i];
+    const parent = imp(crit, totPos, n);
+    let best = null, lp = 0;
+    for (let k = 1; k < n; k++) {
+      lp += Y[s[k - 1]];
+      const a = X[s[k - 1]][f], b = X[s[k]][f];
+      if (a === b || k < minLeaf || n - k < minLeaf) continue;
+      const w = (k / n) * imp(crit, lp, k) + ((n - k) / n) * imp(crit, totPos - lp, n - k);
+      const gain = parent - w;
+      if (!best || gain > best.gain + 1e-12) best = { gain, t: (a + b) / 2, f };
+    }
+    return best;
+  }
+  // Grow a CART tree. order: 'depth' (recursive) or 'best' (best-first, records split order)
+  function grow(X, Y, opt = {}) {
+    const { maxDepth = 30, minLeaf = 1, crit = 'gini', maxFeatures = 2, rng = Math.random, order = 'depth', maxSplits = 1e9, box = [0, 10, 0, 10] } = opt;
+    const mk = (idx, depth, bx) => { let pos = 0; for (const i of idx) pos += Y[i]; return { idx, n: idx.length, pos, depth, box: bx, split: null, left: null, right: null, order: Infinity }; };
+    const choose = node => {
+      if (node.depth >= maxDepth || node.pos === 0 || node.pos === node.n || node.n < 2 * minLeaf) return null;
+      let feats = [0, 1];
+      if (maxFeatures === 1) feats = rng() < 0.5 ? [0, 1] : [1, 0];
+      let best = null;
+      for (let j = 0; j < feats.length; j++) {
+        const b = bestSplit(X, Y, node.idx, feats[j], minLeaf, crit);
+        if (b && b.gain > 1e-12 && (!best || b.gain > best.gain)) best = b;
+        if (maxFeatures === 1 && best) break;
+      }
+      return best;
+    };
+    const apply = (node, sp, k) => {
+      node.split = sp; node.order = k;
+      const L = node.idx.filter(i => X[i][sp.f] <= sp.t), Rr = node.idx.filter(i => X[i][sp.f] > sp.t);
+      const bl = node.box.slice(), br = node.box.slice();
+      if (sp.f === 0) { bl[1] = sp.t; br[0] = sp.t; } else { bl[3] = sp.t; br[2] = sp.t; }
+      node.left = mk(L, node.depth + 1, bl); node.right = mk(Rr, node.depth + 1, br);
+    };
+    const root = mk(X.map((_, i) => i), 0, box);
+    let count = 0;
+    if (order === 'best') {
+      const open = [root]; root.cand = choose(root);
+      while (count < maxSplits) {
+        let bi = -1, bg = -1;
+        open.forEach((nd, i) => { if (nd.cand) { const g = nd.cand.gain * nd.n; if (g > bg) { bg = g; bi = i; } } });
+        if (bi < 0) break;
+        const nd = open.splice(bi, 1)[0]; apply(nd, nd.cand, count++);
+        for (const c of [nd.left, nd.right]) { c.cand = choose(c); open.push(c); }
+      }
+    } else {
+      const rec = nd => { const sp = choose(nd); if (!sp) return; apply(nd, sp, count++); rec(nd.left); rec(nd.right); };
+      rec(root);
+    }
+    root.nSplits = count;
+    return root;
+  }
+  // probability of class 1 at x, using only splits with order < kSplits and depth < dMax
+  function proba(node, x, kSplits = Infinity, dMax = Infinity) {
+    while (node.split && node.order < kSplits && node.depth < dMax) node = x[node.split.f] <= node.split.t ? node.left : node.right;
+    return node.n ? node.pos / node.n : 0.5;
+  }
+  function leaves(node, kSplits = Infinity, dMax = Infinity, out = []) {
+    if (node.split && node.order < kSplits && node.depth < dMax) { leaves(node.left, kSplits, dMax, out); leaves(node.right, kSplits, dMax, out); } else out.push(node);
+    return out;
+  }
+  function accuracy(tree, X, Y, k, d) { let ok = 0; X.forEach((x, i) => { ok += ((proba(tree, x, k, d) > 0.5 ? 1 : 0) === Y[i]) ? 1 : 0; }); return ok / X.length; }
+  function bootstrap(n, rng) { return [...Array(n)].map(() => Math.floor(rng() * n)); }
+
+  // ---------- 2D datasets in [0, 10]^2 ----------
+  function dataset(kind, n, noise, seed) {
+    const r = R.rngFrom(seed), X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      let x = r() * 10, y = r() * 10, c;
+      if (kind === 'groups') { c = s % 2; x = (c ? 6.6 : 3.4) + R.gauss(r) * 1.5; y = (c ? 6.2 : 3.8) + R.gauss(r) * 1.5; }
+      else if (kind === 'diagonal') c = y > x ? 1 : 0;
+      else if (kind === 'xor') c = (x > 5) !== (y > 5) ? 1 : 0;
+      else if (kind === 'circle') c = Math.hypot(x - 5, y - 5) < 3 ? 1 : 0;
+      else c = y > 5 + 2.5 * Math.sin(x * 0.9) ? 1 : 0; // wave
+      if (r() < noise) c = 1 - c;
+      X.push([Math.max(0.05, Math.min(9.95, x)), Math.max(0.05, Math.min(9.95, y))]); Y.push(c);
+    }
+    return { X, Y };
+  }
+
+  // ---------- ID3 on categorical data ----------
+  function id3Steps(rows, attrs, target, crit) {
+    const steps = [], nodes = [];
+    const count = rs => { const yes = rs.filter(r => r[target] === 'Yes').length; return { yes, no: rs.length - yes }; };
+    const H = rs => { const c = count(rs); return imp(crit, c.yes, rs.length); };
+    const mk = (rs, avail, parent, val, depth) => { const nd = { id: nodes.length, rows: rs, avail, parent, val, depth, attr: null, children: [], leaf: null, ...count(rs) }; nodes.push(nd); return nd; };
+    const root = mk(rows, attrs, null, null, 0), queue = [root];
+    while (queue.length) {
+      const nd = queue.shift(), h = H(nd.rows);
+      if (nd.yes === 0 || nd.no === 0 || !nd.avail.length) {
+        nd.leaf = nd.yes >= nd.no ? 'Yes' : 'No';
+        steps.push({ type: 'leaf', node: nd.id, h, pure: nd.yes === 0 || nd.no === 0 });
+        continue;
+      }
+      const gains = nd.avail.map(a => {
+        const vals = [...new Set(rows.map(r => r[a]))];
+        let w = 0; const parts = vals.map(v => { const sub = nd.rows.filter(r => r[a] === v), c = count(sub); w += sub.length / nd.rows.length * imp(crit, c.yes, sub.length); return { v, n: sub.length, yes: c.yes }; });
+        return { a, gain: h - w, parts };
+      });
+      let best = gains[0]; for (const g of gains) if (g.gain > best.gain + 1e-12) best = g;
+      steps.push({ type: 'gains', node: nd.id, h, gains, best: best.a });
+      nd.attr = best.a;
+      const vals = [...new Set(rows.map(r => r[best.a]))];
+      for (const v of vals) {
+        const sub = nd.rows.filter(r => r[best.a] === v);
+        if (!sub.length) continue;
+        const ch = mk(sub, nd.avail.filter(a => a !== best.a), nd.id, v, nd.depth + 1);
+        nd.children.push(ch.id); queue.push(ch);
+      }
+      steps.push({ type: 'split', node: nd.id, attr: best.a, children: nd.children.slice() });
+    }
+    return { steps, nodes };
+  }
+  return { gini, entropy, imp, bestSplit, grow, proba, leaves, accuracy, bootstrap, dataset, id3Steps };
+})();
+if (typeof module !== 'undefined') module.exports = DT;
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display', 'paint-order', 'stroke-linejoin'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ Figure 1: follow the tree ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const prm = bindParams(fig, {}, () => { st.pause(); st.goTo(0, { animate: false }); });
+  const N = {
+    R: { x: 480, y: 62, q: 'Outlook?', key: 'outlook' },
+    H: { x: 200, y: 192, q: 'Humidity?', key: 'hum' },
+    O: { x: 480, y: 192, leaf: 'Yes', n: 4 },
+    W: { x: 760, y: 192, q: 'Wind?', key: 'wind' },
+    HH: { x: 110, y: 328, leaf: 'No', n: 3 }, HN: { x: 290, y: 328, leaf: 'Yes', n: 2 },
+    WW: { x: 670, y: 328, leaf: 'Yes', n: 3 }, WS: { x: 850, y: 328, leaf: 'No', n: 2 }
+  };
+  const E = [['R', 'H', 'Sunny'], ['R', 'O', 'Overcast'], ['R', 'W', 'Rain'], ['H', 'HH', 'High'], ['H', 'HN', 'Normal'], ['W', 'WW', 'Weak'], ['W', 'WS', 'Strong']];
+  const child = (id, val) => { const e = E.find(e => e[0] === id && e[2] === val); return e ? e[1] : null; };
+  const gE = S(svg, 'g'), gN = S(svg, 'g');
+  const eEls = {}, nEls = {};
+  for (const [a, b, lab] of E) {
+    const A = N[a], B = N[b], y1 = A.y + 23, y2 = B.y - (B.leaf ? 28 : 23);
+    const p = S(gE, 'path', { d: `M${A.x},${y1} C${A.x},${(y1 + y2) / 2} ${B.x},${(y1 + y2) / 2} ${B.x},${y2}`, class: 'lnm', 'stroke-width': 2 });
+    const t = T(gE, (A.x + B.x) / 2 + (B.x === A.x ? 8 : 0), (y1 + y2) / 2 - 4, lab, 'ts halo', { 'text-anchor': B.x === A.x ? 'start' : 'middle', 'font-weight': 700 });
+    eEls[a + b] = { p, t };
+  }
+  for (const id in N) {
+    const n = N[id], g = S(gN, 'g', { transform: `translate(${n.x},${n.y})` });
+    let box;
+    if (n.leaf) {
+      box = S(g, 'rect', { x: -62, y: -28, width: 124, height: 56, rx: 10, class: n.leaf === 'Yes' ? 'sy' : 'sg', 'stroke-width': 2 });
+      box.style.fill = `color-mix(in srgb, var(${n.leaf === 'Yes' ? '--c-y' : '--c-g'}) 14%, var(--bg))`;
+      T(g, 0, -2, n.leaf === 'Yes' ? 'Play ✓' : "Don't play ✗", n.leaf === 'Yes' ? 'fy' : 'fg', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 15 });
+      T(g, 0, 17, `${n.n} of 14 days`, 'tm ts', { 'text-anchor': 'middle' });
+    } else {
+      box = S(g, 'rect', { x: -78, y: -23, width: 156, height: 46, rx: 23, class: 'fb sw', 'stroke-width': 2 });
+      T(g, 0, 6, n.q, 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 16 });
+    }
+    nEls[id] = { g, box };
+  }
+  const token = S(svg, 'circle', { r: 11, class: 'fh', stroke: 'white', 'stroke-width': 2.5 });
+  const note = T(svg, 480, 405, '', 'tm', { 'text-anchor': 'middle', 'font-size': 14 });
+  function path() { const p = ['R']; let id = 'R'; while (!N[id].leaf) { id = child(id, prm.P[N[id].key]); p.push(id); } return p; }
+  const COUNT = () => path().length + 1;
+  function state(k) {
+    const p = path(), at = p[Math.min(k, p.length - 1)], n = N[at];
+    const vis = {}; for (const id in N) vis[id] = p.indexOf(id) >= 0 && p.indexOf(id) <= k ? 1 : 0;
+    const ed = {}; for (const [a, b] of E) ed[a + b] = vis[a] && vis[b] ? 1 : 0;
+    return { tx: n.x - (n.leaf ? 62 : 78), ty: n.y - (n.leaf ? 28 : 23), vis, ed };
+  }
+  function draw(s) {
+    token.setAttribute('cx', s.tx); token.setAttribute('cy', s.ty);
+    for (const id in N) { const v = s.vis[id]; nEls[id].box.setAttribute('stroke-width', 2 + 2.5 * v); nEls[id].g.setAttribute('opacity', 0.45 + 0.55 * Math.max(v, 0.25)); if (!N[id].leaf) nEls[id].box.style.stroke = v > 0.5 ? 'var(--c-h)' : ''; }
+    for (const k in eEls) { const v = s.ed[k]; eEls[k].p.setAttribute('stroke-width', 2 + 3.5 * v); eEls[k].p.style.stroke = v > 0.5 ? 'var(--c-h)' : ''; eEls[k].t.setAttribute('class', v > 0.5 ? 'ts halo fh' : 'ts halo tm'); }
+    note.textContent = `Temperature = ${prm.P.temp}: this tree never asks about temperature.`;
+  }
+  function text(k) {
+    const p = path(), n = COUNT();
+    if (k === n - 1) { const leaf = N[p[p.length - 1]]; return { h: `Prediction: ${leaf.leaf === 'Yes' ? 'play tennis!' : "don't play"}`, p: `We asked ${p.length - 1} question${p.length > 2 ? 's' : ''} and reached a leaf. In the training data, ${leaf.n} day${leaf.n > 1 ? 's' : ''} ended up in this leaf, and on all of them the answer was “${leaf.leaf}”. Change the weather to try another path.` }; }
+    const id = p[k], nd = N[id];
+    if (nd.leaf) return { h: 'Reached a leaf', p: `No more questions: the leaf says <b>${nd.leaf === 'Yes' ? 'play' : "don't play"}</b>.` };
+    const ans = prm.P[nd.key];
+    return { h: k === 0 ? 'Start at the root' : `Next question: ${nd.q}`, p: `The question is “${nd.q}” Today's answer is <b>${ans}</b>, so we follow the “${ans}” branch.` };
+  }
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 1800, onReset: () => prm.reset() });
+  return st;
+}
+/* ============================ Figure 2: impurity ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  let n = 10;
+  const prm = bindParams(fig, {}, key => { if (key === 'n') { n = +prm.P.n; build(); st.pause(); st.goTo(0, { animate: false }); } else st.refresh(0); });
+  const BX = 40, BY = 50, BW = 340, BH = 250;
+  const gBalls = S(svg, 'g');
+  S(svg, 'rect', { x: BX, y: BY, width: BW, height: BH, rx: 14, class: 'nofill sm', 'stroke-width': 2 });
+  const tCount = T(svg, BX + BW / 2, BY - 14, '', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 15 });
+  const tG = T(svg, BX, BY + BH + 34, '', 't mono', { 'font-size': 15, 'font-weight': 700 });
+  const tE = T(svg, BX, BY + BH + 58, '', 't mono', { 'font-size': 15, 'font-weight': 700 });
+  let balls = [];
+  function build() {
+    while (gBalls.firstChild) gBalls.removeChild(gBalls.firstChild);
+    const cols = 5, rows = n / cols, r = n === 10 ? 26 : 19, dx = BW / cols, dy = BH / rows;
+    balls = [...Array(n)].map((_, i) => {
+      const cx = BX + dx * (i % cols + 0.5), cy = BY + dy * (Math.floor(i / cols) + 0.5);
+      S(gBalls, 'circle', { cx, cy, r, class: 'fx' });
+      return S(gBalls, 'circle', { cx, cy, r, class: 'fh', opacity: 0 });
+    });
+  }
+  const PX0 = 470, PX1 = 920, PY0 = 40, PY1 = 310, px = p => PX0 + p * (PX1 - PX0), py = v => PY1 - v * (PY1 - PY0);
+  S(svg, 'rect', { x: PX0, y: PY0, width: PX1 - PX0, height: PY1 - PY0, class: 'nofill sm' });
+  for (const v of [0.25, 0.5, 0.75, 1]) { S(svg, 'line', { x1: PX0, x2: PX1, y1: py(v), y2: py(v), class: 'grid' }); T(svg, PX0 - 8, py(v) + 4, String(v), 'tm ts', { 'text-anchor': 'end' }); }
+  T(svg, PX0 - 8, py(0) + 4, '0', 'tm ts', { 'text-anchor': 'end' });
+  for (const p of [0, 0.25, 0.5, 0.75, 1]) T(svg, px(p), PY1 + 18, Math.round(p * 100) + '%', 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, PX1, PY1 + 38, 'share of orange in the group →', 'tm ts', { 'text-anchor': 'end' });
+  const curve = f => { let d = ''; for (let i = 0; i <= 100; i++) { const p = i / 100; d += (i ? 'L' : 'M') + px(p).toFixed(1) + ',' + py(f(p)).toFixed(1); } return d; };
+  const cG = S(svg, 'path', { d: curve(p => DT.gini(p * 1000, 1000)), class: 'nofill sw', 'stroke-width': 2.6 });
+  const cE = S(svg, 'path', { d: curve(p => DT.entropy(p * 1000, 1000)), class: 'nofill sc', 'stroke-width': 2.6 });
+  const lG = T(svg, px(0.5), py(0.5) + 20, 'Gini', 'ts fw', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const lE = T(svg, px(0.5), py(1) - 8, 'entropy', 'ts fc', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const vline = S(svg, 'line', { y1: PY0, y2: PY1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  const dG = S(svg, 'circle', { r: 7, class: 'fw' }), dE = S(svg, 'circle', { r: 7, class: 'fc' });
+  build();
+  function state(k) { return { k }; }
+  function draw(s) {
+    const k = s.k, p = k / n;
+    balls.forEach((b, i) => b.setAttribute('opacity', clamp(k - i, 0, 1)));
+    const kk = Math.round(k), g = DT.gini(kk, n), e = DT.entropy(kk, n);
+    tCount.textContent = `${kk} orange, ${n - kk} blue`;
+    tG.textContent = prm.P.gini ? `Gini impurity = ${fmt(g, 3)}` : ''; tE.textContent = prm.P.ent ? `Entropy = ${fmt(e, 3)} bits` : '';
+    tG.setAttribute('class', 't mono fw'); tE.setAttribute('class', 't mono fc'); tE.setAttribute('y', prm.P.gini ? BY + BH + 58 : BY + BH + 34);
+    for (const [c, l, d, on, f] of [[cG, lG, dG, prm.P.gini, DT.gini], [cE, lE, dE, prm.P.ent, DT.entropy]]) {
+      c.setAttribute('opacity', on ? 1 : 0); l.setAttribute('opacity', on ? 1 : 0); d.setAttribute('opacity', on ? 1 : 0);
+      d.setAttribute('cx', px(p)); d.setAttribute('cy', py(f(p * 1000, 1000)));
+    }
+    vline.setAttribute('x1', px(p)); vline.setAttribute('x2', px(p));
+  }
+  function text(k) {
+    const g = DT.gini(k, n), e = DT.entropy(k, n), sh = Math.round(k / n * 100);
+    if (k === 0) return { h: 'A pure group', p: `All ${n} items are blue. There is no uncertainty at all: Gini = 0 and entropy = 0. A leaf like this makes perfect predictions.` };
+    if (k === n) return { h: 'Pure again', p: `Now all ${n} items are orange: impurity is back to 0. The measures do not care which class it is, only how mixed the group is.` };
+    if (2 * k === n) return { h: 'Half and half: as mixed as possible', p: `Gini reaches its maximum of 0.5 and entropy its maximum of 1 bit. Knowing that an item is in this group tells us nothing about its class.` };
+    return { h: `${sh}% orange`, p: `Gini = 1 − ${fmt(k / n, 2)}² − ${fmt(1 - k / n, 2)}² = <b>${fmt(g, 3)}</b>, and entropy = <b>${fmt(e, 3)}</b> bits. ${2 * k < n ? 'The group is getting more mixed.' : 'The group is getting purer again, now mostly orange.'}` };
+  }
+  const st = new Stepper(fig, { count: () => n + 1, state, draw, text, dwell: 1100, dur: 500, onReset: () => { prm.reset(); n = 10; build(); } });
+  return st;
+}
+/* ============================ Figure 3: best threshold search ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  let D, cands, best;
+  const prm = bindParams(fig, { noise: v => fmt(v) }, key => { compute(); if (key === 'crit') st.refresh(0); else { st.pause(); st.goTo(0, { animate: false }); } });
+  const X0 = 60, X1 = 900, LY = 120, hx = h => X0 + h / 10 * (X1 - X0);
+  function compute() {
+    const { n, noise, seed, crit } = prm.P, r = mulberry(seed * 313 + 1), N = +n;
+    const hs = []; while (hs.length < N) { const h = Math.round((0.3 + r() * 9.4) * 10) / 10; if (!hs.includes(h)) hs.push(h); }
+    hs.sort((a, b) => a - b);
+    D = hs.map(h => { let c = h > 4.6 ? 1 : 0; if (r() < noise) c = 1 - c; return { h, c }; });
+    const tot = D.reduce((a, d) => a + d.c, 0), parent = DT.imp(crit, tot, N);
+    cands = []; let lp = 0;
+    for (let k = 1; k < N; k++) {
+      lp += D[k - 1].c;
+      const t = (D[k - 1].h + D[k].h) / 2, il = DT.imp(crit, lp, k), ir = DT.imp(crit, tot - lp, N - k);
+      cands.push({ t, nl: k, pl: lp, nr: N - k, pr: tot - lp, il, ir, gain: parent - (k / N * il + (N - k) / N * ir) });
+    }
+    best = 0; cands.forEach((c, i) => { if (c.gain > cands[best].gain + 1e-12) best = i; });
+    D.parent = parent; D.tot = tot;
+    drawStatic();
+  }
+  // ---------- scene ----------
+  const shadeL = S(svg, 'rect', { y: 55, height: 115, x: X0, class: 'fhl', opacity: 0.8 });
+  const tParent = T(svg, 480, 28, '', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14.5 });
+  S(svg, 'line', { x1: X0, x2: X1, y1: LY, y2: LY, class: 'ln' });
+  for (let h = 0; h <= 10; h++) { S(svg, 'line', { x1: hx(h), x2: hx(h), y1: LY - 4, y2: LY + 4, class: 'ln' }); }
+  T(svg, X0 - 10, LY - 22, 'pass', 'ts fh', { 'text-anchor': 'end', 'font-weight': 700 }); T(svg, X0 - 10, LY + 30, 'fail', 'ts fx', { 'text-anchor': 'end', 'font-weight': 700 });
+  const gPts = S(svg, 'g');
+  const thr = S(svg, 'line', { y1: 52, y2: 172, class: 'sh', 'stroke-width': 3 });
+  const tThr = T(svg, 0, 186, '', 'ts fh mono halo', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const tL = T(svg, X0, 214, '', 't', { 'font-size': 14 }), tR = T(svg, X1, 214, '', 't', { 'font-size': 14, 'text-anchor': 'end' });
+  const BY0 = 250, BY1 = 395;
+  S(svg, 'line', { x1: X0, x2: X1, y1: BY1, y2: BY1, class: 'lnm' });
+  T(svg, X0, BY0 - 6, 'information gain of each threshold tried', 'tm ts', { 'font-weight': 600 });
+  for (let h = 0; h <= 10; h += 2) T(svg, hx(h), BY1 + 18, h + ' h', 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, X1, BY1 + 34, 'hours studied →', 'tm ts', { 'text-anchor': 'end' });
+  const gBars = S(svg, 'g');
+  const tBest = T(svg, 0, 0, '', 'ts fy', { 'text-anchor': 'middle', 'font-weight': 700 });
+  let bars = [];
+  function drawStatic() {
+    while (gPts.firstChild) gPts.removeChild(gPts.firstChild);
+    D.forEach(d => { S(gPts, 'circle', { cx: hx(d.h), cy: d.c ? LY - 20 : LY + 20, r: 8, class: d.c ? 'fh' : 'fx', stroke: 'white', 'stroke-width': 1.3 }); });
+    while (gBars.firstChild) gBars.removeChild(gBars.firstChild);
+    bars = cands.map(c => S(gBars, 'rect', { x: hx(c.t) - 5, width: 10, y: BY1, height: 0, class: 'fw', rx: 1.5 }));
+    tParent.textContent = `All ${D.length} students: ${D.tot} passed, ${D.length - D.tot} failed · impurity before splitting = ${fmt(D.parent, 3)}`;
+  }
+  const COUNT = () => cands.length + 1;
+  function state(k) {
+    const i = Math.min(k, cands.length - 1), fin = k === cands.length;
+    return { t: fin ? cands[best].t : cands[i].t, rev: cands.map((_, j) => (j <= k ? 1 : 0)), fin: fin ? 1 : 0 };
+  }
+  function draw(s, k) {
+    const fin = k === cands.length, i = fin ? best : Math.min(k, cands.length - 1), c = cands[i];
+    const maxG = Math.max(0.05, ...cands.map(c => c.gain)), gy = g => BY1 - g / maxG * (BY1 - BY0 - 20);
+    thr.setAttribute('x1', hx(s.t)); thr.setAttribute('x2', hx(s.t)); shadeL.setAttribute('width', hx(s.t) - X0);
+    tThr.setAttribute('x', hx(s.t)); tThr.textContent = `hours ≤ ${fmt(c.t, 2)}?`;
+    tL.textContent = `left (≤ ${fmt(c.t, 2)}): ${c.pl} pass, ${c.nl - c.pl} fail · impurity ${fmt(c.il, 3)}`;
+    tR.textContent = `right: ${c.pr} pass, ${c.nr - c.pr} fail · impurity ${fmt(c.ir, 3)}`;
+    cands.forEach((cc, j) => {
+      const v = s.rev[j], h = Math.max(0, cc.gain) * v;
+      bars[j].setAttribute('y', gy(h)); bars[j].setAttribute('height', Math.max(0.001, BY1 - gy(h)));
+      const isCur = j === i, isBest = fin && j === best;
+      bars[j].setAttribute('class', isBest ? 'fy' : isCur ? 'fh' : 'fw'); bars[j].setAttribute('opacity', v > 0.5 ? (isCur || isBest ? 1 : 0.55) : 0);
+    });
+    tBest.setAttribute('x', hx(cands[best].t)); tBest.setAttribute('y', gy(cands[best].gain) - 8); tBest.textContent = fin ? `best: ${fmt(cands[best].gain, 3)}` : '';
+  }
+  function text(k) {
+    const crit = prm.P.crit === 'gini' ? 'Gini impurity' : 'entropy';
+    if (k === cands.length) { const c = cands[best]; return { h: `Best question: “hours ≤ ${fmt(c.t, 2)}?”`, p: `Out of ${cands.length} thresholds, this one gives the biggest gain: ${fmt(D.parent, 3)} − (${c.nl}/${D.length} × ${fmt(c.il, 3)} + ${c.nr}/${D.length} × ${fmt(c.ir, 3)}) = <b>${fmt(c.gain, 3)}</b>. The tree would use it as its first question.` }; }
+    const c = cands[k];
+    return { h: `Threshold ${k + 1} of ${cands.length}: hours ≤ ${fmt(c.t, 2)}`, p: `The left group has ${crit} ${fmt(c.il, 3)} and the right group ${fmt(c.ir, 3)}. Weighted by size, the impurity after the split is ${fmt(c.nl / D.length * c.il + c.nr / D.length * c.ir, 3)}, so the gain is <b>${fmt(c.gain, 3)}</b>.` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 700, dur: 420, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 4: growing the Play Tennis tree (ID3) ============================ */
+const TENNIS = 'Sunny Hot High Weak No|Sunny Hot High Strong No|Overcast Hot High Weak Yes|Rain Mild High Weak Yes|Rain Cool Normal Weak Yes|Rain Cool Normal Strong No|Overcast Cool Normal Strong Yes|Sunny Mild High Weak No|Sunny Cool Normal Weak Yes|Rain Mild Normal Weak Yes|Sunny Mild Normal Strong Yes|Overcast Mild High Strong Yes|Overcast Hot Normal Weak Yes|Rain Mild High Strong No'
+  .split('|').map((l, i) => { const [o, t, h, w, p] = l.split(' '); return { Day: 'D' + (i + 1), Outlook: o, Temp: t, Humidity: h, Wind: w, Play: p }; });
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const ATTRS = ['Outlook', 'Temp', 'Humidity', 'Wind'], COLS = ['Day', 'Outlook', 'Temp', 'Humidity', 'Wind', 'Play'];
+  let R, snaps, layout;
+  const prm = bindParams(fig, {}, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  const gTree = S(svg, 'g');
+  function compute() {
+    const attrs = ATTRS.filter(a => a !== prm.P.ex);
+    R = DT.id3Steps(TENNIS, attrs, 'Play', prm.P.crit);
+    // snapshots: which nodes are visible and decided after each step (step 0 = start)
+    snaps = [{ vis: new Set([0]), attr: {}, leaf: {}, cur: 0, step: null }];
+    for (const s of R.steps) {
+      const p = snaps[snaps.length - 1], n = { vis: new Set(p.vis), attr: { ...p.attr }, leaf: { ...p.leaf }, cur: s.node, step: s };
+      if (s.type === 'split') { n.attr[s.node] = s.attr; s.children.forEach(c => n.vis.add(c)); }
+      if (s.type === 'leaf') n.leaf[s.node] = R.nodes[s.node].leaf;
+      snaps.push(n);
+    }
+    // layout
+    const leaves = [], dfs = id => { const nd = R.nodes[id]; if (!nd.children.length) leaves.push(id); else nd.children.forEach(dfs); };
+    dfs(0);
+    const maxD = Math.max(...R.nodes.map(n => n.depth)), dy = Math.min(125, 430 / Math.max(1, maxD));
+    layout = {};
+    leaves.forEach((id, i) => { layout[id] = { x: 30 + (i + 0.5) * 520 / leaves.length }; });
+    const place = id => { const nd = R.nodes[id]; if (nd.children.length) { nd.children.forEach(place); layout[id] = { x: nd.children.reduce((a, c) => a + layout[c].x, 0) / nd.children.length }; } layout[id].y = 56 + nd.depth * dy; };
+    place(0);
+    layout.w = Math.min(104, 520 / leaves.length - 4);
+    buildTree();
+  }
+  let nEls = [], eEls = [];
+  function buildTree() {
+    while (gTree.firstChild) gTree.removeChild(gTree.firstChild);
+    nEls = []; eEls = [];
+    const gE = S(gTree, 'g'), gN = S(gTree, 'g'), w = layout.w;
+    R.nodes.forEach(nd => {
+      const L = layout[nd.id];
+      if (nd.parent !== null) {
+        const P = layout[nd.parent], y1 = P.y + 24, y2 = L.y - 24;
+        const p = S(gE, 'path', { d: `M${P.x},${y1} C${P.x},${(y1 + y2) / 2} ${L.x},${(y1 + y2) / 2} ${L.x},${y2}`, class: 'lnm', 'stroke-width': 1.8 });
+        const t = T(gE, (P.x + L.x) / 2, (y1 + y2) / 2 + 4, nd.val, 'ts halo t', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 11.5 });
+        eEls[nd.id] = S(gE, 'g'); eEls[nd.id].appendChild(p); eEls[nd.id].appendChild(t);
+      }
+      const g = S(gN, 'g', { transform: `translate(${L.x},${L.y})` });
+      const box = S(g, 'rect', { x: -w / 2, y: -24, width: w, height: 48, rx: 9, 'stroke-width': 1.8 });
+      const t1 = T(g, 0, -4, '', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': w < 90 ? 11.5 : 13 });
+      T(g, 0, 15, w < 90 ? `${nd.yes} yes · ${nd.no} no`.replace(' yes · ', 'Y · ').replace(' no', 'N') : `${nd.yes} yes / ${nd.no} no`, 'tm', { 'text-anchor': 'middle', 'font-size': 11 });
+      nEls[nd.id] = { g, box, t1 };
+    });
+  }
+  // right panel: gains
+  const GX0 = 680, GX1 = 930;
+  const tGT = T(svg, 600, 30, '', 't', { 'font-weight': 700, 'font-size': 14 });
+  const tGH = T(svg, 600, 52, '', 'tm ts');
+  const gRows = ATTRS.map((a, i) => {
+    const y = 70 + i * 30;
+    return { a, lbl: T(svg, GX0 - 10, y + 15, a, 't', { 'text-anchor': 'end', 'font-size': 13 }), bg: S(svg, 'rect', { x: GX0, y: y + 3, width: GX1 - GX0, height: 18, rx: 3, class: 'fp' }), bar: S(svg, 'rect', { x: GX0, y: y + 3, width: 0, height: 18, rx: 3, class: 'fw' }), val: T(svg, GX0 + 6, y + 16, '', 'ts mono halo t', { 'font-weight': 700 }) };
+  });
+  const tPanelMsg = T(svg, 600, 110, '', 't', { 'font-size': 14 });
+  // table
+  const TX = [600, 650, 722, 772, 852, 908], TY = 248, RH = 19;
+  const heads = COLS.map((c, j) => T(svg, TX[j], TY, c === 'Temp' ? 'Temp.' : c, 'tm ts', { 'font-weight': 700 }));
+  S(svg, 'line', { x1: 596, x2: 950, y1: TY + 6, y2: TY + 6, class: 'grid' });
+  const rowEls = TENNIS.map((r, i) => {
+    const y = TY + 8 + (i + 1) * RH - 4, hl = S(svg, 'rect', { x: 596, y: y - 14, width: 354, height: RH - 1, rx: 3, class: 'fhl', opacity: 0 });
+    const cells = COLS.map((c, j) => T(svg, TX[j], y, r[c], c === 'Play' ? (r.Play === 'Yes' ? 'ts fy' : 'ts fg') : 't ts', { 'font-weight': c === 'Play' ? 700 : 400 }));
+    return { hl, cells, g: cells };
+  });
+  const COUNT = () => snaps.length;
+  function state(k) {
+    const sn = snaps[k], o = {};
+    R.nodes.forEach(nd => (o[nd.id] = sn.vis.has(nd.id) ? 1 : 0));
+    const s = sn.step, gains = {};
+    ATTRS.forEach(a => (gains[a] = 0));
+    const gs = s && (s.type === 'gains' ? s : s.type === 'split' ? R.steps.find(x => x.type === 'gains' && x.node === s.node) : null);
+    if (gs) gs.gains.forEach(g => (gains[g.a] = g.gain));
+    return { o, gains };
+  }
+  function draw(s, k) {
+    const sn = snaps[k], step = sn.step, cur = sn.cur;
+    R.nodes.forEach(nd => {
+      const E = nEls[nd.id], v = s.o[nd.id], at = sn.attr[nd.id], lf = sn.leaf[nd.id];
+      E.g.setAttribute('opacity', v); if (eEls[nd.id]) eEls[nd.id].setAttribute('opacity', v);
+      E.t1.textContent = at ? at + '?' : lf ? (lf === 'Yes' ? 'Play ✓' : "Don't ✗") : '?';
+      if (lf) { E.box.setAttribute('class', lf === 'Yes' ? 'sy' : 'sg'); E.box.style.fill = `color-mix(in srgb, var(${lf === 'Yes' ? '--c-y' : '--c-g'}) 14%, var(--bg))`; }
+      else { E.box.setAttribute('class', at ? 'fb sw' : 'fb sm'); E.box.style.fill = ''; }
+      E.box.setAttribute('stroke-width', nd.id === cur ? 4 : 1.8); if (nd.id === cur) E.box.style.stroke = 'var(--c-h)'; else E.box.style.stroke = '';
+    });
+    const nd = R.nodes[cur], gs = step && (step.type === 'gains' ? step : step.type === 'split' ? R.steps.find(x => x.type === 'gains' && x.node === step.node) : null);
+    const showG = !!gs;
+    tGT.textContent = showG ? `Information gain at the highlighted node` : step && step.type === 'leaf' ? 'Leaf' : 'All 14 days at the root';
+    tGH.textContent = `${nd.rows.length} days here: ${nd.yes} yes, ${nd.no} no · impurity ${fmt(DT.imp(prm.P.crit, nd.yes, nd.rows.length), 3)}`;
+    const maxG = Math.max(0.05, ...ATTRS.map(a => s.gains[a]));
+    gRows.forEach(r => {
+      const hidden = r.a === prm.P.ex, used = showG && !gs.gains.find(g => g.a === r.a);
+      const vis = showG ? 1 : 0;
+      for (const e of [r.lbl, r.bg, r.bar, r.val]) e.setAttribute('opacity', vis);
+      r.bar.setAttribute('width', Math.max(0.001, s.gains[r.a] / maxG * (GX1 - GX0)));
+      r.bar.setAttribute('class', showG && gs.best === r.a ? 'fh' : 'fw');
+      r.val.textContent = hidden ? 'hidden' : used ? 'already used' : fmt(s.gains[r.a], 3);
+    });
+    tPanelMsg.textContent = !showG ? (step && step.type === 'leaf' ? (step.pure ? 'All days here agree, so this becomes a leaf.' : 'No columns left: majority vote (“Yes” on a tie).') : 'Press ▶ to start growing the tree.') : '';
+    const rowsHere = new Set(nd.rows.map(r => r.Day));
+    rowEls.forEach((re, i) => { const inN = rowsHere.has(TENNIS[i].Day); re.hl.setAttribute('opacity', inN ? 0.9 : 0); re.cells.forEach(c => c.setAttribute('opacity', inN ? 1 : 0.35)); });
+    const bestCol = gs ? gs.best : null;
+    heads.forEach((h, j) => { const c = COLS[j]; h.setAttribute('class', c === bestCol ? 'ts fh' : 'tm ts'); h.setAttribute('opacity', c === prm.P.ex ? 0.35 : 1); h.textContent = (c === 'Temp' ? 'Temp.' : c) + (c === prm.P.ex ? ' ✗' : ''); });
+  }
+  function text(k) {
+    const sn = snaps[k], s = sn.step;
+    if (!s) return { h: 'Start: all 14 days in one group', p: `9 days “Yes” and 5 days “No”, so the root group is mixed (${prm.P.crit === 'entropy' ? 'entropy' : 'Gini'} ${fmt(DT.imp(prm.P.crit, 9, 14), 3)}). The algorithm will now look for the best first question.` };
+    const nd = R.nodes[s.node], where = nd.parent === null ? 'the root' : `the “${nd.val}” group (${nd.rows.length} days)`;
+    if (s.type === 'gains') { const sorted = s.gains.slice().sort((a, b) => b.gain - a.gain); return { h: `Compare the questions at ${where}`, p: `Gains: ${sorted.map(g => `${g.a} ${fmt(g.gain, 3)}`).join(', ')}. <b>${s.best}</b> separates “Yes” from “No” best${sorted.length > 1 && sorted[0].gain - sorted[1].gain < 0.005 ? ' (a near tie: the first in the list wins)' : ''}.` }; }
+    if (s.type === 'split') return { h: `Split on ${s.attr}`, p: `The days are divided by their ${s.attr} value into ${s.children.length} new groups: ${s.children.map(c => `${R.nodes[c].val} (${R.nodes[c].yes} yes / ${R.nodes[c].no} no)`).join(', ')}.` };
+    const fin = k === snaps.length - 1 ? ` <b>The tree is complete: ${R.nodes.filter(n => n.leaf).length} leaves.</b>` : '';
+    const ws = nd.parent === null ? 'the root' : `the “${nd.val}” group`;
+    return { h: `Leaf: ${nd.leaf === 'Yes' ? 'play' : "don't play"}`, p: (s.pure ? `All ${nd.rows.length} days in ${ws} have the same answer, so there is nothing left to ask.` : `No columns are left to ask about, but the group is still mixed (${nd.yes} yes / ${nd.no} no); ${nd.yes === nd.no ? 'it is a tie, so the leaf simply picks “Yes”' : 'the leaf predicts the majority'}. These days look identical in the remaining columns but had different outcomes.`) + fin };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 2000, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ shared plane helpers ============================ */
+function planeHelpers(X0, Y0, W) {
+  const sx = v => X0 + v / 10 * W, sy = v => Y0 + W - v / 10 * W;
+  const regionFill = (p, strength = 1) => { const c = p >= 0.5 ? '--c-h' : '--c-x', purity = Math.abs(p - 0.5) * 2, a = Math.round((10 + 30 * purity) * strength); return `color-mix(in srgb, var(${c}) ${a}%, var(--bg))`; };
+  return { sx, sy, regionFill };
+}
+/* ============================ Figure 5: split by split ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const X0 = 20, Y0 = 20, W = 410, MAXS = 10, { sx, sy, regionFill } = planeHelpers(X0, Y0, W);
+  let D, tree, S_;
+  const prm = bindParams(fig, {}, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() {
+    D = DT.dataset(prm.P.ds, +prm.P.n, 0, prm.P.seed * 101 + 5);
+    tree = DT.grow(D.X, D.Y, { order: 'best', maxSplits: MAXS });
+    S_ = tree.nSplits;
+    // assign path ids and find node by order
+    const walk = (nd, id) => { nd.pid = id; if (nd.split) { walk(nd.left, id + 'L'); walk(nd.right, id + 'R'); } };
+    walk(tree, 'r');
+    drawPoints();
+  }
+  const byOrder = k => { let f = null; const w = nd => { if (nd.order === k) f = nd; if (nd.split) { w(nd.left); w(nd.right); } }; w(tree); return f; };
+  // ---------- scene ----------
+  const gReg = S(svg, 'g'), gLines = S(svg, 'g');
+  S(svg, 'rect', { x: X0, y: Y0, width: W, height: W, class: 'nofill sm' });
+  const gPts = S(svg, 'g');
+  T(svg, X0 + W, Y0 + W + 18, 'x₁ →', 'tm ts', { 'text-anchor': 'end' }); T(svg, X0 + 2, Y0 + W + 18, '↑ x₂ (vertical)', 'tm ts');
+  function drawPoints() {
+    while (gPts.firstChild) gPts.removeChild(gPts.firstChild);
+    D.X.forEach((p, i) => { if (D.Y[i]) S(gPts, 'circle', { cx: sx(p[0]), cy: sy(p[1]), r: 5, class: 'fh', stroke: 'white', 'stroke-width': 1.2 }); else S(gPts, 'rect', { x: sx(p[0]) - 4.5, y: sy(p[1]) - 4.5, width: 9, height: 9, class: 'fx', stroke: 'white', 'stroke-width': 1.2 }); });
+  }
+  const gTree = S(svg, 'g');
+  T(svg, 470, 22, 'The tree so far', 't', { 'font-weight': 700, 'font-size': 14 });
+  const tAcc = T(svg, 470, 444, '', 't', { 'font-size': 14, 'font-weight': 600 });
+  function treeLayout(k) {
+    const leaves = [], items = [];
+    const dfs = (nd, depth) => { const internal = nd.split && nd.order < k; items.push({ nd, depth, internal }); if (internal) { dfs(nd.left, depth + 1); dfs(nd.right, depth + 1); } else leaves.push(nd); };
+    dfs(tree, 0);
+    const maxD = Math.max(1, ...items.map(i => i.depth)), dy = Math.min(62, 330 / maxD), pos = {};
+    leaves.forEach((nd, i) => { pos[nd.pid] = { x: 480 + (i + 0.5) * 460 / leaves.length }; });
+    const place = (nd, depth) => { if (nd.split && nd.order < k) { place(nd.left, depth + 1); place(nd.right, depth + 1); pos[nd.pid] = { x: (pos[nd.left.pid].x + pos[nd.right.pid].x) / 2 }; } pos[nd.pid].y = 56 + depth * dy; };
+    place(tree, 0);
+    return { items, pos };
+  }
+  const COUNT = () => S_ + 1;
+  function state(k) { const L = treeLayout(k), p = {}; for (const id in L.pos) p[id] = [L.pos[id].x, L.pos[id].y]; return { p }; }
+  function draw(s, k) {
+    while (gReg.firstChild) gReg.removeChild(gReg.firstChild);
+    for (const lf of DT.leaves(tree, k)) { const b = lf.box; const r = S(gReg, 'rect', { x: sx(b[0]), y: sy(b[3]), width: sx(b[1]) - sx(b[0]), height: sy(b[2]) - sy(b[3]) }); r.style.fill = regionFill(lf.n ? lf.pos / lf.n : 0.5); }
+    while (gLines.firstChild) gLines.removeChild(gLines.firstChild);
+    const lineOf = nd => { const b = nd.box, t = nd.split.t; return nd.split.f === 0 ? [sx(t), sy(b[2]), sx(t), sy(b[3])] : [sx(b[0]), sy(t), sx(b[1]), sy(t)]; };
+    const all = []; const w = nd => { if (nd.split && nd.order < k) { all.push(nd); w(nd.left); w(nd.right); } }; w(tree);
+    for (const nd of all) { const [a, b, c, d] = lineOf(nd), cur = nd.order === k - 1; S(gLines, 'line', { x1: a, y1: b, x2: c, y2: d, class: cur ? 'sh' : 'sf', 'stroke-width': cur ? 4 : 1.6 }); }
+    // tree diagram
+    while (gTree.firstChild) gTree.removeChild(gTree.firstChild);
+    const L = treeLayout(k), P = id => s.p[id] || [L.pos[id].x, L.pos[id].y];
+    const gE = S(gTree, 'g'), gN = S(gTree, 'g');
+    for (const it of L.items) {
+      const nd = it.nd, [x, y] = P(nd.pid);
+      if (it.internal) for (const c of [nd.left, nd.right]) { const [cx, cy] = P(c.pid); S(gE, 'line', { x1: x, y1: y + 12, x2: cx, y2: cy - 10, class: 'lnm', 'stroke-width': 1.6 }); }
+      if (it.internal) {
+        const cur = nd.order === k - 1;
+        S(gN, 'rect', { x: x - 37, y: y - 12, width: 74, height: 24, rx: 12, class: 'fb ' + (cur ? 'sh' : 'sw'), 'stroke-width': cur ? 3 : 1.6 });
+        T(gN, x, y + 4.5, `${nd.split.f === 0 ? 'x₁' : 'x₂'} ≤ ${fmt(nd.split.t, 2)}`, 't mono', { 'text-anchor': 'middle', 'font-size': 10.5 });
+      } else {
+        const p = nd.n ? nd.pos / nd.n : 0.5, c = S(gN, 'circle', { cx: x, cy: y, r: 10, class: p >= 0.5 ? 'sh' : 'sx', 'stroke-width': 2 });
+        c.style.fill = regionFill(p, 1.8);
+        T(gN, x, y + 24, `${nd.pos}/${nd.n - nd.pos}`, 'tm', { 'text-anchor': 'middle', 'font-size': 10.5 });
+      }
+    }
+    tAcc.textContent = `${DT.leaves(tree, k).length} leaves · training accuracy ${Math.round(DT.accuracy(tree, D.X, D.Y, k) * 100)}%  (leaf labels: orange/blue counts)`;
+  }
+  function text(k) {
+    if (k === 0) return { h: 'No questions yet', p: `One box holds all ${D.X.length} points (${D.Y.filter(y => y).length} orange, ${D.Y.filter(y => !y).length} blue). It predicts the majority colour everywhere.` };
+    const nd = byOrder(k - 1), f = nd.split.f === 0 ? 'x₁' : 'x₂', dir = nd.split.f === 0 ? 'vertical' : 'horizontal';
+    const done = k === S_ ? (S_ < MAXS ? ' <b>All boxes are now pure, so the tree stops.</b>' : ' (This demo stops after 10 splits.)') : '';
+    return { h: `Split ${k}: “${f} ≤ ${fmt(nd.split.t, 2)}?”`, p: `The box with ${nd.n} points (${nd.pos} orange, ${nd.n - nd.pos} blue) is cut by a ${dir} line into ${nd.left.n} (${nd.left.pos}/${nd.left.n - nd.left.pos}) and ${nd.right.n} (${nd.right.pos}/${nd.right.n - nd.right.pos}) points. Of all possible cuts, this one reduced the total impurity most.${done}` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 1500, dur: 500, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 6: depth and overfitting ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg');
+  const X0 = 20, Y0 = 20, W = 410, DMAX = 10, { sx, sy, regionFill } = planeHelpers(X0, Y0, W);
+  let tr, clean, te, tree, curve, bestD;
+  const prm = bindParams(fig, { noise: v => Math.round(v * 100) + '%' }, () => { compute(); st.refresh(0); });
+  function compute() {
+    const { ds, noise, seed } = prm.P, minLeaf = +prm.P.minLeaf;
+    tr = DT.dataset(ds, 120, noise, seed * 101 + 1); clean = DT.dataset(ds, 120, 0, seed * 101 + 1); te = DT.dataset(ds, 400, 0, seed * 101 + 2);
+    tree = DT.grow(tr.X, tr.Y, { minLeaf, maxDepth: DMAX });
+    curve = []; for (let d = 1; d <= DMAX; d++) curve.push({ d, tr: DT.accuracy(tree, tr.X, tr.Y, Infinity, d), te: DT.accuracy(tree, te.X, te.Y, Infinity, d), leaves: DT.leaves(tree, Infinity, d).length });
+    bestD = curve.reduce((b, c) => (c.te > b.te + 1e-9 ? c : b), curve[0]).d;
+    drawPoints(); drawChart();
+  }
+  const gReg = S(svg, 'g');
+  S(svg, 'rect', { x: X0, y: Y0, width: W, height: W, class: 'nofill sm' });
+  const gPts = S(svg, 'g');
+  function drawPoints() {
+    while (gPts.firstChild) gPts.removeChild(gPts.firstChild);
+    tr.X.forEach((p, i) => {
+      if (tr.Y[i]) S(gPts, 'circle', { cx: sx(p[0]), cy: sy(p[1]), r: 4.5, class: 'fh', stroke: 'white', 'stroke-width': 1 });
+      else S(gPts, 'rect', { x: sx(p[0]) - 4, y: sy(p[1]) - 4, width: 8, height: 8, class: 'fx', stroke: 'white', 'stroke-width': 1 });
+      if (tr.Y[i] !== clean.Y[i]) S(gPts, 'circle', { cx: sx(p[0]), cy: sy(p[1]), r: 8.5, class: 'nofill sf', 'stroke-width': 1.6 });
+    });
+  }
+  const C = { x0: 520, x1: 930, y0: 40, y1: 380 }, cx = d => C.x0 + (d - 1) / (DMAX - 1) * (C.x1 - C.x0), cy = a => C.y1 - (clamp(a, 0.5, 1) - 0.5) / 0.5 * (C.y1 - C.y0);
+  T(svg, C.x0, C.y0 - 14, 'Accuracy vs. maximum depth', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  for (const a of [0.5, 0.6, 0.7, 0.8, 0.9, 1]) { S(svg, 'line', { x1: C.x0, x2: C.x1, y1: cy(a), y2: cy(a), class: 'grid' }); T(svg, C.x0 - 6, cy(a) + 4, Math.round(a * 100) + '%', 'tm ts', { 'text-anchor': 'end' }); }
+  for (let d = 1; d <= DMAX; d++) T(svg, cx(d), C.y1 + 18, String(d), 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, C.x1, C.y1 + 36, 'maximum depth →', 'tm ts', { 'text-anchor': 'end' });
+  const zoneU = T(svg, C.x0 + 8, C.y1 - 10, 'underfitting', 'tm ts'), zoneO = T(svg, C.x1 - 8, C.y1 - 10, 'overfitting', 'tm ts', { 'text-anchor': 'end' });
+  const lTr = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6 }), lTe = S(svg, 'polyline', { class: 'nofill sw', 'stroke-width': 2.6, 'stroke-dasharray': '6 4' });
+  const gDots = S(svg, 'g'), bestMark = S(svg, 'g');
+  const cur = S(svg, 'line', { y1: C.y0, y2: C.y1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  const dTr = S(svg, 'circle', { r: 6, class: 'fh' }), dTe = S(svg, 'circle', { r: 6, class: 'fw' });
+  const tDepth = T(svg, X0, Y0 + W + 20, '', 't', { 'font-size': 14, 'font-weight': 600 });
+  function drawChart() {
+    lTr.setAttribute('points', curve.map(c => cx(c.d) + ',' + cy(c.tr)).join(' ')); lTe.setAttribute('points', curve.map(c => cx(c.d) + ',' + cy(c.te)).join(' '));
+    while (gDots.firstChild) gDots.removeChild(gDots.firstChild);
+    curve.forEach(c => { S(gDots, 'circle', { cx: cx(c.d), cy: cy(c.tr), r: 3, class: 'fh' }); S(gDots, 'circle', { cx: cx(c.d), cy: cy(c.te), r: 3, class: 'fw' }); });
+    while (bestMark.firstChild) bestMark.removeChild(bestMark.firstChild);
+    const b = curve[bestD - 1]; T(bestMark, cx(bestD), cy(b.te) - 12, '★ best test', 'ts fy', { 'text-anchor': 'middle', 'font-weight': 700 });
+  }
+  const COUNT = DMAX;
+  function state(k) { return { d: k + 1 }; }
+  function draw(s, k) {
+    const d = k + 1;
+    while (gReg.firstChild) gReg.removeChild(gReg.firstChild);
+    for (const lf of DT.leaves(tree, Infinity, d)) { const b = lf.box; const r = S(gReg, 'rect', { x: sx(b[0]), y: sy(b[3]), width: sx(b[1]) - sx(b[0]), height: sy(b[2]) - sy(b[3]) }); r.style.fill = regionFill(lf.n ? lf.pos / lf.n : 0.5); }
+    const c = curve[k];
+    cur.setAttribute('x1', cx(s.d)); cur.setAttribute('x2', cx(s.d));
+    const ci = Math.floor(s.d) - 1, f = s.d - Math.floor(s.d), at = key => curve[ci][key] + (ci + 1 < DMAX ? (curve[ci + 1][key] - curve[ci][key]) * f : 0);
+    dTr.setAttribute('cx', cx(s.d)); dTr.setAttribute('cy', cy(at('tr'))); dTe.setAttribute('cx', cx(s.d)); dTe.setAttribute('cy', cy(at('te')));
+    tDepth.textContent = `max depth ${d}: ${c.leaves} leaves`;
+  }
+  const pct = v => Math.round(v * 100) + '%';
+  function text(k) {
+    const c = curve[k], d = k + 1, b = curve[bestD - 1];
+    let verdict;
+    if (d < bestD) verdict = 'The tree is still too simple: <b>underfitting</b>. Both accuracies can still improve.';
+    else if (d === bestD) verdict = '<b>This is the sweet spot</b>: the best test accuracy for these data.';
+    else if (c.te < b.te - 0.02) verdict = `<b>Overfitting:</b> training accuracy keeps rising, but test accuracy has dropped from ${pct(b.te)} at depth ${bestD}. The small boxes around the ringed (mislabelled) points are memorised noise.`;
+    else verdict = 'Deeper than needed: test accuracy has stopped improving.';
+    return { h: `Maximum depth ${d}`, p: `Training accuracy <b>${pct(c.tr)}</b>, test accuracy <b>${pct(c.te)}</b>, ${c.leaves} leaves. ${verdict}` };
+  }
+  CSV.fig6 = () => { const P = prm.P; let s = `# dataset=${P.ds},label_noise=${P.noise},min_samples_leaf=${P.minLeaf},seed=${P.seed},train=120,test=400 (noise-free)\nmax_depth,leaves,train_acc,test_acc\n`; curve.forEach(c => { s += `${c.d},${c.leaves},${c.tr},${c.te}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 1600, dur: 450, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 7: random forest ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const X0 = 20, Y0 = 20, W = 410, NT = 30, G = 36, TG = 18, { sx, sy, regionFill } = planeHelpers(X0, Y0, W);
+  let tr, te, trees, single, maps, accF, accS;
+  const prm = bindParams(fig, { noise: v => Math.round(v * 100) + '%' }, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  const cell = (i, n) => (i + 0.5) * 10 / n;
+  function compute() {
+    const { ds, noise, seed } = prm.P;
+    tr = DT.dataset(ds, 120, noise, seed * 101 + 1); te = DT.dataset(ds, 400, 0, seed * 101 + 2);
+    const rng = Train.rngFrom(seed * 7 + 3);
+    trees = [];
+    for (let k = 0; k < NT; k++) { const b = DT.bootstrap(tr.X.length, rng); trees.push({ t: DT.grow(b.map(i => tr.X[i]), b.map(i => tr.Y[i]), { maxFeatures: 1, rng }), uniq: new Set(b).size }); }
+    single = DT.grow(tr.X, tr.Y, {});
+    // per-tree votes on grid
+    maps = trees.map(T_ => { const m = new Float64Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) m[j * G + i] = DT.proba(T_.t, [cell(i, G), 10 - cell(j, G)]) > 0.5 ? 1 : 0; return m; });
+    const teVotes = te.X.map(() => 0); accF = [];
+    for (let k = 0; k < NT; k++) { let ok = 0; te.X.forEach((x, i) => { teVotes[i] += DT.proba(trees[k].t, x) > 0.5 ? 1 : 0; ok += ((teVotes[i] / (k + 1) > 0.5 ? 1 : 0) === te.Y[i]) ? 1 : 0; }); accF.push(ok / te.X.length); }
+    accS = DT.accuracy(single, te.X, te.Y);
+    drawStatic();
+  }
+  // ---------- scene ----------
+  const cells = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) cells.push(S(svg, 'rect', { x: X0 + i * W / G, y: Y0 + j * W / G, width: W / G + 0.6, height: W / G + 0.6, 'shape-rendering': 'crispEdges' }));
+  S(svg, 'rect', { x: X0, y: Y0, width: W, height: W, class: 'nofill sm' });
+  const gPts = S(svg, 'g');
+  const tVote = T(svg, X0, Y0 + W + 20, '', 't', { 'font-size': 14, 'font-weight': 600 });
+  // thumbnails
+  const TW = 96, thumbs = [...Array(6)].map((_, j) => {
+    const x = 500 + (j % 3) * 146, y = 30 + Math.floor(j / 3) * 132, g = S(svg, 'g');
+    const cs = []; for (let b = 0; b < TG; b++) for (let a = 0; a < TG; a++) cs.push(S(g, 'rect', { x: x + a * TW / TG, y: y + b * TW / TG, width: TW / TG + 0.5, height: TW / TG + 0.5, 'shape-rendering': 'crispEdges' }));
+    S(g, 'rect', { x, y, width: TW, height: TW, class: 'nofill sm' });
+    const lbl = T(g, x + TW + 6, y + 14, `tree ${j + 1}`, 't ts', { 'font-weight': 700 });
+    const sub = T(g, x + TW + 6, y + 30, '', 'tm', { 'font-size': 10.5 });
+    return { g, cs, sub, lbl };
+  });
+  const C = { x0: 520, x1: 930, y0: 316, y1: 440 }, cxk = k => C.x0 + k / (NT - 1) * (C.x1 - C.x0), cyA = a => C.y1 - (clamp(a, 0.6, 1) - 0.6) / 0.4 * (C.y1 - C.y0);
+  T(svg, C.x0, C.y0 - 10, 'Test accuracy vs. number of trees', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  for (const a of [0.6, 0.8, 1]) { S(svg, 'line', { x1: C.x0, x2: C.x1, y1: cyA(a), y2: cyA(a), class: 'grid' }); T(svg, C.x0 - 6, cyA(a) + 4, Math.round(a * 100) + '%', 'tm ts', { 'text-anchor': 'end' }); }
+  for (const k of [1, 10, 20, 30]) T(svg, cxk(k - 1), C.y1 + 16, String(k), 'tm ts', { 'text-anchor': 'middle' });
+  const sLine = S(svg, 'line', { x1: C.x0, x2: C.x1, class: 'sf', 'stroke-dasharray': '6 4', 'stroke-width': 1.4 });
+  const sLbl = T(svg, C.x1 - 4, 0, '', 'tm ts', { 'text-anchor': 'end' });
+  const fLine = S(svg, 'polyline', { class: 'nofill sy', 'stroke-width': 2.6 }), fDot = S(svg, 'circle', { r: 5.5, class: 'fy' });
+  function drawStatic() {
+    while (gPts.firstChild) gPts.removeChild(gPts.firstChild);
+    tr.X.forEach((p, i) => { if (tr.Y[i]) S(gPts, 'circle', { cx: sx(p[0]), cy: sy(p[1]), r: 4.3, class: 'fh', stroke: 'white', 'stroke-width': 1 }); else S(gPts, 'rect', { x: sx(p[0]) - 3.8, y: sy(p[1]) - 3.8, width: 7.6, height: 7.6, class: 'fx', stroke: 'white', 'stroke-width': 1 }); });
+    thumbs.forEach((th, j) => {
+      th.cs.forEach((c, q) => { const a = q % TG, b = Math.floor(q / TG), v = DT.proba(trees[j].t, [cell(a, TG), 10 - cell(b, TG)]) > 0.5 ? 1 : 0; c.style.fill = regionFill(v, 1.2); });
+      th.sub.textContent = `${trees[j].uniq} pts`;
+    });
+    sLine.setAttribute('y1', cyA(accS)); sLine.setAttribute('y2', cyA(accS)); sLbl.setAttribute('y', cyA(accS) - 5); sLbl.textContent = `one deep tree: ${Math.round(accS * 100)}%`;
+  }
+  function state(k) { const share = new Float64Array(G * G); for (let t = 0; t <= k; t++) for (let q = 0; q < G * G; q++) share[q] += maps[t][q]; return { share: Array.from(share, v => v / (k + 1)) }; }
+  function draw(s, k) {
+    cells.forEach((c, q) => { c.style.fill = regionFill(s.share[q]); });
+    thumbs.forEach((th, j) => { th.g.setAttribute('opacity', j <= k ? 1 : 0.25); th.lbl.setAttribute('class', j <= k ? 't ts fh' : 't ts'); });
+    fLine.setAttribute('points', accF.slice(0, k + 1).map((a, i) => cxk(i) + ',' + cyA(a)).join(' '));
+    fDot.setAttribute('cx', cxk(k)); fDot.setAttribute('cy', cyA(accF[k]));
+    tVote.textContent = `${k + 1} tree${k ? 's' : ''} voting · colour strength = share of trees that agree`;
+  }
+  const pct = v => Math.round(v * 100) + '%';
+  function text(k) {
+    const a = accF[k];
+    if (k === 0) return { h: 'One tree from a bootstrap sample', p: `Tree 1 was trained on a random sample of the training data (with repeats, ${trees[0].uniq} of the 120 points are distinct), choosing one random feature at each split. On its own it is jagged and overfits: test accuracy ${pct(a)}.` };
+    if (k === NT - 1) return { h: `${NT} trees`, p: `The forest's majority vote reaches <b>${pct(a)}</b> test accuracy, compared with <b>${pct(accS)}</b> for a single deep tree trained on all the data. The vote map is smoother because the individual trees' mistakes partly cancel out.` };
+    return { h: `${k + 1} trees`, p: `Every new tree saw a different bootstrap sample, so its boxes are slightly different (compare the thumbnails). Forest test accuracy: <b>${pct(a)}</b>. Pale areas are where the trees disagree.` };
+  }
+  CSV.fig7 = () => { const P = prm.P; let s = `# dataset=${P.ds},label_noise=${P.noise},seed=${P.seed},train=120,test=400 (noise-free),max_features=1,bootstrap=yes\nn_trees,forest_test_acc,single_tree_test_acc\n`; accF.forEach((a, i) => { s += `${i + 1},${a},${accS}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => NT, state, draw, text, dwell: 700, dur: 400, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'In a decision tree, what is a leaf?', o: ['The first question at the top', 'A final node that gives the prediction', 'A branch between two questions', 'A feature of the data'], a: 1, e: 'Leaves sit at the bottom of the tree: when you reach one, you read off the prediction.' },
+    { q: 'Using the tree in Figure 1, what is the prediction for Outlook = Sunny, Humidity = Normal?', o: ['Play', 'Don’t play', 'It depends on the wind', 'It depends on the temperature'], a: 0, e: 'Sunny leads to the Humidity question; Normal humidity leads to the “Play” leaf.' },
+    { q: 'A group contains 10 items, all of the same class. What is its Gini impurity?', o: ['0', '0.5', '1', '10'], a: 0, e: 'A pure group has impurity 0: there is no uncertainty about the class.' },
+    { q: 'For two classes, when is entropy at its maximum (1 bit)?', o: ['When the group is pure', 'When the group is half one class and half the other', 'When the group is very large', 'When the group is empty'], a: 1, e: 'A 50/50 group is as uncertain as possible. Gini impurity also peaks there, at 0.5.' },
+    { q: 'What is information gain?', o: ['The number of leaves in the tree', 'The impurity before a split minus the size-weighted impurity of the groups after it', 'The accuracy on the test set', 'The depth of the tree'], a: 1, e: 'The bigger the gain, the more a question reduces mixing, so the tree picks the question with the largest gain.' },
+    { q: 'Why is the standard tree-growing algorithm called “greedy”?', o: ['It uses a lot of memory', 'At each node it picks the best question for now, without looking ahead', 'It always finds the smallest possible tree', 'It uses every feature exactly once'], a: 1, e: 'Greedy algorithms make the locally best choice. This is fast, but it does not guarantee the best overall tree.' },
+    { q: 'Why does a tree need many splits to follow a slanted (diagonal) boundary?', o: ['Trees cannot handle numbers', 'Each split cuts parallel to an axis, so a diagonal must be approximated by a staircase', 'Diagonal data are always noisy', 'Trees only work with categories'], a: 1, e: 'A question such as “x₁ ≤ 4” is a vertical or horizontal line, so slanted boundaries become staircases (Figure 5).' },
+    { q: 'A very deep tree gets 100% training accuracy but much lower test accuracy. This is…', o: ['underfitting', 'overfitting', 'pruning', 'bagging'], a: 1, e: 'The tree has memorised noise in the training data. Limiting the depth, requiring larger leaves, or pruning helps (Figure 6).' },
+    { q: 'Which of these is NOT part of building a random forest?', o: ['Training each tree on a bootstrap sample', 'Considering a random subset of features at each split', 'Combining the trees by majority vote', 'Training each tree to correct the previous tree’s errors'], a: 3, e: 'Correcting earlier trees’ errors one after another is gradient boosting. Random forest trees are built independently.' },
+    { q: 'Why does a random forest usually beat a single deep tree?', o: ['Its trees are deeper', 'Its trees make different mistakes, which partly cancel out in the vote', 'It uses the test data during training', 'It needs no training data'], a: 1, e: 'Averaging many diverse, overfitted trees reduces variance: the “wisdom of the crowd” (Figure 7).' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

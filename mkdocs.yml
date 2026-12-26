@@ -1,0 +1,98 @@
+site_name: Artificial Intelligence Applications
+site_description: Interactive cross-referenced lecture wiki
+site_url: https://damarobe.github.io/artificial-intelligence-applications/
+repo_url: https://github.com/damarobe/artificial-intelligence-applications
+repo_name: damarobe/artificial-intelligence-applications
+use_directory_urls: true
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+plugins:
+  - search
+  - autorefs
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.arithmatex:
+      generic: true
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+extra_css:
+  - assets/styles.css
+nav:
+  - Home: index.md
+  - Lectures:
+      - "01. Decision Trees": lectures/decision-trees.md
+      - "02. Recommender Systems": lectures/recommender-systems.md
+      - "03. Feature Engineering": lectures/feature-engineering.md
+      - "04. Clustering": lectures/clustering.md
+      - "05. Time Series Prediction": lectures/time-series-prediction.md
+      - "06. Regression": lectures/regression.md
+      - "07. Artificial Neural Networks": lectures/neural-networks.md
+      - "08. Reinforcement Learning": lectures/reinforcement-learning.md
+      - "09. Convolutional Neural Networks": lectures/cnn.md
+      - "10. Object Detection & Image Segmentation": lectures/image-segmentation.md
+      - "11. AI Explainability": lectures/explainability.md
+  - Interactive tutorials:
+      - All tutorials: tutorials/index.md
+      - "Decision Trees": tutorials/decision-trees.md
+      - "Recommender Systems": tutorials/recommender-systems.md
+      - "Clustering": tutorials/clustering.md
+      - "Time Series Prediction": tutorials/time-series.md
+      - "Regression": tutorials/regression.md
+      - "Artificial Neural Networks": tutorials/neural-networks.md
+      - "Recurrent Neural Networks — Beginner": tutorials/recurrent-networks.md
+      - "Recurrent Neural Networks — Advanced Primer": tutorials/recurrent-networks-advanced.md
+      - "Reinforcement Learning": tutorials/reinforcement-learning.md
+      - "Convolutional Neural Networks": tutorials/convolutional-networks.md
+      - "Image Segmentation": tutorials/image-segmentation.md
+      - "AI Explainability": tutorials/ai-explainability.md
+  - Animated explanations:
+      - All animations: animations/index.md
+      - "Backpropagation": animations/backpropagation.md
+      - "Clustering": animations/clustering.md
+      - "Computer Vision: How AI Sees an Image": animations/computer-vision.md
+      - "Decision Trees": animations/decision-trees.md
+      - "Deep Learning": animations/deep-learning.md
+      - "Explainable AI: Why Did the AI Decide That?": animations/explainable-ai.md
+      - "How Large Language Models Work": animations/large-language-models.md
+      - "How to Train an AI Model": animations/model-training.md
+      - "Inside a Convolutional Neural Network": animations/inside-cnn.md
+      - "Inside a Neural Network": animations/inside-neural-network.md
+      - "K-Nearest Neighbors": animations/knn.md
+      - "Loss Functions in Neural Networks": animations/loss-functions.md
+      - "Machine Learning vs Deep Learning": animations/ml-vs-dl.md
+      - "Overfitting: When AI Memorizes": animations/overfitting.md
+      - "Random Forests": animations/random-forests.md
+      - "Recurrent Neural Networks": animations/recurrent-neural-networks.md
+      - "Reinforcement Learning": animations/reinforcement-learning.md
+      - "Supervised Learning": animations/supervised-learning.md
+      - "Symbolic Artificial Intelligence": animations/symbolic-ai.md
+      - "Unsupervised Learning": animations/unsupervised-learning.md
+  - Concepts: concepts/index.md
+  - Concept map: concept-map.md
+  - About: about.md

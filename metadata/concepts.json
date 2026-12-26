@@ -1,0 +1,182 @@
+{
+  "entropy": {
+    "label": "Entropy",
+    "lecture": 1
+  },
+  "gini": {
+    "label": "Gini impurity",
+    "lecture": 1
+  },
+  "information-gain": {
+    "label": "Information gain",
+    "lecture": 1
+  },
+  "cart": {
+    "label": "CART",
+    "lecture": 1
+  },
+  "random-forest": {
+    "label": "Random Forest",
+    "lecture": 1
+  },
+  "user-item-matrix": {
+    "label": "User\u2013item matrix",
+    "lecture": 2
+  },
+  "similarity": {
+    "label": "Similarity",
+    "lecture": 2
+  },
+  "collaborative-filtering": {
+    "label": "Collaborative filtering",
+    "lecture": 2
+  },
+  "cold-start": {
+    "label": "Cold-start problem",
+    "lecture": 2
+  },
+  "feature-selection": {
+    "label": "Feature selection",
+    "lecture": 3
+  },
+  "feature-extraction": {
+    "label": "Feature extraction",
+    "lecture": 3
+  },
+  "dimensionality": {
+    "label": "Dimensionality",
+    "lecture": 3
+  },
+  "feature-importance": {
+    "label": "Feature importance",
+    "lecture": 3
+  },
+  "k-means": {
+    "label": "K-means",
+    "lecture": 4
+  },
+  "distance-metrics": {
+    "label": "Distance metrics",
+    "lecture": 4
+  },
+  "unsupervised-learning": {
+    "label": "Unsupervised learning",
+    "lecture": 4
+  },
+  "forecasting": {
+    "label": "Forecasting",
+    "lecture": 5
+  },
+  "stationarity": {
+    "label": "Stationarity",
+    "lecture": 5
+  },
+  "autocorrelation": {
+    "label": "Autocorrelation",
+    "lecture": 5
+  },
+  "seasonality": {
+    "label": "Seasonality",
+    "lecture": 5
+  },
+  "linear-regression": {
+    "label": "Linear regression",
+    "lecture": 6
+  },
+  "gradient-descent": {
+    "label": "Gradient descent",
+    "lecture": 6
+  },
+  "loss-functions": {
+    "label": "Loss functions",
+    "lecture": 6
+  },
+  "regression-metrics": {
+    "label": "Regression metrics",
+    "lecture": 6
+  },
+  "neuron": {
+    "label": "Artificial neuron",
+    "lecture": 7
+  },
+  "activation": {
+    "label": "Activation function",
+    "lecture": 7
+  },
+  "backpropagation": {
+    "label": "Backpropagation",
+    "lecture": 7
+  },
+  "rnn": {
+    "label": "Recurrent neural network",
+    "lecture": 7
+  },
+  "lstm": {
+    "label": "LSTM",
+    "lecture": 7
+  },
+  "agent": {
+    "label": "Agent",
+    "lecture": 8
+  },
+  "policy": {
+    "label": "Policy",
+    "lecture": 8
+  },
+  "reward": {
+    "label": "Reward",
+    "lecture": 8
+  },
+  "q-learning": {
+    "label": "Q-learning",
+    "lecture": 8
+  },
+  "convolution": {
+    "label": "Convolution",
+    "lecture": 9
+  },
+  "kernel": {
+    "label": "Kernel",
+    "lecture": 9
+  },
+  "feature-map": {
+    "label": "Feature map",
+    "lecture": 9
+  },
+  "pooling": {
+    "label": "Pooling",
+    "lecture": 9
+  },
+  "image-segmentation": {
+    "label": "Image segmentation",
+    "lecture": 10
+  },
+  "iou": {
+    "label": "Intersection over Union",
+    "lecture": 10
+  },
+  "dice": {
+    "label": "Dice coefficient",
+    "lecture": 10
+  },
+  "object-detection": {
+    "label": "Object detection",
+    "lecture": 10
+  },
+  "shap": {
+    "label": "SHAP",
+    "lecture": 11
+  },
+  "lime": {
+    "label": "LIME",
+    "lecture": 11
+  },
+  "grad-cam": {
+    "label": "Grad-CAM",
+    "lecture": 11
+  },
+  "counterfactual": {
+    "label": "Counterfactual explanations",
+    "lecture": 11
+  }
+}

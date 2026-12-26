@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurrent Neural Networks — An Interactive Primer</title>
+<meta name="description" content="An interactive, self-contained scientific article on recurrent neural networks: unrolling, dynamics, backpropagation through time, vanishing gradients, LSTM, architectures and linear recurrences.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Recurrent Neural Networks</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Interactive lecture notes · Deep learning</div>
+  <h1>Recurrent Neural Networks</h1>
+  <p class="sub">How a network with a loop learns to remember: state, unrolling, dynamics, backpropagation through time, vanishing gradients, gating, and the modern revival of linear recurrence.</p>
+  <div class="meta"><span>For advanced undergraduate and graduate students</span><span>8 interactive figures</span><span>≈ 40 min read</span><span>November 2026</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">Abstract</h2>
+<p>A recurrent neural network (RNN) processes a sequence one element at a time while carrying a hidden state vector from step to step. The same parameters are applied at every step, so a finite network can process sequences of any length, and the hidden state acts as a learned, compressed summary of the past. This article develops RNNs from first principles. We write down the Elman recurrence, unroll it into a deep feed-forward graph, and study it as a discrete-time nonlinear dynamical system with fixed points, attractors and oscillations. We derive backpropagation through time (BPTT) and show why its gradients are products of Jacobians that tend to vanish or explode exponentially with temporal distance. We then explain how the gated architectures (LSTM and GRU) add an additive memory path that mitigates this problem. An in-browser training experiment compares a vanilla RNN and an LSTM on a long-range memory task, and we close with the eigenvalue view of linear recurrences behind recent state-space models. Every figure runs real computations in your browser; the simulations are for illustration and are not empirical benchmarks.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>Motivation: why sequences need memory</h2>
+<p>Much of the data we care about is ordered: words in a sentence, samples of an audio waveform, frames of a video, daily readings of a sensor, notes of a melody. In such data the meaning of an element depends on what came before it. The word <em>bank</em> means different things after “river” and after “savings”, and an ECG beat is abnormal only relative to the rhythm around it.</p>
+<p>A standard feed-forward network maps a fixed-size input vector to an output. To apply it to a sequence we could concatenate a fixed window of the last <span class="m">k</span> elements, but that approach has three problems. (i) Anything older than <span class="m">k</span> steps cannot be seen. (ii) The parameter count grows with <span class="m">k</span>. (iii) A pattern learned at one position in the window does not transfer to another position. What we would like instead is a model that</p>
+<ol>
+<li>accepts sequences of <b>arbitrary, variable length</b>;</li>
+<li><b>shares parameters across time</b>, so that a regularity learned at step 5 also applies at step 500;</li>
+<li>keeps a <b>state</b>: a fixed-size summary of everything seen so far that is updated incrementally.</li>
+</ol>
+<p>Recurrent neural networks satisfy all three requirements. Their roots go back to the 1980s: Jordan (1986) and Elman (1990) proposed networks with feedback from context units, and Rumelhart, Hinton and Williams (1986) showed how gradient descent extends to recurrent graphs by unfolding them in time. A formal problem statement makes the goal precise.</p>
+<div class="callout"><b class="lead">Problem formulation</b>
+Given an input sequence <span class="m"><span class="vb">x</span><sub>1</sub>, …, <span class="vb">x</span><sub>T</sub></span> with <span class="m"><span class="vb">x</span><sub>t</sub> ∈ ℝ<sup>d</sup></span>, learn a causal map that produces outputs <span class="m"><span class="vb">y</span><sub>t</sub> = F<sub>θ</sub>(<span class="vb">x</span><sub>1</sub>, …, <span class="vb">x</span><sub>t</sub>)</span> using a number of parameters <span class="m">|θ|</span> that does not depend on <span class="m">T</span>, and that can be evaluated in <span class="m">O(1)</span> memory and time per new element.</div>
+
+<h2 id="s2"><span class="n">2</span>The core idea: state, recurrence and unrolling</h2>
+<div class="steps-row"><span><i>1</i>Read input</span><span><i>2</i>Combine with state</span><span><i>3</i>Update state</span><span><i>4</i>Emit output</span></div>
+<p>An RNN maintains a <b>hidden state</b> <span class="m"><span class="vb">h</span><sub>t</sub> ∈ ℝ<sup>n</sup></span>. At each time step it reads the next input <span class="m"><span class="vb">x</span><sub>t</sub></span>, combines it with the previous state <span class="m"><span class="vb">h</span><sub>t−1</sub></span>, and produces a new state and, optionally, an output. Written abstractly,</p>
+<div class="eq" data-tex="\mathbf{h}_t = f_\theta(\mathbf{h}_{t-1}, \mathbf{x}_t), \qquad \mathbf{y}_t = g_\theta(\mathbf{h}_t)"><span><span class="vb">h</span><sub>t</sub> = f<sub>θ</sub>(<span class="vb">h</span><sub>t−1</sub>, <span class="vb">x</span><sub>t</sub>),&emsp;&emsp;<span class="vb">y</span><sub>t</sub> = g<sub>θ</sub>(<span class="vb">h</span><sub>t</sub>)</span><span class="eq-num">(1)</span></div>
+<p>The functions <span class="m">f<sub>θ</sub></span> and <span class="m">g<sub>θ</sub></span> are the same at every step. Drawn as a circuit, the network is one cell with a loop. For a concrete sequence of length <span class="m">T</span>, however, we can <b>unroll</b> the loop into <span class="m">T</span> copies of the cell joined by state edges. The result is an ordinary directed acyclic computation graph, a very deep feed-forward network whose layers all share weights, so the familiar tools of backpropagation apply to it. Figure&nbsp;1 performs this unrolling and then runs a small RNN over a five-token sentence.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">From a loop to an unrolled computation graph</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Sentence <select data-p="sent"><option value="0">the cat sat on mats</option><option value="1">rivers flow to the sea</option><option value="2">I like deep learning !</option></select></label>
+    <label>Weight seed <input type="number" data-p="seed" value="3" min="1" max="9999"></label>
+    <label><input type="checkbox" data-p="vals" checked> show state values</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 450" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">A single recurrent cell with a self-loop is unrolled into five copies connected left to right. Inputs enter from below, outputs leave from above, and orange bars inside each cell show the four components of the hidden state.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-x)"></span>input <span class="m">x<sub>t</sub></span></span><span><span class="chip" style="background:var(--c-h)"></span>hidden state <span class="m">h<sub>t</sub></span> (bar up = positive, down = negative)</span><span><span class="chip" style="background:var(--c-y)"></span>output <span class="m">y<sub>t</sub></span></span><span><span class="chip" style="background:var(--c-w)"></span>shared parameters</span></div>
+  <figcaption><b>Figure 1.</b> Unrolling a recurrent cell. The folded cell with a self-loop (step 1) is equivalent to the chain of cells with shared weights (step 2 onward). Each token is embedded as a fixed pseudo-random vector <span class="m">x<sub>t</sub> ∈ ℝ<sup>3</sup></span>. The hidden state <span class="m">h<sub>t</sub> ∈ ℝ<sup>4</sup></span> is computed exactly by Eq. (2) with seeded random weights. The bars therefore show real values, not learned semantics: the network is untrained.</figcaption>
+</div></figure>
+
+<p>Two properties are visible in the figure. First, <span class="m"><span class="vb">h</span><sub>t</sub></span> depends on <em>all</em> previous inputs, but only through <span class="m"><span class="vb">h</span><sub>t−1</sub></span>. The state is a bottleneck that must compress the relevant past into <span class="m">n</span> numbers. Second, the arrows labelled <span class="m mb">W</span><sub>hh</sub> all carry the <em>same</em> matrix. This parameter sharing gives an RNN its generalisation across positions and lengths, and it is also the source of the training difficulties studied in Section 5.</p>
+
+<h2 id="s3"><span class="n">3</span>Mathematical foundations: the Elman network</h2>
+<p>The simplest and most widely studied instance of Eq. (1) is the <b>Elman network</b> (Elman, 1990), often just called a “vanilla” or “simple” RNN. With a hidden size of <span class="m">n</span>, input size <span class="m">d</span> and output size <span class="m">m</span>:</p>
+<div class="eq" data-tex="\mathbf{h}_t = \tanh\!\left(\mathbf{W}_{hh}\mathbf{h}_{t-1} + \mathbf{W}_{xh}\mathbf{x}_t + \mathbf{b}_h\right)"><span><span class="vb">h</span><sub>t</sub> = tanh(<span class="mb">W</span><sub>hh</sub><span class="vb">h</span><sub>t−1</sub> + <span class="mb">W</span><sub>xh</sub><span class="vb">x</span><sub>t</sub> + <span class="vb">b</span><sub>h</sub>)</span><span class="eq-num">(2)</span></div>
+<div class="eq" data-tex="\mathbf{o}_t = \mathbf{W}_{hy}\mathbf{h}_t + \mathbf{b}_y, \qquad \hat{\mathbf{p}}_t = \mathrm{softmax}(\mathbf{o}_t)"><span><span class="vb">o</span><sub>t</sub> = <span class="mb">W</span><sub>hy</sub><span class="vb">h</span><sub>t</sub> + <span class="vb">b</span><sub>y</sub>,&emsp;&emsp;<span class="vb">p̂</span><sub>t</sub> = <span class="u">softmax</span>(<span class="vb">o</span><sub>t</sub>)</span><span class="eq-num">(3)</span></div>
+<p>Here <span class="m"><span class="mb">W</span><sub>hh</sub> ∈ ℝ<sup>n×n</sup></span> is the <b>recurrent</b> weight matrix, <span class="m"><span class="mb">W</span><sub>xh</sub> ∈ ℝ<sup>n×d</sup></span> the input matrix and <span class="m"><span class="mb">W</span><sub>hy</sub> ∈ ℝ<sup>m×n</sup></span> the readout. The initial state <span class="m"><span class="vb">h</span><sub>0</sub></span> is usually zero, and occasionally learned. The parameter count, <span class="m">n² + nd + nm + n + m</span>, is independent of <span class="m">T</span>. Training minimises a loss summed over the time steps that have targets, for example the cross-entropy for next-token prediction:</p>
+<div class="eq" data-tex="\mathcal{L}(\theta) = \sum_{t=1}^{T} \ell_t = -\sum_{t=1}^{T} \log \hat{p}_t[\,y_t^{\star}\,]"><span>𝓛(θ) = <span class="sm-stack"><small>T</small><span class="big">∑</span><small>t=1</small></span> ℓ<sub>t</sub> = − <span class="sm-stack"><small>T</small><span class="big">∑</span><small>t=1</small></span> log <span class="vb">p̂</span><sub>t</sub>[ y<sub>t</sub><sup>⋆</sup> ]</span><span class="eq-num">(4)</span></div>
+<p>The nonlinearity matters. Without it, Eq. (2) is a linear system whose state is a fixed linear filter of the input history (Section 9). With <span class="u">tanh</span>, the network can implement nonlinear computations on that history, including discrete memory states. In fact, Siegelmann and Sontag (1995) proved that a finite RNN with rational weights and saturated-linear units, run for unbounded time with exact arithmetic, can simulate any Turing machine. The result is about expressiveness in principle; it says nothing about what gradient descent can learn.</p>
+<h3>Worked example: one step, by hand</h3>
+<p>Figure 2 computes a single application of Eqs. (2)–(3) with <span class="m">n = 3</span>, <span class="m">d = 2</span> and <span class="m">m = 3</span>, showing every intermediate vector. The recurrent term <span class="m"><span class="vb">a</span> = <span class="mb">W</span><sub>hh</sub><span class="vb">h</span><sub>t−1</sub></span> carries the past, the input term <span class="m"><span class="vb">c</span> = <span class="mb">W</span><sub>xh</sub><span class="vb">x</span><sub>t</sub></span> carries the present, and their sum plus bias is the pre-activation <span class="m"><span class="vb">z</span></span>. The <span class="u">tanh</span> squashes each component of <span class="vb">z</span> into <span class="m">(−1, 1)</span>. Move the input sliders to watch every quantity update.</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">Anatomy of one recurrent step</span><span class="tools"></span></div>
+  <div class="params">
+    <label><span class="m">x<sub>1</sub></span> <input type="range" data-p="x1" min="-2" max="2" step="0.05" value="1"><output></output></label>
+    <label><span class="m">x<sub>2</sub></span> <input type="range" data-p="x2" min="-2" max="2" step="0.05" value="-0.5"><output></output></label>
+    <label>State scale <input type="range" data-p="hs" min="0" max="1.5" step="0.05" value="1"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="11" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 500" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">Matrices and vectors of one Elman RNN step laid out as equations: recurrent product, input product, sum with bias, a tanh curve mapping pre-activations to the new state, and a softmax output bar chart.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 2.</b> One step of an Elman RNN computed numerically. Rows 1–2: recurrent and input matrix–vector products. Middle: pre-activation <span class="m">z = a + c + b</span>, then the elementwise <span class="u">tanh</span> drawn as a curve, with each component of <span class="m">z</span> sliding onto it. Bottom: readout and softmax. All numbers are rounded to two decimals for display; the computation itself uses full precision.</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>RNNs as dynamical systems</h2>
+<p>If we hold the input fixed, Eq. (2) becomes an autonomous map <span class="m"><span class="vb">h</span><sub>t+1</sub> = F(<span class="vb">h</span><sub>t</sub>)</span>, a discrete-time nonlinear dynamical system. This viewpoint, developed extensively in computational neuroscience (Sussillo &amp; Barak, 2013), explains how a network can store information. A <b>stable fixed point</b> <span class="m"><span class="vb">h</span><sup>*</sup> = F(<span class="vb">h</span><sup>*</sup>)</span> is a state the network returns to after small perturbations, so a set of such attractors can hold a discrete memory indefinitely. A <b>limit cycle</b> produces sustained oscillation. Near a fixed point the dynamics are governed by the Jacobian</p>
+<div class="eq" data-tex="\mathbf{J}(\mathbf{h}^*) = \frac{\partial F}{\partial \mathbf{h}}\Big|_{\mathbf{h}^*} = \mathrm{diag}\!\left(1-\mathbf{h}^{*2}\right)\mathbf{W}_{hh}"><span><span class="mb">J</span>(<span class="vb">h</span><sup>*</sup>) = <span class="frac"><span>∂F</span><span>∂<span class="vb">h</span></span></span>|<sub><span class="vb">h</span>*</sub> = <span class="u">diag</span>(1 − <span class="vb">h</span><sup>*2</sup>) <span class="mb">W</span><sub>hh</sub></span><span class="eq-num">(5)</span></div>
+<p>The fixed point is locally stable when all eigenvalues of <span class="m"><span class="mb">J</span></span> lie strictly inside the unit circle. Figure 3 studies the two-dimensional family <span class="m"><span class="vb">h</span><sub>t+1</sub> = tanh(g <span class="mb">R</span>(φ) <span class="vb">h</span><sub>t</sub> + <span class="vb">u</span>)</span>, where <span class="m"><span class="mb">R</span>(φ)</span> is a rotation and <span class="m">g</span> a gain. At the origin (with <span class="m"><span class="vb">u</span> = 0</span>) the Jacobian is simply <span class="m">g<span class="mb">R</span>(φ)</span>, with eigenvalues <span class="m">g e<sup>±iφ</sup></span>. Three regimes appear. For <span class="m">g &lt; 1</span> the map contracts and every trajectory forgets its initial condition. For <span class="m">g &gt; 1</span> with <span class="m">φ = 0</span> the origin loses stability and each neuron becomes bistable, giving four stable fixed points <span class="m">(±h*, ±h*)</span>: a two-bit attractor memory. For <span class="m">g &gt; 1</span> with substantial rotation, trajectories settle on an invariant closed curve: an oscillation, either periodic or quasi-periodic depending on <span class="m">φ</span>.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Phase portrait of a two-neuron RNN</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Preset <select data-p="preset"><option value="contract">Contracting (forgets)</option><option value="bistable" selected>Bistable memory</option><option value="osc">Oscillator</option><option value="slow">Near-critical (slow decay)</option></select></label>
+    <label>Gain <span class="m">g</span> <input type="range" data-p="g" min="0.3" max="2.5" step="0.01" value="1.5"><output></output></label>
+    <label>Rotation <span class="m">φ</span> <input type="range" data-p="phi" min="0" max="180" step="1" value="0"><output></output></label>
+    <label>Input <span class="m">u<sub>1</sub></span> <input type="range" data-p="u" min="-0.6" max="0.6" step="0.01" value="0"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="5" min="1" max="9999"></label>
+    <button class="btn" data-act="clear" type="button">Clear points</button>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 520" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Left: the two-dimensional hidden state plane with a vector field and trajectories of the map. Right top: first hidden component over time. Right bottom: eigenvalues of the Jacobian at the origin relative to the unit circle.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 3.</b> Iterating <span class="m">h<sub>t+1</sub> = tanh(g R(φ) h<sub>t</sub> + u)</span> from several initial states (dots). Grey arrows show the displacement <span class="m">F(h) − h</span>. Tap or click anywhere in the left panel to add an initial state. The regime label is computed numerically by iterating every trajectory 400 steps and testing for convergence.</figcaption>
+</div></figure>
+
+<p>Trained RNNs use these mechanisms. Analyses of networks trained on memory and timing tasks find approximate fixed points, line attractors and slow manifolds that implement the computation (Sussillo &amp; Barak, 2013). The same picture also shows the central tension of recurrent learning. Information is preserved over long times only when the dynamics are close to the edge of stability, with eigenvalue magnitudes near 1. That is exactly the regime in which small parameter changes can turn decaying gradients into exploding ones.</p>
+
+<h2 id="s5"><span class="n">5</span>Training: backpropagation through time</h2>
+<div class="steps-row"><span><i>1</i>Unroll</span><span><i>2</i>Forward pass, store states</span><span><i>3</i>Backward pass through every step</span><span><i>4</i>Sum the shared-weight gradients</span></div>
+<p>Because the unrolled graph is a feed-forward network, its gradient can be computed by ordinary reverse-mode differentiation. This algorithm is <b>backpropagation through time</b> (BPTT; Werbos, 1990; Rumelhart et al., 1986). Since <span class="m"><span class="mb">W</span><sub>hh</sub></span> is used at every step, its gradient is a sum of contributions, one per use:</p>
+<div class="eq" data-tex="\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}} = \sum_{t=1}^{T}\sum_{k=1}^{t} \frac{\partial \ell_t}{\partial \mathbf{h}_t}\,\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_k}\,\frac{\partial^{+} \mathbf{h}_k}{\partial \mathbf{W}_{hh}}"><span><span class="frac"><span>∂𝓛</span><span>∂<span class="mb">W</span><sub>hh</sub></span></span> = <span class="sm-stack"><small>T</small><span class="big">∑</span><small>t=1</small></span><span class="sm-stack"><small>t</small><span class="big">∑</span><small>k=1</small></span> <span class="frac"><span>∂ℓ<sub>t</sub></span><span>∂<span class="vb">h</span><sub>t</sub></span></span> <span class="frac"><span>∂<span class="vb">h</span><sub>t</sub></span><span>∂<span class="vb">h</span><sub>k</sub></span></span> <span class="frac"><span>∂<sup>+</sup><span class="vb">h</span><sub>k</sub></span><span>∂<span class="mb">W</span><sub>hh</sub></span></span></span><span class="eq-num">(6)</span></div>
+<p>Here <span class="m">∂<sup>+</sup></span> denotes the “immediate” partial derivative that treats <span class="m"><span class="vb">h</span><sub>k−1</sub></span> as a constant. The term that matters is the <b>temporal Jacobian</b>, which by the chain rule is a product of one-step Jacobians:</p>
+<div class="eq" data-tex="\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_k} = \prod_{j=k+1}^{t} \frac{\partial \mathbf{h}_j}{\partial \mathbf{h}_{j-1}} = \prod_{j=k+1}^{t} \mathrm{diag}\!\big(\phi'(\mathbf{z}_j)\big)\,\mathbf{W}_{hh}"><span><span class="frac"><span>∂<span class="vb">h</span><sub>t</sub></span><span>∂<span class="vb">h</span><sub>k</sub></span></span> = <span class="sm-stack"><small>t</small><span class="big">∏</span><small>j=k+1</small></span> <span class="frac"><span>∂<span class="vb">h</span><sub>j</sub></span><span>∂<span class="vb">h</span><sub>j−1</sub></span></span> = <span class="sm-stack"><small>t</small><span class="big">∏</span><small>j=k+1</small></span> <span class="u">diag</span>(φ′(<span class="vb">z</span><sub>j</sub>)) <span class="mb">W</span><sub>hh</sub></span><span class="eq-num">(7)</span></div>
+<p>Taking norms and using <span class="m">|φ′| ≤ γ</span> (with <span class="m">γ = 1</span> for <span class="u">tanh</span>) gives the bound</p>
+<div class="eq" data-tex="\left\|\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_k}\right\| \le \big(\gamma\,\sigma_{\max}(\mathbf{W}_{hh})\big)^{\,t-k}"><span>‖ <span class="frac"><span>∂<span class="vb">h</span><sub>t</sub></span><span>∂<span class="vb">h</span><sub>k</sub></span></span> ‖ ≤ ( γ σ<sub><span class="u">max</span></sub>(<span class="mb">W</span><sub>hh</sub>) )<sup>t−k</sup></span><span class="eq-num">(8)</span></div>
+<p>The bound decays exponentially in the temporal distance <span class="m">t − k</span> whenever <span class="m">γσ<sub>max</sub> &lt; 1</span>. In that case the long-range terms of Eq. (6) are swamped by short-range ones, and the network receives almost no learning signal for dependencies spanning many steps: the <b>vanishing gradient problem</b>. Conversely, when the Jacobian product has directions that grow, gradients can <b>explode</b>. Hochreiter (1991) identified the problem in his diploma thesis, and Bengio, Simard and Frasconi (1994) showed that robustly storing information with a dynamical system implies vanishing long-term gradients. Pascanu, Mikolov and Bengio (2013) gave the condition in the form above: <span class="m">σ<sub>max</sub> &lt; 1/γ</span> is <em>sufficient</em> for vanishing, and <span class="m">σ<sub>max</sub> &gt; 1/γ</span> is <em>necessary</em> for exploding.</p>
+<div class="callout"><b class="lead">Worked example</b>
+Suppose each one-step Jacobian shrinks the gradient by a factor of 0.9. After 50 steps the factor is <span class="m">0.9<sup>50</sup> ≈ 0.0052</span>, and after 100 steps <span class="m">0.9<sup>100</sup> ≈ 2.7 × 10<sup>−5</sup></span>. A factor of 1.1 instead gives <span class="m">1.1<sup>50</sup> ≈ 117</span> and <span class="m">1.1<sup>100</sup> ≈ 13 781</span>. A 20% change in a per-step factor becomes six orders of magnitude over a hundred steps.</div>
+<p>Figure 4 runs BPTT on a 32-unit RNN whose recurrent matrix is <span class="m"><span class="mb">W</span><sub>hh</sub> = ρ<span class="mb">Q</span></span>, with <span class="m"><span class="mb">Q</span></span> a random orthogonal matrix. All singular values then equal <span class="m">ρ</span> exactly, which makes the bound of Eq. (8) easy to read. In linear mode the bound is attained, <span class="m">‖g<sub>k</sub>‖ = ρ<sup>T−k</sup></span>. With <span class="u">tanh</span>, the derivative factors <span class="m">1 − h²</span> make the decay faster still.</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">Gradient flow backward through time</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Spectral scale <span class="m">ρ</span> <input type="range" data-p="rho" min="0.5" max="1.6" step="0.01" value="0.9"><output></output></label>
+    <label>Activation <select data-p="act"><option value="tanh">tanh</option><option value="linear">linear (identity)</option></select></label>
+    <label>Length <span class="m">T</span> <input type="range" data-p="T" min="8" max="40" step="1" value="24"><output></output></label>
+    <label>Input scale <input type="range" data-p="xs" min="0" max="2" step="0.05" value="0.5"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="2" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 470" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Top: a chain of hidden states lit during the forward pass. Bottom: a logarithmic bar chart of the gradient norm at each time step during the backward pass, with a dashed line showing the bound rho to the power T minus k.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>forward states</span><span><span class="chip" style="background:var(--c-g)"></span>gradient norm <span class="m">‖∂𝓛/∂h<sub>k</sub>‖</span> (log scale, relative to <span class="m">k = T</span>)</span><span><span class="chip" style="background:var(--fg)"></span>dashed: bound <span class="m">ρ<sup>T−k</sup></span></span></div>
+  <figcaption><b>Figure 4.</b> Exact BPTT through an untrained RNN, <span class="m">h<sub>t</sub> = φ(ρQh<sub>t−1</sub> + Ux<sub>t</sub>)</span>, with Gaussian inputs. The loss gradient is injected at the last state as a unit vector and propagated by <span class="m">g<sub>k−1</sub> = W<sup>⊤</sup>(φ′(z<sub>k</sub>) ⊙ g<sub>k</sub>)</span>. Bars are <span class="m">log<sub>10</sub>‖g<sub>k</sub>‖</span>. Download the data as CSV with the toolbar button.</figcaption>
+</div></figure>
+
+<h3>Practical remedies</h3>
+<p>Several techniques address exploding and vanishing gradients without changing the architecture:</p>
+<ul>
+<li><b>Gradient norm clipping</b> (Pascanu et al., 2013): if <span class="m">‖<span class="vb">g</span>‖ &gt; τ</span>, rescale <span class="m"><span class="vb">g</span> ← τ<span class="vb">g</span>/‖<span class="vb">g</span>‖</span>. This handles explosions cheaply and is nearly universal in practice. It does nothing for vanishing gradients.</li>
+<li><b>Truncated BPTT</b>: backpropagate only <span class="m">K</span> steps into the past while carrying the forward state across chunks. This caps memory and compute but explicitly gives up gradients for longer dependencies.</li>
+<li><b>Careful initialisation</b>: identity-initialised ReLU RNNs (Le, Jaitly &amp; Hinton, 2015) and orthogonal or unitary recurrent matrices (Arjovsky, Shah &amp; Bengio, 2016) keep the Jacobian spectrum near 1 at the start of training.</li>
+<li><b>Echo state networks</b> (Jaeger, 2001) avoid the problem by training only the readout of a fixed random recurrent reservoir.</li>
+<li><b>Forward-mode alternatives</b>: real-time recurrent learning (Williams &amp; Zipser, 1989) computes the same gradient online without storing the past, at <span class="m">O(n⁴)</span> cost per step for a fully connected network.</li>
+</ul>
+<p>The most influential remedy, however, changed the architecture itself.</p>
+
+<h2 id="s6"><span class="n">6</span>Gated recurrence: LSTM and GRU</h2>
+<p>The <b>Long Short-Term Memory</b> network (Hochreiter &amp; Schmidhuber, 1997) adds a second state vector, the <b>cell state</b> <span class="m"><span class="vb">c</span><sub>t</sub></span>, updated <em>additively</em> rather than by repeated matrix multiplication. Multiplicative gates with values in <span class="m">(0, 1)</span> decide what to erase, what to write and what to expose. The forget gate, now standard, was added by Gers, Schmidhuber and Cummins (2000). The modern formulation is</p>
+<div class="eq" data-tex="\begin{aligned} \mathbf{f}_t &= \sigma(\mathbf{W}_f\mathbf{x}_t + \mathbf{U}_f\mathbf{h}_{t-1} + \mathbf{b}_f) & \mathbf{i}_t &= \sigma(\mathbf{W}_i\mathbf{x}_t + \mathbf{U}_i\mathbf{h}_{t-1} + \mathbf{b}_i)\\ \mathbf{g}_t &= \tanh(\mathbf{W}_g\mathbf{x}_t + \mathbf{U}_g\mathbf{h}_{t-1} + \mathbf{b}_g) & \mathbf{o}_t &= \sigma(\mathbf{W}_o\mathbf{x}_t + \mathbf{U}_o\mathbf{h}_{t-1} + \mathbf{b}_o) \end{aligned}"><span style="display:grid;grid-template-columns:auto auto;gap:4px 40px"><span><span class="vb">f</span><sub>t</sub> = σ(<span class="mb">W</span><sub>f</sub><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span><sub>f</sub><span class="vb">h</span><sub>t−1</sub> + <span class="vb">b</span><sub>f</sub>)</span><span><span class="vb">i</span><sub>t</sub> = σ(<span class="mb">W</span><sub>i</sub><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span><sub>i</sub><span class="vb">h</span><sub>t−1</sub> + <span class="vb">b</span><sub>i</sub>)</span><span><span class="vb">g</span><sub>t</sub> = tanh(<span class="mb">W</span><sub>g</sub><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span><sub>g</sub><span class="vb">h</span><sub>t−1</sub> + <span class="vb">b</span><sub>g</sub>)</span><span><span class="vb">o</span><sub>t</sub> = σ(<span class="mb">W</span><sub>o</sub><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span><sub>o</sub><span class="vb">h</span><sub>t−1</sub> + <span class="vb">b</span><sub>o</sub>)</span></span><span class="eq-num">(9)</span></div>
+<div class="eq" data-tex="\mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \mathbf{g}_t, \qquad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t)"><span><span class="vb">c</span><sub>t</sub> = <span class="vb">f</span><sub>t</sub> ⊙ <span class="vb">c</span><sub>t−1</sub> + <span class="vb">i</span><sub>t</sub> ⊙ <span class="vb">g</span><sub>t</sub>,&emsp;&emsp;<span class="vb">h</span><sub>t</sub> = <span class="vb">o</span><sub>t</sub> ⊙ tanh(<span class="vb">c</span><sub>t</sub>)</span><span class="eq-num">(10)</span></div>
+<p>The key is the cell-state path. Along it, <span class="m">∂<span class="vb">c</span><sub>t</sub>/∂<span class="vb">c</span><sub>t−1</sub> = <span class="u">diag</span>(<span class="vb">f</span><sub>t</sub>)</span>, ignoring the indirect dependence of the gates on <span class="m"><span class="vb">h</span><sub>t−1</sub></span>. No weight matrix and no squashing derivative appear in this product. When the network learns to hold <span class="m"><span class="vb">f</span><sub>t</sub> ≈ 1</span>, both information and gradient pass through many steps nearly unchanged; the original paper called this the “constant error carousel”. Initialising the forget-gate bias to a positive value such as 1 encourages this behaviour early in training (Gers et al., 2000; Jozefowicz, Zaremba &amp; Sutskever, 2015).</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">Inside an LSTM cell, step by step</span><span class="tools"></span></div>
+  <div class="params">
+    <label><span class="m">x<sub>t</sub></span> <input type="range" data-p="x" min="-2" max="2" step="0.05" value="0.8"><output></output></label>
+    <label><span class="m">h<sub>t−1</sub></span> <input type="range" data-p="h" min="-1" max="1" step="0.05" value="0.3"><output></output></label>
+    <label><span class="m">c<sub>t−1</sub></span> <input type="range" data-p="c" min="-2" max="2" step="0.05" value="1.2"><output></output></label>
+    <label>Forget bias <span class="m">b<sub>f</sub></span> <input type="range" data-p="bf" min="-3" max="5" step="0.1" value="1"><output></output></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 540" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">An LSTM cell diagram with the cell state running along the top, the hidden state along the bottom, four gates in the middle, and pointwise multiply and add operations. Below, a plot of the product of forget gates over forty steps.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-c)"></span>cell state <span class="m">c</span></span><span><span class="chip" style="background:var(--c-h)"></span>hidden state <span class="m">h</span></span><span><span class="chip" style="background:var(--c-x)"></span>input <span class="m">x</span></span><span><span class="chip" style="background:var(--c-w)"></span>gates (σ, tanh layers)</span></div>
+  <figcaption><b>Figure 5.</b> A scalar LSTM (<span class="m">n = 1</span>) with fixed illustrative weights, so that every gate is one number. The diagram follows Eqs. (9)–(10). The inset below the cell runs the same LSTM for 40 steps on a constant input <span class="m">x<sub>t</sub></span> and plots the cell-path gradient factor <span class="m">∏ f<sub>s</sub></span>. Raising the forget bias keeps memory alive for longer.</figcaption>
+</div></figure>
+
+<h3>The gated recurrent unit</h3>
+<p>The <b>GRU</b> (Cho et al., 2014) merges cell and hidden state and uses two gates, an update gate <span class="m"><span class="vb">z</span><sub>t</sub></span> and a reset gate <span class="m"><span class="vb">r</span><sub>t</sub></span>:</p>
+<div class="eq" data-tex="\mathbf{z}_t=\sigma(\mathbf{W}_z\mathbf{x}_t+\mathbf{U}_z\mathbf{h}_{t-1}),\; \mathbf{r}_t=\sigma(\mathbf{W}_r\mathbf{x}_t+\mathbf{U}_r\mathbf{h}_{t-1}),\; \tilde{\mathbf{h}}_t=\tanh(\mathbf{W}\mathbf{x}_t+\mathbf{U}(\mathbf{r}_t\odot\mathbf{h}_{t-1})),\; \mathbf{h}_t=(1-\mathbf{z}_t)\odot\mathbf{h}_{t-1}+\mathbf{z}_t\odot\tilde{\mathbf{h}}_t"><span style="display:grid;grid-template-columns:auto auto;gap:4px 34px"><span><span class="vb">z</span><sub>t</sub> = σ(<span class="mb">W</span><sub>z</sub><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span><sub>z</sub><span class="vb">h</span><sub>t−1</sub>)</span><span><span class="vb">r</span><sub>t</sub> = σ(<span class="mb">W</span><sub>r</sub><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span><sub>r</sub><span class="vb">h</span><sub>t−1</sub>)</span><span><span class="vb">h̃</span><sub>t</sub> = tanh(<span class="mb">W</span><span class="vb">x</span><sub>t</sub> + <span class="mb">U</span>(<span class="vb">r</span><sub>t</sub> ⊙ <span class="vb">h</span><sub>t−1</sub>))</span><span><span class="vb">h</span><sub>t</sub> = (1 − <span class="vb">z</span><sub>t</sub>) ⊙ <span class="vb">h</span><sub>t−1</sub> + <span class="vb">z</span><sub>t</sub> ⊙ <span class="vb">h̃</span><sub>t</sub></span></span><span class="eq-num">(11)</span></div>
+<p>Biases are omitted for brevity, and the literature differs on whether <span class="m"><span class="vb">z</span><sub>t</sub></span> or <span class="m">1 − <span class="vb">z</span><sub>t</sub></span> multiplies the old state; Cho et al. (2014) use the opposite convention to Eq. (11). The interpolation <span class="m">(1 − <span class="vb">z</span>) ⊙ <span class="vb">h</span><sub>t−1</sub></span> plays the role of the LSTM's forget path. Empirical comparisons found the GRU and LSTM broadly comparable, with the ranking depending on the task (Chung et al., 2014; Jozefowicz et al., 2015).</p>
+<table class="cmp" aria-label="Comparison of recurrent cells">
+<thead><tr><th>Cell</th><th>State</th><th>Params per layer</th><th>Long-range path</th></tr></thead>
+<tbody>
+<tr><td>Elman RNN</td><td><span class="m">h</span></td><td><span class="m">n(n + d) + n</span></td><td>product of <span class="m">diag(φ′)W<sub>hh</sub></span></td></tr>
+<tr><td>LSTM</td><td><span class="m">h, c</span></td><td><span class="m">4[n(n + d) + n]</span></td><td>product of forget gates <span class="m">f<sub>t</sub></span></td></tr>
+<tr><td>GRU</td><td><span class="m">h</span></td><td><span class="m">3[n(n + d) + n]</span></td><td>product of <span class="m">1 − z<sub>t</sub></span> (plus indirect terms)</td></tr>
+</tbody></table>
+
+<h2 id="s7"><span class="n">7</span>Experiment: learning a long-range dependency</h2>
+<p>Does gating help in practice? Figure 6 trains two models <em>in your browser</em>: an Elman RNN and an LSTM, under identical conditions. They share the hidden size, the data stream, the optimiser (Adam; Kingma &amp; Ba, 2015), the learning rate and the gradient clipping threshold (τ = 1). The task is <b>delayed recall</b>. At step 1 the input carries a random bit <span class="m">b ∈ {−1, +1}</span> together with a marker. The next <span class="m">T − 1</span> steps carry uniform noise in <span class="m">[−1, 1]</span>. After the final step the model must output <span class="m">b</span> through a logistic readout. Chance level is 50% accuracy, with cross-entropy <span class="m">ln 2 ≈ 0.693</span>. Succeeding requires carrying one bit across <span class="m">T</span> steps of distracting input, which means the gradient must flow back <span class="m">T</span> steps.</p>
+<p>The gradients are computed by exact BPTT, written by hand for both models and verified against finite differences. Accuracy and loss are measured on a fixed held-out set of 256 sequences every 25 iterations.</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Live training: Elman RNN vs. LSTM on delayed recall</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Delay <span class="m">T</span> <input type="range" data-p="T" min="5" max="50" step="1" value="30"><output></output></label>
+    <label>Hidden size <select data-p="H"><option>4</option><option selected>8</option><option>16</option></select></label>
+    <label>Learning rate <select data-p="lr"><option>0.003</option><option selected>0.01</option><option>0.03</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+    <button class="btn" type="button" data-act="newseed">New seed</button>
+    <span class="status" aria-live="polite"></span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Two line charts against training iterations. Left: held-out cross-entropy loss on a log scale with a dashed chance line. Right: held-out accuracy with a dashed 50 percent chance line. One line for the Elman RNN and one for the LSTM.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>Elman RNN</span><span><span class="chip" style="background:var(--c-c)"></span>LSTM</span><span>dashed: chance level</span></div>
+  <figcaption><b>Figure 6.</b> An illustrative in-browser simulation, not an empirical benchmark. Each step of the timeline is a checkpoint of 25 Adam iterations (batch 32), for 1,000 iterations in total. Training is deterministic for a given seed, so stepping backward and forward is reproducible. The two models do not have equal parameter counts: the LSTM has roughly four times as many. Outcomes vary with the seed; at shorter delays both models usually succeed.</figcaption>
+</div></figure>
+
+<p>In our runs with the default settings (<span class="m">T = 30</span>, seed 1), the LSTM reaches perfect held-out accuracy within a few hundred iterations, while the Elman RNN stays at chance for the whole run. Before drawing conclusions, try other seeds. In our runs at <span class="m">T = 30</span> with seeds 1–4, the RNN succeeded for two seeds and failed for the other two, whereas the LSTM succeeded for all four. That pattern of fragile success for the RNN and robust success for the LSTM is the qualitative claim of the literature, and it is all a toy experiment of this size can support. Systematic studies use far larger and more varied benchmarks (Hochreiter &amp; Schmidhuber, 1997; Chung et al., 2014; Jozefowicz et al., 2015).</p>
+
+<h2 id="s8"><span class="n">8</span>Architectural patterns</h2>
+<p>The recurrence of Eq. (1) is a building block that can be wired into several input–output configurations (Figure 7). These configurations are sometimes summarised by the number of inputs and outputs: <b>many-to-one</b> (sequence classification, such as sentiment analysis), <b>one-to-many</b> (generation from a single vector, as in image captioning), <b>synchronous many-to-many</b> (labelling every element, as in part-of-speech tagging), and <b>encoder–decoder</b> or sequence-to-sequence (Cho et al., 2014; Sutskever, Vinyals &amp; Le, 2014). In the last of these, one RNN compresses the source sentence into a context vector and a second RNN generates the target from it. When future context is available, a <b>bidirectional</b> RNN (Schuster &amp; Paliwal, 1997) runs one recurrence forward and another backward and combines their states at every position. Layers can also be <b>stacked</b> so that the state sequence of one RNN is the input sequence of the next.</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">How information flows in common RNN configurations</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Configuration <select data-p="sc"><option value="m2o">Many-to-one (classification)</option><option value="o2m">One-to-many (generation)</option><option value="m2m">Many-to-many, synchronous (tagging)</option><option value="s2s" selected>Encoder–decoder (translation)</option><option value="bi">Bidirectional (tagging with future context)</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">A grid of input, hidden and output nodes for the selected RNN configuration. Nodes and edges light up in the order in which they are computed.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 7.</b> Computation order in five configurations. Bright elements are being computed at the current step; medium elements are already computed; faint elements are pending. In the encoder–decoder, the dashed arrows feed each generated token back as the next decoder input (at training time the reference token is usually fed instead, which is called teacher forcing).</figcaption>
+</div></figure>
+
+<p>The encoder–decoder exposes a structural weakness. The whole source sentence must pass through one fixed-size vector, and translation quality degrades for long sentences. Bahdanau, Cho and Bengio (2015) addressed this by letting the decoder <em>attend</em> to all encoder states, recomputing a weighted average at every output step. Attention was later used without any recurrence in the Transformer (Vaswani et al., 2017), which trains in parallel across the sequence and largely displaced RNNs in language modelling.</p>
+
+<h2 id="s9"><span class="n">9</span>Linear recurrences and the modern revival</h2>
+<p>Training a nonlinear RNN is inherently sequential: <span class="m"><span class="vb">h</span><sub>t</sub></span> cannot be computed before <span class="m"><span class="vb">h</span><sub>t−1</sub></span>. A <em>linear</em> recurrence removes this constraint. Consider</p>
+<div class="eq" data-tex="\mathbf{h}_t = \mathbf{A}\mathbf{h}_{t-1} + \mathbf{B}\mathbf{x}_t,\quad \mathbf{y}_t = \mathbf{C}\mathbf{h}_t \;\;\Longrightarrow\;\; \mathbf{h}_t = \sum_{k=1}^{t} \mathbf{A}^{t-k}\mathbf{B}\mathbf{x}_k"><span><span class="vb">h</span><sub>t</sub> = <span class="mb">A</span><span class="vb">h</span><sub>t−1</sub> + <span class="mb">B</span><span class="vb">x</span><sub>t</sub>,&ensp; <span class="vb">y</span><sub>t</sub> = <span class="mb">C</span><span class="vb">h</span><sub>t</sub> &ensp;⟹&ensp; <span class="vb">h</span><sub>t</sub> = <span class="sm-stack"><small>t</small><span class="big">∑</span><small>k=1</small></span> <span class="mb">A</span><sup>t−k</sup><span class="mb">B</span><span class="vb">x</span><sub>k</sub></span><span class="eq-num">(12)</span></div>
+<p>The state is a convolution of the input with the kernel <span class="m"><span class="mb">A</span><sup>j</sup><span class="mb">B</span></span>. Because composing linear maps is associative, all states can be computed with a parallel prefix scan in <span class="m">O(log T)</span> sequential depth (Martin &amp; Cundy, 2018). Diagonalising <span class="m"><span class="mb">A</span> = <span class="mb">V</span><span class="mb">Λ</span><span class="mb">V</span><sup>−1</sup></span> splits the state into independent modes <span class="m">h<sub>t</sub> = λh<sub>t−1</sub> + x<sub>t</sub></span> with complex eigenvalues <span class="m">λ = re<sup>iθ</sup></span>. The modulus <span class="m">r</span> sets the memory time scale, with a half-life of <span class="m">t<sub>½</sub> = ln 0.5 / ln r</span> steps. The angle <span class="m">θ</span> sets an oscillation frequency. Figure 8 lets you place an eigenvalue and watch the resulting mode.</p>
+
+<figure class="fig" id="fig8"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 8.</span><span class="ttl">The eigenvalue of a linear recurrent mode determines its memory</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Preset <select data-p="preset"><option value="fast">Fast decay</option><option value="long" selected>Long memory, oscillating</option><option value="slow">Long memory, real</option><option value="unstable">Unstable (|λ| &gt; 1)</option></select></label>
+    <label>Modulus <span class="m">r</span> <input type="range" data-p="r" min="0" max="1.08" step="0.005" value="0.93"><output></output></label>
+    <label>Angle <span class="m">θ</span> <input type="range" data-p="th" min="0" max="180" step="1" value="20"><output></output></label>
+    <label>Input <select data-p="inp"><option value="imp">Impulse at t = 0</option><option value="step">Step (constant 1)</option><option value="noise">Noise (seeded)</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="4" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 430" role="img" aria-labelledby="fig8-desc"><desc id="fig8-desc">Left: the complex plane with the unit circle, the eigenvalue lambda as a draggable point, and the trajectory of the complex state. Right: stem plot of the real part of the state over time with its envelope.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 8.</b> A single complex diagonal mode <span class="m">h<sub>t</sub> = λh<sub>t−1</sub> + x<sub>t</sub></span>. Drag or tap in the left panel to move <span class="m">λ</span>. Eigenvalues near the unit circle remember for long times; those outside it diverge, the linear analogue of exploding gradients. Here the gradient <span class="m">∂h<sub>t</sub>/∂h<sub>k</sub> = λ<sup>t−k</sup></span> is exactly the impulse response.</figcaption>
+</div></figure>
+
+<p>This eigenvalue view connects classical RNN theory to a recent family of sequence models. Structured state-space models such as S4 (Gu, Goel &amp; Ré, 2022) parameterise <span class="m">(<span class="mb">A</span>, <span class="mb">B</span>, <span class="mb">C</span>)</span> carefully so that they capture very long-range structure and can be trained in parallel as convolutions. The Linear Recurrent Unit (Orvieto et al., 2023) showed that a plain RNN can be made competitive on long-range benchmarks by removing the nonlinearity from the recurrence, diagonalising it, constraining the eigenvalues to lie inside the unit circle near <span class="m">|λ| = 1</span>, and normalising carefully. Mamba (Gu &amp; Dao, 2023) makes the recurrence <em>input-dependent</em> (“selective”) while keeping a hardware-efficient scan, which reintroduces a gating mechanism much like an LSTM forget gate. Linear attention can itself be written as an RNN whose state is a matrix (Katharopoulos et al., 2020). Other recent architectures revisit the classical cells directly: RWKV (Peng et al., 2023), xLSTM (Beck et al., 2024), and simplified “minimal” LSTMs and GRUs whose gates depend only on the input, which makes them parallelisable (Feng et al., 2024). The common thread is to keep the <span class="m">O(1)</span>-per-token inference of an RNN while recovering parallel training.</p>
+
+<h2 id="s10"><span class="n">10</span>Applications and implications</h2>
+<ul>
+<li><b>Language modelling.</b> RNN language models (Mikolov et al., 2010) and character-level LSTMs (Graves, 2013; Karpathy, Johnson &amp; Fei-Fei, 2015) were the state of the art before Transformers. Karpathy et al. found interpretable cells that track quotes, line length and bracket depth.</li>
+<li><b>Machine translation.</b> Sequence-to-sequence LSTMs (Sutskever et al., 2014) and attention-based RNN translators (Bahdanau et al., 2015) were the basis of the first large-scale neural translation systems, including Google's GNMT (Wu et al., 2016).</li>
+<li><b>Speech recognition.</b> Deep bidirectional LSTMs trained with connectionist temporal classification set records on phoneme recognition (Graves, Mohamed &amp; Hinton, 2013).</li>
+<li><b>Sequence generation.</b> LSTMs generated realistic handwriting by predicting pen trajectories as mixture densities (Graves, 2013).</li>
+<li><b>Time series, control and streaming.</b> Constant memory per step makes RNNs and modern linear recurrences attractive for on-device and real-time inference, where a Transformer's key–value cache grows with context length.</li>
+<li><b>Neuroscience.</b> RNNs trained on cognitive tasks serve as hypotheses about neural population dynamics (Sussillo &amp; Barak, 2013).</li>
+</ul>
+
+<h2 id="s11"><span class="n">11</span>Limitations and open research questions</h2>
+<ul>
+<li><b>Sequential computation.</b> Nonlinear RNNs cannot be parallelised over time during training, which limits how well they use modern accelerators. Linear and input-gated recurrences trade some expressiveness for parallel scans.</li>
+<li><b>Fixed-size memory.</b> All information about the past must fit in <span class="m">n</span> numbers, or in a matrix-valued state. Tasks that require exact retrieval of arbitrary earlier tokens, such as copying or associative recall over long contexts, favour attention. How to give recurrent models precise, scalable recall is an active question.</li>
+<li><b>Optimisation.</b> Gating mitigates but does not eliminate vanishing gradients. Learning dependencies over thousands of steps with BPTT remains difficult, and BPTT's memory grows linearly with <span class="m">T</span>.</li>
+<li><b>Expressiveness vs. trainability.</b> Theoretical results such as Turing completeness assume unbounded precision and time. What finite-precision RNNs trained by gradient descent can represent and learn, and how this compares with Transformers and state-space models, is a subject of ongoing theoretical work.</li>
+<li><b>Interpretability.</b> The dynamical-systems view (fixed points, slow manifolds) provides a vocabulary, but understanding the computations of large trained recurrent models is still largely open.</li>
+</ul>
+
+<h2 id="s12"><span class="n">12</span>Key takeaways</h2>
+<ol>
+<li>An RNN applies one parameterised update <span class="m">h<sub>t</sub> = f<sub>θ</sub>(h<sub>t−1</sub>, x<sub>t</sub>)</span> at every step. Parameter sharing gives length generalisation, and the hidden state is a learned summary of the past.</li>
+<li>Unrolled in time, an RNN is a deep feed-forward network with tied weights. Backpropagation through time is ordinary backpropagation on that graph.</li>
+<li>Viewed as a dynamical system, an RNN can store memories in attractors and generate oscillations. Long memory requires dynamics near the edge of stability.</li>
+<li>BPTT gradients contain products of Jacobians, which vanish or explode exponentially with temporal distance, at a rate controlled by <span class="m">γσ<sub>max</sub>(W<sub>hh</sub>)</span>.</li>
+<li>LSTM and GRU cells add a gated, additive memory path whose per-step gradient factor is a learned gate value rather than a matrix product, which makes long-range learning far more reliable.</li>
+<li>Linear recurrences decompose into eigenmodes whose modulus sets the memory length. Recent state-space and linear-recurrent models build on this to combine parallel training with constant-cost recurrent inference.</li>
+</ol>
+
+<h2 id="refs">References</h2>
+<ol class="refs">
+<li>Arjovsky, M., Shah, A., &amp; Bengio, Y. (2016). Unitary evolution recurrent neural networks. <i>Proceedings of ICML</i>, PMLR 48, 1120–1128.</li>
+<li>Bahdanau, D., Cho, K., &amp; Bengio, Y. (2015). Neural machine translation by jointly learning to align and translate. <i>ICLR</i>. arXiv:1409.0473.</li>
+<li>Beck, M., Pöppel, K., Spanring, M., Auer, A., Prudnikova, O., Kopp, M., Klambauer, G., Brandstetter, J., &amp; Hochreiter, S. (2024). xLSTM: Extended long short-term memory. <i>NeurIPS</i>. arXiv:2405.04517.</li>
+<li>Bengio, Y., Simard, P., &amp; Frasconi, P. (1994). Learning long-term dependencies with gradient descent is difficult. <i>IEEE Transactions on Neural Networks</i>, 5(2), 157–166. <span class="doi">doi:10.1109/72.279181</span></li>
+<li>Cho, K., van Merriënboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H., &amp; Bengio, Y. (2014). Learning phrase representations using RNN encoder–decoder for statistical machine translation. <i>Proceedings of EMNLP</i>, 1724–1734.</li>
+<li>Chung, J., Gulcehre, C., Cho, K., &amp; Bengio, Y. (2014). Empirical evaluation of gated recurrent neural networks on sequence modeling. arXiv:1412.3555.</li>
+<li>Elman, J. L. (1990). Finding structure in time. <i>Cognitive Science</i>, 14(2), 179–211. <span class="doi">doi:10.1207/s15516709cog1402_1</span></li>
+<li>Feng, L., Tung, F., Ahmed, M. O., Bengio, Y., &amp; Hajimirsadeghi, H. (2024). Were RNNs all we needed? arXiv:2410.01201.</li>
+<li>Gers, F. A., Schmidhuber, J., &amp; Cummins, F. (2000). Learning to forget: Continual prediction with LSTM. <i>Neural Computation</i>, 12(10), 2451–2471. <span class="doi">doi:10.1162/089976600300015015</span></li>
+<li>Graves, A. (2013). Generating sequences with recurrent neural networks. arXiv:1308.0850.</li>
+<li>Graves, A., Mohamed, A., &amp; Hinton, G. (2013). Speech recognition with deep recurrent neural networks. <i>Proceedings of ICASSP</i>, 6645–6649.</li>
+<li>Gu, A., &amp; Dao, T. (2023). Mamba: Linear-time sequence modeling with selective state spaces. arXiv:2312.00752.</li>
+<li>Gu, A., Goel, K., &amp; Ré, C. (2022). Efficiently modeling long sequences with structured state spaces. <i>ICLR</i>. arXiv:2111.00396.</li>
+<li>Hochreiter, S. (1991). <i>Untersuchungen zu dynamischen neuronalen Netzen</i> [Diploma thesis]. Technische Universität München.</li>
+<li>Hochreiter, S., &amp; Schmidhuber, J. (1997). Long short-term memory. <i>Neural Computation</i>, 9(8), 1735–1780. <span class="doi">doi:10.1162/neco.1997.9.8.1735</span></li>
+<li>Jaeger, H. (2001). <i>The “echo state” approach to analysing and training recurrent neural networks</i> (GMD Report 148). German National Research Center for Information Technology.</li>
+<li>Jordan, M. I. (1986). <i>Serial order: A parallel distributed processing approach</i> (ICS Report 8604). Institute for Cognitive Science, University of California, San Diego.</li>
+<li>Jozefowicz, R., Zaremba, W., &amp; Sutskever, I. (2015). An empirical exploration of recurrent network architectures. <i>Proceedings of ICML</i>, PMLR 37, 2342–2350.</li>
+<li>Karpathy, A., Johnson, J., &amp; Fei-Fei, L. (2015). Visualizing and understanding recurrent networks. arXiv:1506.02078.</li>
+<li>Katharopoulos, A., Vyas, A., Pappas, N., &amp; Fleuret, F. (2020). Transformers are RNNs: Fast autoregressive transformers with linear attention. <i>Proceedings of ICML</i>, PMLR 119, 5156–5165.</li>
+<li>Kingma, D. P., &amp; Ba, J. (2015). Adam: A method for stochastic optimization. <i>ICLR</i>. arXiv:1412.6980.</li>
+<li>Le, Q. V., Jaitly, N., &amp; Hinton, G. E. (2015). A simple way to initialize recurrent networks of rectified linear units. arXiv:1504.00941.</li>
+<li>Martin, E., &amp; Cundy, C. (2018). Parallelizing linear recurrent neural nets over sequence length. <i>ICLR</i>. arXiv:1709.04057.</li>
+<li>Mikolov, T., Karafiát, M., Burget, L., Černocký, J., &amp; Khudanpur, S. (2010). Recurrent neural network based language model. <i>Proceedings of Interspeech</i>, 1045–1048.</li>
+<li>Orvieto, A., Smith, S. L., Gu, A., Fernando, A., Gulcehre, C., Pascanu, R., &amp; De, S. (2023). Resurrecting recurrent neural networks for long sequences. <i>Proceedings of ICML</i>, PMLR 202, 26670–26698.</li>
+<li>Pascanu, R., Mikolov, T., &amp; Bengio, Y. (2013). On the difficulty of training recurrent neural networks. <i>Proceedings of ICML</i>, PMLR 28(3), 1310–1318.</li>
+<li>Peng, B., Alcaide, E., Anthony, Q., et al. (2023). RWKV: Reinventing RNNs for the Transformer era. <i>Findings of EMNLP 2023</i>, 14048–14077.</li>
+<li>Rumelhart, D. E., Hinton, G. E., &amp; Williams, R. J. (1986). Learning representations by back-propagating errors. <i>Nature</i>, 323, 533–536. <span class="doi">doi:10.1038/323533a0</span></li>
+<li>Schuster, M., &amp; Paliwal, K. K. (1997). Bidirectional recurrent neural networks. <i>IEEE Transactions on Signal Processing</i>, 45(11), 2673–2681. <span class="doi">doi:10.1109/78.650093</span></li>
+<li>Siegelmann, H. T., &amp; Sontag, E. D. (1995). On the computational power of neural nets. <i>Journal of Computer and System Sciences</i>, 50(1), 132–150. <span class="doi">doi:10.1006/jcss.1995.1013</span></li>
+<li>Sussillo, D., &amp; Barak, O. (2013). Opening the black box: Low-dimensional dynamics in high-dimensional recurrent neural networks. <i>Neural Computation</i>, 25(3), 626–649. <span class="doi">doi:10.1162/NECO_a_00409</span></li>
+<li>Sutskever, I., Vinyals, O., &amp; Le, Q. V. (2014). Sequence to sequence learning with neural networks. <i>Advances in NeurIPS</i>, 27, 3104–3112.</li>
+<li>Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., &amp; Polosukhin, I. (2017). Attention is all you need. <i>Advances in NeurIPS</i>, 30, 5998–6008.</li>
+<li>Werbos, P. J. (1990). Backpropagation through time: What it does and how to do it. <i>Proceedings of the IEEE</i>, 78(10), 1550–1560. <span class="doi">doi:10.1109/5.58337</span></li>
+<li>Williams, R. J., &amp; Zipser, D. (1989). A learning algorithm for continually running fully recurrent neural networks. <i>Neural Computation</i>, 1(2), 270–280. <span class="doi">doi:10.1162/neco.1989.1.2.270</span></li>
+<li>Wu, Y., Schuster, M., Chen, Z., Le, Q. V., Norouzi, M., et al. (2016). Google's neural machine translation system: Bridging the gap between human and machine translation. arXiv:1609.08144.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All figures are computed live from the equations in the text. Figures 1–5 and 7–8 use untrained or hand-set parameters chosen to illustrate the mechanisms. Figure 6 trains small models on a synthetic task. None of the figures reports empirical results from the cited literature.</p>
+</main>
+</div>
+<footer>Recurrent Neural Networks — an interactive primer · Self-contained HTML, works offline · Keyboard: focus a figure and use ← / → to step, Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n;
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ Figure 1: unrolling ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f1');
+  const SENTS = [['the', 'cat', 'sat', 'on', 'mats'], ['rivers', 'flow', 'to', 'the', 'sea'], ['I', 'like', 'deep', 'learning', '!']];
+  const N = 5, H = 4, D = 3, CY = 210, XS = i => 150 + 170 * i;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(); });
+  let model;
+  function hashStr(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function compute() {
+    const r = mulberry(prm.P.seed * 7919 + 13), g = () => Train.gauss(r);
+    const Wxh = [...Array(H)].map(() => [...Array(D)].map(() => g() * 0.9));
+    const Whh = [...Array(H)].map(() => [...Array(H)].map(() => g() * 0.75));
+    const b = [...Array(H)].map(() => g() * 0.1);
+    const toks = SENTS[+prm.P.sent];
+    const X = toks.map(tk => { const rr = mulberry(hashStr(tk)); return [...Array(D)].map(() => Train.gauss(rr)); });
+    const Hs = [new Array(H).fill(0)];
+    for (let t = 0; t < N; t++) {
+      const hp = Hs[t], hn = [];
+      for (let i = 0; i < H; i++) { let z = b[i]; for (let j = 0; j < D; j++) z += Wxh[i][j] * X[t][j]; for (let j = 0; j < H; j++) z += Whh[i][j] * hp[j]; hn.push(Math.tanh(z)); }
+      Hs.push(hn);
+    }
+    model = { toks, X, Hs };
+  }
+  compute();
+
+  // ---------- static scene ----------
+  const gEdges = S(svg, 'g'), gCells = S(svg, 'g');
+  const loop = S(gEdges, 'path', { d: 'M530,182 C600,182 600,240 534,240', class: 'ln', 'marker-end': AH('f') });
+  const loopLbl = T(gEdges, 604, 216, 'W_{hh}', 't tser');
+  const h0 = S(gEdges, 'g');
+  S(h0, 'circle', { cx: 45, cy: CY, r: 19, class: 'box' }); T(h0, 45, CY + 5, 'h_0', 't tser', { 'text-anchor': 'middle' });
+  const h0Arrow = S(gEdges, 'line', { x1: 64, y1: CY, x2: XS(0) - 52, y2: CY, class: 'ln', 'marker-end': AH('f') });
+  const tail = S(gEdges, 'g');
+  S(tail, 'line', { x1: XS(N - 1) + 50, y1: CY, x2: XS(N - 1) + 92, y2: CY, class: 'lnm', 'marker-end': AH('m') });
+  T(tail, XS(N - 1) + 100, CY + 5, '…', 'tm');
+  const hE = [], hEs = [], hEl = [];
+  for (let i = 0; i < N - 1; i++) {
+    hEs.push(S(gEdges, 'line', { class: 'sw', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0 }));
+    hE.push(S(gEdges, 'line', { class: 'ln', 'marker-end': AH('f') }));
+    hEl.push(T(gEdges, 0, CY - 12, 'W_{hh}', 'tm tser ts', { 'text-anchor': 'middle' }));
+  }
+  const cells = [];
+  for (let i = 0; i < N; i++) {
+    const c = {};
+    c.inA = S(gCells, 'line', { class: 'ln', 'marker-end': AH('f') });
+    c.outA = S(gCells, 'line', { class: 'ln', 'marker-end': AH('f') });
+    c.inS = S(gCells, 'line', { class: 'sw', 'stroke-width': 5, opacity: 0, 'stroke-linecap': 'round' });
+    c.outS = S(gCells, 'line', { class: 'sw', 'stroke-width': 5, opacity: 0, 'stroke-linecap': 'round' });
+    c.wx = T(gCells, 0, 312, 'W_{xh}', 'tm tser ts');
+    c.wy = T(gCells, 0, 124, 'W_{hy}', 'tm tser ts');
+    c.g = S(gCells, 'g');
+    c.halo = S(c.g, 'rect', { x: -56, y: -56, width: 112, height: 112, rx: 12, class: 'fhl', opacity: 0 });
+    c.box = S(c.g, 'rect', { x: -50, y: -50, width: 100, height: 100, rx: 8, class: 'box' });
+    S(c.g, 'line', { x1: -40, x2: 40, y1: 8, y2: 8, class: 'grid' });
+    c.lbl = T(c.g, -42, -32, 'h_1', 'tm tser', { 'font-size': 14 });
+    c.bars = [...Array(H)].map((_, j) => S(c.g, 'rect', { x: -33 + j * 18, width: 12, y: 8, height: 0, class: 'fh', rx: 1.5 }));
+    c.inG = S(gCells, 'g');
+    c.inC = S(c.inG, 'circle', { r: 21, class: 'fb sx', 'stroke-width': 1.8 });
+    c.inT = T(c.inG, 0, 5, 'x_1', 't tser', { 'text-anchor': 'middle' });
+    c.tok = T(gCells, 0, 414, '', 't', { 'text-anchor': 'middle', 'font-weight': 600 });
+    c.vec = T(gCells, 0, 437, '', 'tm mono', { 'text-anchor': 'middle', 'font-size': 10.5 });
+    c.outG = S(gCells, 'g');
+    c.outBg = S(c.outG, 'circle', { r: 21, class: 'fb' });
+    c.outFill = S(c.outG, 'circle', { r: 21, class: 'fy', opacity: 0 });
+    c.outC = S(c.outG, 'circle', { r: 21, class: 'nofill sy', 'stroke-width': 1.8 });
+    c.outT = T(c.outG, 0, 5, 'y_1', 't tser', { 'text-anchor': 'middle' });
+    cells.push(c);
+  }
+  const sharedLbl = T(svg, 480, 22, 'θ = {W_{xh}, W_{hh}, W_{hy}, b} — one set of parameters reused at every step', 't', { 'text-anchor': 'middle', 'font-weight': 600, opacity: 0, class: 't fw' });
+  sharedLbl.setAttribute('class', 'fw'); sharedLbl.setAttribute('font-size', 15);
+
+  // ---------- states ----------
+  const COUNT = 8;
+  function state(k) {
+    const u = k === 0 ? 0 : 1, t = k >= 2 && k <= 6 ? k - 1 : (k === 7 ? N : 0);
+    return {
+      u, shared: k === 7 ? 1 : 0,
+      rev: [...Array(N)].map((_, i) => (i < t ? 1 : 0)),
+      act: [...Array(N)].map((_, i) => (k >= 2 && k <= 6 && i === t - 1 ? 1 : 0)),
+      H: model.Hs.slice(1).map(h => h.slice())
+    };
+  }
+  const vecStr = v => '[' + v.map(x => fmt(x, 2)).join(' ') + ']';
+  function draw(s) {
+    const u = s.u, folded = u < 0.5;
+    loop.setAttribute('opacity', 1 - u); loopLbl.setAttribute('opacity', 1 - u);
+    h0.setAttribute('opacity', u); h0Arrow.setAttribute('opacity', u); tail.setAttribute('opacity', u * u);
+    const cx = i => 480 + (XS(i) - 480) * u;
+    for (let i = 0; i < N; i++) {
+      const c = cells[i], x = cx(i), op = i === 2 ? 1 : clamp(u * 1.4 - 0.2, 0, 1);
+      const a = s.act[i], rv = s.rev[i];
+      c.g.setAttribute('transform', `translate(${x},${CY})`); c.g.setAttribute('opacity', op);
+      c.halo.setAttribute('opacity', a);
+      c.box.setAttribute('stroke-width', 1.5 + 1.5 * a);
+      c.box.style.stroke = a > 0.5 ? 'var(--c-h)' : '';
+      setMath(c.lbl, folded ? 'h_t' : `h_${i + 1}`);
+      for (let j = 0; j < H; j++) {
+        const v = s.H[i][j] * rv, hgt = Math.abs(v) * 32;
+        c.bars[j].setAttribute('y', v >= 0 ? 8 - hgt : 8); c.bars[j].setAttribute('height', Math.max(0.0001, hgt));
+        c.bars[j].setAttribute('opacity', v >= 0 ? 1 : 0.55);
+      }
+      for (const [ln, y1, y2] of [[c.inA, 352, 263], [c.outA, 157, 79]]) { ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.setAttribute('y1', y1); ln.setAttribute('y2', y2); ln.setAttribute('opacity', op); ln.setAttribute('stroke-width', 1.5 + 1.2 * a); }
+      for (const [ln, y1, y2] of [[c.inS, 350, 266], [c.outS, 155, 82]]) { ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.setAttribute('y1', y1); ln.setAttribute('y2', y2); ln.setAttribute('opacity', 0.35 * s.shared); }
+      const wOp = op * (i === 0 ? Math.max(u, 0) : s.shared) * (folded && i !== 2 ? 0 : 1);
+      const wOpF = folded ? (i === 2 ? 1 - u : 0) : wOp;
+      c.wx.setAttribute('x', x + 8); c.wy.setAttribute('x', x + 8);
+      c.wx.setAttribute('opacity', Math.max(wOpF, wOp)); c.wy.setAttribute('opacity', Math.max(wOpF, wOp));
+      c.inG.setAttribute('transform', `translate(${x},375)`); c.inG.setAttribute('opacity', op);
+      c.inC.setAttribute('stroke-width', 1.8 + 1.5 * a);
+      setMath(c.inT, folded ? 'x_t' : `x_${i + 1}`);
+      c.tok.setAttribute('x', x); c.tok.textContent = folded ? '' : `“${model.toks[i]}”`; c.tok.setAttribute('opacity', op);
+      c.vec.setAttribute('x', x); c.vec.textContent = (prm.P.vals && !folded && rv > 0.01) ? '[' + model.Hs[i + 1].map(x => fmt(x, 2).replace(/^(−?)0\./, '$1.')).join(' ') + ']' : ''; c.vec.setAttribute('opacity', rv);
+      c.outG.setAttribute('transform', `translate(${x},55)`); c.outG.setAttribute('opacity', op);
+      c.outFill.setAttribute('opacity', 0.22 * rv); c.outC.setAttribute('stroke-width', 1.8 + 1.5 * a);
+      setMath(c.outT, folded ? 'y_t' : `y_${i + 1}`);
+    }
+    for (let i = 0; i < N - 1; i++) {
+      const x1 = cx(i) + 52, x2 = cx(i + 1) - 52, op = clamp(u * u, 0, 1), a = s.act[i + 1];
+      for (const ln of [hE[i], hEs[i]]) { ln.setAttribute('x1', x1); ln.setAttribute('x2', x2); ln.setAttribute('y1', CY); ln.setAttribute('y2', CY); }
+      hE[i].setAttribute('opacity', op); hE[i].setAttribute('stroke-width', 1.5 + 1.5 * a);
+      hE[i].style.stroke = a > 0.5 ? 'var(--c-h)' : '';
+      hEs[i].setAttribute('opacity', 0.35 * s.shared);
+      hEl[i].setAttribute('x', (x1 + x2) / 2); hEl[i].setAttribute('opacity', op * (0.55 + 0.45 * s.shared));
+    }
+    const a0 = s.act[0]; h0Arrow.setAttribute('stroke-width', 1.5 + 1.5 * a0); h0Arrow.style.stroke = a0 > 0.5 ? 'var(--c-h)' : '';
+    sharedLbl.setAttribute('opacity', s.shared);
+  }
+  function text(k) {
+    const toks = model.toks;
+    if (k === 0) return { h: 'A recurrent cell', p: 'One cell with a self-loop: at each tick it reads <b>x<sub>t</sub></b>, combines it with its own previous state through <b>W<sub>hh</sub></b>, and emits <b>y<sub>t</sub></b>. The loop hides the time dimension.' };
+    if (k === 1) return { h: 'Unrolling in time', p: `For a sequence of length T = ${N}, copy the cell once per time step and turn the loop into left-to-right edges. The initial state is <b>h<sub>0</sub> = 0</b>. The result is an acyclic graph, a ${N}-layer network with tied weights.` };
+    if (k === 7) return { h: 'Parameter sharing', p: `Every highlighted edge uses the same matrix. With n = ${H} and d = ${D}, the recurrent part has ${H * H} + ${H * D} + ${H} = ${H * H + H * D + H} parameters, whatever the length of the sequence. Final state <span class="mono">h<sub>5</sub> = ${vecStr(model.Hs[N])}</span>.` };
+    const t = k - 1;
+    return { h: `Step t = ${t}: read “${toks[t - 1]}”`, p: `<span class="mono">x<sub>${t}</sub> = ${vecStr(model.X[t - 1])}</span>. The cell combines it with <span class="mono">h<sub>${t - 1}</sub> = ${vecStr(model.Hs[t - 1])}</span> to give <span class="mono">h<sub>${t}</sub> = tanh(W<sub>hh</sub>h<sub>${t - 1}</sub> + W<sub>xh</sub>x<sub>${t}</sub> + b) = ${vecStr(model.Hs[t])}</span>.` };
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2600, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 2: one RNN step ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f2');
+  const prm = bindParams(fig, { x1: v => fmt(v), x2: v => fmt(v), hs: v => fmt(v) + '×' }, () => { compute(); st.refresh(); });
+  const CW = 54, CH = 30;
+  let M;
+  const mv = (W, v) => W.map(row => row.reduce((s, w, j) => s + w * v[j], 0));
+  function compute() {
+    const r = mulberry(prm.P.seed * 104729 + 7), g = () => Train.gauss(r);
+    const Whh = [0, 1, 2].map(() => [0, 1, 2].map(() => +(g() * 0.6).toFixed(2)));
+    const Wxh = [0, 1, 2].map(() => [0, 1].map(() => +(g() * 0.8).toFixed(2)));
+    const b = [0, 1, 2].map(() => +(g() * 0.3).toFixed(2));
+    const Why = [0, 1, 2].map(() => [0, 1, 2].map(() => +(g() * 1.2).toFixed(2)));
+    const hp0 = [0, 1, 2].map(() => Math.tanh(g()));
+    const hp = hp0.map(v => +(Math.tanh(v * 1.4) * prm.P.hs).toFixed(2));
+    const x = [prm.P.x1, prm.P.x2];
+    const a = mv(Whh, hp), c = mv(Wxh, x), z = a.map((v, i) => v + c[i] + b[i]), h = z.map(Math.tanh);
+    const o = mv(Why, h), mx = Math.max(...o), e = o.map(v => Math.exp(v - mx)), se = e.reduce((s, v) => s + v, 0), p = e.map(v => v / se);
+    M = { Whh, Wxh, b, Why, hp, x, a, c, z, h, o, p };
+  }
+  compute();
+
+  // ---------- drawing helpers ----------
+  const groups = {};
+  function grp(name) { const g = S(svg, 'g'); groups[name] = g; return g; }
+  function bracket(g, x, y, w, h) {
+    S(g, 'path', { d: `M${x + 6},${y - 3} H${x} V${y + h + 3} H${x + 6}`, class: 'ln', 'stroke-width': 1.3 });
+    S(g, 'path', { d: `M${x + w - 6},${y - 3} H${x + w} V${y + h + 3} H${x + w - 6}`, class: 'ln', 'stroke-width': 1.3 });
+  }
+  function mat(name, x, y, rows, cols, strokeCls, label) {
+    const g = grp(name), cells = [];
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      S(g, 'rect', { x: x + j * CW + 3, y: y + i * CH + 2, width: CW - 6, height: CH - 4, rx: 3, class: 'fp ' + strokeCls, 'stroke-width': 1 });
+      cells.push(T(g, x + j * CW + CW / 2, y + i * CH + CH / 2 + 4.5, '', 't mono', { 'text-anchor': 'middle', 'font-size': 12.5 }));
+    }
+    bracket(g, x - 2, y, cols * CW + 4, rows * CH);
+    if (label) T(g, x + cols * CW / 2, y - 12, label, 't tser', { 'text-anchor': 'middle' });
+    return { g, cells, rows, cols };
+  }
+  const halo = (x, y, w, h) => S(svg, 'rect', { x, y, width: w, height: h, rx: 10, class: 'fhl', opacity: 0 });
+  const H1 = halo(20, 26, 356, 138), H2 = halo(20, 196, 356, 138), H3 = halo(372, 120, 172, 130), H4 = halo(554, 70, 330, 240), H5 = halo(20, 336, 694, 152);
+  svg.insertBefore(H5, svg.firstChild); svg.insertBefore(H4, svg.firstChild); svg.insertBefore(H3, svg.firstChild); svg.insertBefore(H2, svg.firstChild); svg.insertBefore(H1, svg.firstChild);
+  const gDefsLast = svg.querySelector('defs'); svg.insertBefore(gDefsLast, svg.firstChild);
+
+  const mWhh = mat('Whh', 36, 60, 3, 3, 'sw', 'W_{hh}');
+  const op1 = grp('op1'); T(op1, 212, 110, '×', 't', { 'text-anchor': 'middle', 'font-size': 18 }); T(op1, 295, 110, '=', 't', { 'text-anchor': 'middle', 'font-size': 18 });
+  const mHp = mat('hp', 226, 60, 3, 1, 'sh', 'h_{t−1}');
+  const mA = mat('a', 310, 60, 3, 1, 'sm', 'a');
+  const mWxh = mat('Wxh', 36, 230, 3, 2, 'sw', 'W_{xh}');
+  const op2 = grp('op2'); T(op2, 160, 280, '×', 't', { 'text-anchor': 'middle', 'font-size': 18 }); T(op2, 295, 280, '=', 't', { 'text-anchor': 'middle', 'font-size': 18 });
+  const mX = mat('x', 176, 245, 2, 1, 'sx', 'x_t');
+  const mC = mat('c', 310, 230, 3, 1, 'sm', 'c');
+  const op3 = grp('op3'); T(op3, 337, 196, '+', 't', { 'text-anchor': 'middle', 'font-size': 20 }); T(op3, 384, 196, '+', 't', { 'text-anchor': 'middle', 'font-size': 20 }); T(op3, 468, 196, '=', 't', { 'text-anchor': 'middle', 'font-size': 18 });
+  const mB = mat('b', 398, 145, 3, 1, 'sw', 'b');
+  const mZ = mat('z', 482, 145, 3, 1, 'sf', 'z');
+  // tanh plot
+  const PX0 = 582, PX1 = 766, PY = 190, PA = 92, zx = z => PX0 + (clamp(z, -3, 3) + 3) / 6 * (PX1 - PX0), hy = h => PY - h * PA;
+  const gp = grp('plot');
+  S(gp, 'line', { x1: PX0, x2: PX1, y1: PY, y2: PY, class: 'lnm' }); S(gp, 'line', { x1: zx(0), x2: zx(0), y1: PY - PA - 8, y2: PY + PA + 8, class: 'lnm' });
+  S(gp, 'line', { x1: PX0, x2: PX1, y1: hy(1), y2: hy(1), class: 'grid', 'stroke-dasharray': '3 4' }); S(gp, 'line', { x1: PX0, x2: PX1, y1: hy(-1), y2: hy(-1), class: 'grid', 'stroke-dasharray': '3 4' });
+  let d = ''; for (let i = 0; i <= 120; i++) { const z = -3 + i / 20; d += (i ? 'L' : 'M') + zx(z).toFixed(1) + ',' + hy(Math.tanh(z)).toFixed(1); }
+  S(gp, 'path', { d, class: 'ln', 'stroke-width': 2 });
+  T(gp, PX0 + 2, hy(1) - 8, 'tanh(z)', 'tm tser');
+  T(gp, PX1 + 6, PY + 4, 'z', 'tm tser'); T(gp, zx(0) + 6, hy(1) + 4, '+1', 'tm ts'); T(gp, zx(0) + 6, hy(-1) + 4, '−1', 'tm ts');
+  T(gp, PX0, PY + 16, '−3', 'tm ts', { 'text-anchor': 'middle' }); T(gp, PX1, PY + 16, '3', 'tm ts', { 'text-anchor': 'middle' });
+  const COLS = ['var(--c-x)', 'var(--c-h)', 'var(--c-w)'];
+  const drops = [], dots = [], dlab = [];
+  for (let i = 0; i < 3; i++) {
+    drops.push(S(gp, 'line', { class: 'lnm', 'stroke-dasharray': '2 3' }));
+    dots.push(S(gp, 'circle', { r: 6.5, style: `fill:${COLS[i]}`, stroke: 'none' }));
+    dlab.push(T(gp, 0, 0, `h_${i + 1}`, 'ts tser', { style: `fill:${COLS[i]}`, 'font-weight': 700 }));
+  }
+  const zToPlot = grp('zarrow'); S(zToPlot, 'line', { x1: 540, y1: 190, x2: 574, y2: 190, class: 'ln', 'marker-end': AH('f') });
+  const plotToH = grp('harrow'); S(plotToH, 'line', { x1: 780, y1: 190, x2: 806, y2: 190, class: 'ln', 'marker-end': AH('f') });
+  const mH = mat('h', 812, 145, 3, 1, 'sh', 'h_t');
+  // output row
+  const mWhy = mat('Why', 36, 372, 3, 3, 'sw', 'W_{hy}');
+  const op4 = grp('op4'); T(op4, 212, 422, '×', 't', { 'text-anchor': 'middle', 'font-size': 18 }); T(op4, 295, 422, '=', 't', { 'text-anchor': 'middle', 'font-size': 18 });
+  const mH2 = mat('h2', 226, 372, 3, 1, 'sh', 'h_t');
+  const mO = mat('o', 310, 372, 3, 1, 'sy', 'o');
+  const gs = grp('soft');
+  S(gs, 'line', { x1: 378, y1: 417, x2: 450, y2: 417, class: 'ln', 'marker-end': AH('f') });
+  T(gs, 414, 407, 'softmax', 'tm ts', { 'text-anchor': 'middle' });
+  S(gs, 'line', { x1: 462, x2: 700, y1: 462, y2: 462, class: 'lnm' });
+  const bars = [], btxt = [];
+  for (let i = 0; i < 3; i++) {
+    const bx = 480 + i * 76;
+    bars.push(S(gs, 'rect', { x: bx, width: 46, y: 462, height: 0, class: 'fy', rx: 2 }));
+    btxt.push(T(gs, bx + 23, 455, '', 't mono', { 'text-anchor': 'middle', 'font-size': 12.5 }));
+    T(gs, bx + 23, 480, `class ${i + 1}`, 'tm ts', { 'text-anchor': 'middle' });
+  }
+  T(gs, 590, 367, 'p̂_t', 't tser', { 'text-anchor': 'middle' });
+  const feed = grp('feed');
+  S(feed, 'path', { d: 'M839,240 V338 H268 V345', class: 'lnm', 'stroke-dasharray': '5 4', 'marker-end': AH('m') });
+  const fbNext = grp('fbnext');
+  S(fbNext, 'path', { d: 'M870,190 H932 V20 H253 V34', class: 'sh nofill', 'stroke-width': 1.6, 'stroke-dasharray': '6 4', 'marker-end': AH('h') });
+  T(fbNext, 590, 14, 'becomes h_{t−1} at the next time step', 'ts fh', { 'text-anchor': 'middle', 'font-weight': 600 });
+
+  // ---------- states ----------
+  const ORDER = ['Whh', 'hp', 'op1', 'a', 'Wxh', 'x', 'op2', 'c', 'op3', 'b', 'z', 'zarrow', 'plot', 'harrow', 'h', 'Why', 'h2', 'op4', 'o', 'soft', 'feed', 'fbnext'];
+  const VIS = [
+    ['hp', 'x'],
+    ['Whh', 'hp', 'op1', 'a', 'x'],
+    ['Whh', 'hp', 'op1', 'a', 'Wxh', 'x', 'op2', 'c'],
+    ['Whh', 'hp', 'op1', 'a', 'Wxh', 'x', 'op2', 'c', 'op3', 'b', 'z'],
+    ['Whh', 'hp', 'op1', 'a', 'Wxh', 'x', 'op2', 'c', 'op3', 'b', 'z', 'zarrow', 'plot', 'harrow', 'h'],
+    ['Whh', 'hp', 'op1', 'a', 'Wxh', 'x', 'op2', 'c', 'op3', 'b', 'z', 'zarrow', 'plot', 'harrow', 'h', 'feed', 'Why', 'h2', 'op4', 'o', 'soft'],
+    ORDER
+  ];
+  const HALOS = [[], [H1], [H2], [H3], [H4], [H5], []];
+  const COUNT = 7;
+  function state(k) {
+    const op = {}; for (const n of ORDER) op[n] = VIS[k].includes(n) ? 1 : (n === 'plot' || n === 'zarrow' || n === 'harrow' || n === 'soft' || n === 'feed' || n === 'fbnext' ? 0.06 : 0.14);
+    const hl = [H1, H2, H3, H4, H5].map(h => (HALOS[k].includes(h) ? 1 : 0));
+    return { op, hl, rise: k >= 4 ? 1 : 0, ps: k >= 5 ? 1 : 0, z: M.z.slice(), p: M.p.slice() };
+  }
+  const putMat = (m, W) => { let q = 0; for (let i = 0; i < m.rows; i++) for (let j = 0; j < m.cols; j++) m.cells[q++].textContent = fmt(Array.isArray(W[i]) ? W[i][j] : W[i]); };
+  function draw(s) {
+    for (const n of ORDER) groups[n].setAttribute('opacity', s.op[n]);
+    [H1, H2, H3, H4, H5].forEach((h, i) => h.setAttribute('opacity', s.hl[i]));
+    putMat(mWhh, M.Whh); putMat(mHp, M.hp); putMat(mA, M.a); putMat(mWxh, M.Wxh); putMat(mX, M.x); putMat(mC, M.c);
+    putMat(mB, M.b); putMat(mZ, M.z); putMat(mH, M.h); putMat(mWhy, M.Why); putMat(mH2, M.h); putMat(mO, M.o);
+    const used = [];
+    for (let i = 0; i < 3; i++) {
+      const z = s.z[i], x = zx(z), y = PY - Math.tanh(z) * PA * s.rise;
+      drops[i].setAttribute('x1', x); drops[i].setAttribute('x2', x); drops[i].setAttribute('y1', PY); drops[i].setAttribute('y2', y);
+      dots[i].setAttribute('cx', x); dots[i].setAttribute('cy', y);
+      let ly = y - 10; for (const u of used) if (Math.abs(u.x - x) < 26 && Math.abs(u.y - ly) < 14) ly = u.y - 15;
+      used.push({ x, y: ly });
+      dlab[i].setAttribute('x', x + 8); dlab[i].setAttribute('y', ly);
+    }
+    for (let i = 0; i < 3; i++) {
+      const hgt = 86 * s.p[i] * s.ps;
+      bars[i].setAttribute('y', 462 - hgt); bars[i].setAttribute('height', Math.max(0.001, hgt));
+      btxt[i].setAttribute('y', 455 - hgt); btxt[i].textContent = s.ps > 0.5 ? fmt(M.p[i], 2) : '';
+    }
+  }
+  function text(k) {
+    const { Whh, hp, a, Wxh, x, c, b, z, h, o, p } = M;
+    const row = (W, v) => W[0].map((w, j) => `(${fmt(w)})(${fmt(v[j])})`).join(' + ');
+    switch (k) {
+      case 0: return { h: 'Inputs to the step', p: `The cell receives the previous state <span class="mono">h<sub>t−1</sub> = [${hp.map(v => fmt(v)).join(', ')}]</span> and the current input <span class="mono">x<sub>t</sub> = [${x.map(v => fmt(v)).join(', ')}]</span>. Use the sliders to change <b>x<sub>t</sub></b> or the size of the previous state.` };
+      case 1: return { h: 'Recurrent term a = W<sub>hh</sub> h<sub>t−1</sub>', p: `Each row of W<sub>hh</sub> takes a dot product with the old state. First row: <span class="mono">a<sub>1</sub> = ${row(Whh, hp)} = ${fmt(a[0], 3)}</span>.` };
+      case 2: return { h: 'Input term c = W<sub>xh</sub> x<sub>t</sub>', p: `The new input is projected into the hidden space. First row: <span class="mono">c<sub>1</sub> = ${row(Wxh, x)} = ${fmt(c[0], 3)}</span>.` };
+      case 3: return { h: 'Pre-activation z = a + c + b', p: `Past and present are summed with a bias: <span class="mono">z<sub>1</sub> = ${fmt(a[0], 3)} + ${fmt(c[0], 3)} + ${fmt(b[0])} = ${fmt(z[0], 3)}</span>. So far everything is linear.` };
+      case 4: { const sat = z.filter(v => Math.abs(v) > 2).length; return { h: 'Nonlinearity h<sub>t</sub> = tanh(z)', p: `Each component is squashed into (−1, 1): <span class="mono">h<sub>t</sub> = [${h.map(v => fmt(v, 3)).join(', ')}]</span>. ${sat ? `${sat} component${sat > 1 ? 's are' : ' is'} saturated (|z| &gt; 2), where tanh′(z) &lt; 0.071, so little gradient will pass back through ${sat > 1 ? 'them' : 'it'}.` : 'No component is saturated, so the local derivative tanh′(z) = 1 − h² stays sizeable.'}` }; }
+      case 5: return { h: 'Readout and softmax', p: `<span class="mono">o = W<sub>hy</sub>h<sub>t</sub> = [${o.map(v => fmt(v)).join(', ')}]</span>, so <span class="mono">p̂ = softmax(o) = [${p.map(v => fmt(v, 3)).join(', ')}]</span>, which sums to 1. The model's most probable class is ${p.indexOf(Math.max(...p)) + 1}.` };
+      default: return { h: 'Recurrence closes the loop', p: 'The new state <b>h<sub>t</sub></b> is fed back as <b>h<sub>t−1</sub></b> for the next input. Repeating this step T times is the unrolled network of Figure 1, with exactly the same matrices.' };
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2800, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 3: phase portrait ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f3');
+  const PRESETS = { contract: { g: 0.8, phi: 20, u: 0 }, bistable: { g: 1.5, phi: 0, u: 0 }, osc: { g: 1.3, phi: 25, u: 0 }, slow: { g: 0.97, phi: 8, u: 0 } };
+  const prm = bindParams(fig, { g: v => fmt(v), phi: v => v + '°', u: v => fmt(v) }, key => {
+    if (key === 'preset') { const p = PRESETS[prm.P.preset]; prm.set('g', p.g); prm.set('phi', p.phi); prm.set('u', p.u); }
+    if (key === 'seed') user = [];
+    compute(); st.refresh(120);
+  });
+  const K = 40, L = 1.15, X0 = 30, Y0 = 20, W = 480;
+  const sx = v => X0 + (v + L) / (2 * L) * W, sy = v => Y0 + (L - v) / (2 * L) * W;
+  let user = [], traj = [], regime = {};
+  const F = (h, g, c, s, u) => [Math.tanh(g * (c * h[0] - s * h[1]) + u), Math.tanh(g * (s * h[0] + c * h[1]))];
+  function compute() {
+    const { g, phi, u, seed } = prm.P, a = phi * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const r = mulberry(seed * 2654435761 % 4294967296 + 1);
+    const init = [...Array(8)].map(() => [r() * 2 - 1, r() * 2 - 1]).concat(user);
+    traj = init.map(p0 => { const t = [p0]; for (let i = 0; i < K; i++) t.push(F(t[i], g, c, s, u)); return t; });
+    // classify long-run behaviour
+    const finals = [], cycles = []; let unsettled = 0;
+    for (const p0 of init) {
+      let p = p0, hist = [];
+      for (let i = 0; i < 400; i++) { p = F(p, g, c, s, u); if (i >= 360) hist.push(p); }
+      const q = F(p, g, c, s, u);
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-5) { if (!finals.some(f => Math.hypot(f[0] - p[0], f[1] - p[1]) < 1e-3)) finals.push(p); }
+      else {
+        unsettled++;
+        let per = 0; for (let P = 1; P <= 36 && !per; P++) { const a1 = hist[hist.length - 1], a2 = hist[hist.length - 1 - P]; if (Math.hypot(a1[0] - a2[0], a1[1] - a2[1]) < 1e-4) per = P; }
+        cycles.push(per);
+      }
+    }
+    regime = { finals, unsettled, cycles, n: init.length };
+    drawField();
+  }
+  // ---------- static frame ----------
+  S(svg, 'rect', { x: X0, y: Y0, width: W, height: W, class: 'nofill sm' });
+  for (const v of [-1, -0.5, 0.5, 1]) { S(svg, 'line', { x1: sx(v), x2: sx(v), y1: Y0, y2: Y0 + W, class: 'grid' }); S(svg, 'line', { y1: sy(v), y2: sy(v), x1: X0, x2: X0 + W, class: 'grid' }); }
+  S(svg, 'line', { x1: sx(0), x2: sx(0), y1: Y0, y2: Y0 + W, class: 'lnm' }); S(svg, 'line', { y1: sy(0), y2: sy(0), x1: X0, x2: X0 + W, class: 'lnm' });
+  T(svg, X0 + W - 6, sy(0) - 8, 'h^{(1)}', 'tm tser', { 'text-anchor': 'end' });
+  T(svg, sx(0) + 8, Y0 + 18, 'h^{(2)}', 'tm tser');
+  for (const v of [-1, 1]) { T(svg, sx(v), sy(0) + 16, String(v).replace('-', '−'), 'tm ts', { 'text-anchor': 'middle' }); T(svg, sx(0) - 6, sy(v) + 4, String(v).replace('-', '−'), 'tm ts', { 'text-anchor': 'end' }); }
+  const gField = S(svg, 'g'), gTraj = S(svg, 'g'), gFix = S(svg, 'g');
+  const hit = S(svg, 'rect', { x: X0, y: Y0, width: W, height: W, fill: 'transparent', class: 'hit' });
+  hit.setAttribute('aria-label', 'Click to add an initial state');
+  hit.addEventListener('pointerdown', e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const h = [(p.x - X0) / W * 2 * L - L, L - (p.y - Y0) / W * 2 * L];
+    user.push([clamp(h[0], -1, 1), clamp(h[1], -1, 1)]); if (user.length > 8) user.shift();
+    compute(); st.refresh(0);
+  });
+  fig.querySelector('[data-act="clear"]').addEventListener('click', () => { user = []; compute(); st.refresh(0); });
+  // time series panel
+  const TX0 = 580, TX1 = 935, TY0 = 40, TY1 = 220, tx = t => TX0 + t / K * (TX1 - TX0), ty = v => (TY0 + TY1) / 2 - v / 1.1 * (TY1 - TY0) / 2;
+  S(svg, 'rect', { x: TX0, y: TY0, width: TX1 - TX0, height: TY1 - TY0, class: 'nofill sm' });
+  S(svg, 'line', { x1: TX0, x2: TX1, y1: ty(0), y2: ty(0), class: 'grid' });
+  T(svg, TX0, TY0 - 10, 'first component h^{(1)} versus t', 't', { 'font-weight': 600, 'font-size': 14 });
+  T(svg, TX1, TY1 + 18, 't', 'tm tser', { 'text-anchor': 'end' }); T(svg, TX0, TY1 + 18, '0', 'tm ts'); T(svg, tx(K) - 14, TY1 + 18, String(K), 'tm ts', { 'text-anchor': 'end' });
+  T(svg, TX0 - 6, ty(1) + 4, '1', 'tm ts', { 'text-anchor': 'end' }); T(svg, TX0 - 6, ty(-1) + 4, '−1', 'tm ts', { 'text-anchor': 'end' });
+  const gTS = S(svg, 'g');
+  const cursor = S(svg, 'line', { y1: TY0, y2: TY1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  // eigenvalue panel
+  const EC = [758, 392], ES = 44;
+  T(svg, TX0, 282, 'Eigenvalues of J at the origin', 't', { 'font-weight': 600, 'font-size': 14 });
+  S(svg, 'line', { x1: EC[0] - 120, x2: EC[0] + 120, y1: EC[1], y2: EC[1], class: 'lnm' }); S(svg, 'line', { x1: EC[0], x2: EC[0], y1: EC[1] - 86, y2: EC[1] + 92, class: 'lnm' });
+  S(svg, 'circle', { cx: EC[0], cy: EC[1], r: ES, class: 'nofill sf', 'stroke-dasharray': '4 3' });
+  T(svg, EC[0] + ES * 0.72 + 4, EC[1] - ES * 0.72 - 4, '|λ| = 1', 'tm ts');
+  T(svg, EC[0] + 122, EC[1] + 4, 'Re', 'tm ts'); T(svg, EC[0] + 6, EC[1] - 76, 'Im', 'tm ts');
+  const eigs = [0, 1].map(() => S(svg, 'circle', { r: 6, class: 'fg' }));
+  const eigTxt = T(svg, TX0, 510, '', 't ts');
+  const COLS = ['x', 'h', 'y', 'w', 'g', 'c', 'f', 'm'];
+  function drawField() {
+    while (gField.firstChild) gField.removeChild(gField.firstChild);
+    const { g, phi, u } = prm.P, a = phi * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), n = 15, step = 2 * L / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const h = [-L + step * (i + 0.5), -L + step * (j + 0.5)], f = F(h, g, c, s, u);
+      let dx = f[0] - h[0], dy = f[1] - h[1]; const m = Math.hypot(dx, dy), cap = step * 0.8;
+      if (m < 1e-9) continue;
+      const sc = Math.min(1, cap / m) * 0.9; dx *= sc; dy *= sc;
+      S(gField, 'line', { x1: sx(h[0]), y1: sy(h[1]), x2: sx(h[0] + dx), y2: sy(h[1] + dy), class: 'lnm', 'stroke-width': 1, 'marker-end': AH('m'), opacity: 0.75 });
+    }
+    // trajectories (static structure; draw() sets geometry)
+    while (gTraj.firstChild) gTraj.removeChild(gTraj.firstChild);
+    while (gTS.firstChild) gTS.removeChild(gTS.firstChild);
+    while (gFix.firstChild) gFix.removeChild(gFix.firstChild);
+    traj.forEach((t, i) => {
+      const col = COLS[i % COLS.length];
+      t.line = S(gTraj, 'polyline', { class: 'nofill s' + col, 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: 0.9 });
+      t.start = S(gTraj, 'circle', { cx: sx(t[0][0]), cy: sy(t[0][1]), r: 4, class: 'fb s' + col, 'stroke-width': 2 });
+      t.head = S(gTraj, 'circle', { r: 5.5, class: 'f' + col });
+      t.ts = S(gTS, 'polyline', { class: 'nofill s' + col, 'stroke-width': 1.6, opacity: 0.85 });
+    });
+    for (const f of regime.finals) S(gFix, 'circle', { cx: sx(f[0]), cy: sy(f[1]), r: 9, class: 'nofill sf', 'stroke-width': 2 });
+    const lam = Math.min(g, 2.4);
+    eigs[0].setAttribute('cx', EC[0] + lam * c * ES); eigs[0].setAttribute('cy', EC[1] - lam * s * ES);
+    eigs[1].setAttribute('cx', EC[0] + lam * c * ES); eigs[1].setAttribute('cy', EC[1] + lam * s * ES);
+    eigTxt.innerHTML = '';
+    eigTxt.textContent = `λ = ${fmt(g)}·e^(±i${phi}°)   |λ| = ${fmt(g)} ${g < 1 ? '< 1: origin stable' : g > 1 ? '> 1: origin unstable' : '= 1: marginal'}${u !== 0 ? ' (exact only for u = 0)' : ''}`;
+  }
+  function state(k) { return { k }; }
+  function draw(s) {
+    const k = clamp(s.k, 0, K), i0 = Math.floor(k), f = k - i0;
+    for (const t of traj) {
+      const pts = []; for (let i = 0; i <= i0; i++) pts.push(t[i]);
+      let head = t[i0]; if (i0 < K && f > 0) { const nx = t[i0 + 1]; head = [t[i0][0] + (nx[0] - t[i0][0]) * f, t[i0][1] + (nx[1] - t[i0][1]) * f]; pts.push(head); }
+      t.line.setAttribute('points', pts.map(p => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join(' '));
+      t.head.setAttribute('cx', sx(head[0])); t.head.setAttribute('cy', sy(head[1]));
+      const tp = pts.map((p, i) => tx(i < pts.length - 1 || f === 0 ? i : i0 + f).toFixed(1) + ',' + ty(p[0]).toFixed(1));
+      t.ts.setAttribute('points', tp.join(' '));
+    }
+    cursor.setAttribute('x1', tx(k)); cursor.setAttribute('x2', tx(k));
+  }
+  function describe() {
+    const { g, phi } = prm.P, R = regime;
+    if (R.unsettled === 0) {
+      const n = R.finals.length, pts = R.finals.map(f => `(${fmt(f[0])}, ${fmt(f[1])})`).join(', ');
+      if (n === 1) return `All ${R.n} trajectories converge to one stable fixed point h* ≈ ${pts} (circled), so the network <b>forgets</b> its initial state.${g < 1 ? ` The map contracts: |λ| = g = ${fmt(g)} &lt; 1.` : ''}`;
+      const dec = prm.P.phi === 0 && prm.P.u === 0 && g > 1 ? ` With φ = 0 the two neurons decouple and each is bistable, so the map has four attractors (±${fmt(R.finals[0] ? Math.abs(R.finals[0][0]) : 0)}, ±${fmt(R.finals[0] ? Math.abs(R.finals[0][0]) : 0)}) in total: <b>two bits</b>.` : '';
+      return `These ${R.n} trajectories end at <b>${n} distinct stable fixed points</b> ${pts}. Which attractor is reached depends only on the initial state, so the network holds a <b>discrete memory</b> indefinitely.${dec}`;
+    }
+    const per = R.cycles.filter(p => p > 0);
+    const kind = per.length === R.cycles.length && per.length ? `a period-${Math.min(...per)} cycle` : 'an invariant closed curve (quasi-periodic orbit)';
+    return `${R.unsettled} of ${R.n} trajectories never settle; they approach <b>${kind}</b>. The origin is unstable (|λ| = ${fmt(g)} &gt; 1), and the rotation by φ = ${phi}° keeps the state circulating: an <b>oscillator</b>.`;
+  }
+  function text(k) {
+    const t0 = traj[0][Math.min(K, k)];
+    return { h: k === 0 ? 'Initial states' : `Iteration t = ${k}`, p: `${describe()} <span class="mono">h<sub>${k}</sub> = (${fmt(t0[0], 3)}, ${fmt(t0[1], 3)})</span> for the blue trajectory.` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: () => K + 1, state, draw, text, dwell: 280, dur: 380, onReset: () => { prm.reset(); user = []; compute(); } });
+  return st;
+}
+/* ============================ Figure 4: BPTT gradient flow ============================ */
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f4');
+  const Hn = 32, Dn = 4;
+  const prm = bindParams(fig, { rho: v => fmt(v), T: v => String(v), xs: v => fmt(v) }, key => { compute(key === 'T' || key === 'seed'); st.refresh(key === 'T' ? 0 : 200); });
+  let R, Q, U, X, lastSeed = -1, lastT = -1;
+  function orthogonal(r, n) {
+    const A = [...Array(n)].map(() => [...Array(n)].map(() => Train.gauss(r)));
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < i; j++) { let d = 0; for (let k = 0; k < n; k++) d += A[i][k] * A[j][k]; for (let k = 0; k < n; k++) A[i][k] -= d * A[j][k]; }
+      let nr = 0; for (let k = 0; k < n; k++) nr += A[i][k] * A[i][k]; nr = Math.sqrt(nr); for (let k = 0; k < n; k++) A[i][k] /= nr;
+    }
+    return A;
+  }
+  function compute(rebuild) {
+    const { rho, act, T, xs, seed } = prm.P;
+    if (rebuild || seed !== lastSeed || T !== lastT || !Q) {
+      const r = mulberry(seed * 48271 + 11);
+      Q = orthogonal(r, Hn);
+      U = [...Array(Hn)].map(() => [...Array(Dn)].map(() => Train.gauss(r) / Math.sqrt(Dn)));
+      X = [...Array(T + 1)].map(() => [...Array(Dn)].map(() => Train.gauss(r)));
+      lastSeed = seed; lastT = T;
+    }
+    const lin = act === 'linear', h = [new Array(Hn).fill(0)], dphi = [null];
+    let satSum = 0;
+    for (let t = 1; t <= T; t++) {
+      const hp = h[t - 1], hn = new Array(Hn), dp = new Array(Hn);
+      for (let i = 0; i < Hn; i++) {
+        let z = 0; for (let j = 0; j < Hn; j++) z += rho * Q[i][j] * hp[j];
+        for (let d = 0; d < Dn; d++) z += xs * U[i][d] * X[t][d];
+        if (lin) { hn[i] = z; dp[i] = 1; } else { hn[i] = Math.tanh(z); dp[i] = 1 - hn[i] * hn[i]; }
+        satSum += dp[i];
+      }
+      h.push(hn); dphi.push(dp);
+    }
+    const norms = new Array(T + 1); let g = new Array(Hn).fill(1 / Math.sqrt(Hn)); norms[T] = 1;
+    for (let k = T; k >= 1; k--) {
+      const v = g.map((gi, i) => gi * dphi[k][i]), ng = new Array(Hn).fill(0);
+      for (let i = 0; i < Hn; i++) for (let j = 0; j < Hn; j++) ng[j] += rho * Q[i][j] * v[i];
+      g = ng; norms[k - 1] = Math.sqrt(g.reduce((s, x) => s + x * x, 0));
+    }
+    const logs = norms.map(n => (n > 0 ? Math.log10(n) : -300)), bound = norms.map((_, k) => (T - k) * Math.log10(rho));
+    const lo = Math.max(-16, Math.floor(Math.min(-1, ...logs, ...bound) / 2) * 2), hi = Math.min(16, Math.ceil(Math.max(1, ...logs, ...bound) / 2) * 2);
+    R = { norms, logs, bound, lo, hi, T, meanDeriv: satSum / (T * Hn), rho, lin };
+    layout();
+  }
+  // ---------- scene ----------
+  const CY = 74, CX0 = 70, CX1 = 900, BY0 = 150, BY1 = 430;
+  const gChain = S(svg, 'g'), gAxis = S(svg, 'g'), gBars = S(svg, 'g');
+  const boundLine = S(svg, 'polyline', { class: 'nofill sf', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
+  const inj = S(svg, 'g');
+  let nodes = [], fNodes = [], gNodes = [], edges = [], gEdges = [], bars = [], X_ = () => 0, Y_ = () => 0;
+  function layout() {
+    for (const g of [gChain, gAxis, gBars, inj]) while (g.firstChild) g.removeChild(g.firstChild);
+    const T = R.T, sp = (CX1 - CX0) / T, r = Math.min(10, sp * 0.3);
+    X_ = k => CX0 + k * sp; Y_ = v => BY0 + (R.hi - clamp(v, R.lo, R.hi)) / (R.hi - R.lo) * (BY1 - BY0);
+    nodes = []; fNodes = []; gNodes = []; edges = []; gEdges = []; bars = [];
+    for (let k = 0; k < T; k++) {
+      edges.push(S(gChain, 'line', { x1: X_(k) + r, x2: X_(k + 1) - r - 1, y1: CY, y2: CY, class: 'lnm', 'marker-end': AH('m') }));
+      gEdges.push(S(gChain, 'line', { x1: X_(k + 1) - r, x2: X_(k) + r + 1, y1: CY + 0.01, y2: CY, class: 'sg', 'stroke-width': 3, 'marker-end': AH('g'), opacity: 0 }));
+    }
+    for (let k = 0; k <= T; k++) {
+      nodes.push(S(gChain, 'circle', { cx: X_(k), cy: CY, r, class: 'fb sm', 'stroke-width': 1.3 }));
+      fNodes.push(S(gChain, 'circle', { cx: X_(k), cy: CY, r, class: 'fh', opacity: 0 }));
+      gNodes.push(S(gChain, 'circle', { cx: X_(k), cy: CY, r: r + 3, class: 'nofill sg', 'stroke-width': 2, opacity: 0 }));
+      const every = T > 24 ? 8 : 4;
+      if (k === 0 || k === T || (k % every === 0 && T - k >= every / 2)) T_(gChain, X_(k), CY + r + 18, k === 0 ? 'h_0' : k === T ? 'h_T' : `h_{${k}}`, 'tm tser', { 'text-anchor': 'middle' });
+    }
+    S(inj, 'line', { x1: X_(T), x2: X_(T), y1: 18, y2: CY - r - 6, class: 'sg', 'stroke-width': 2.2, 'marker-end': AH('g') });
+    T_(inj, X_(T) - 10, 22, 'loss 𝓛 at t = T', 'ts fg', { 'text-anchor': 'end', 'font-weight': 600 });
+    // axis
+    for (let v = R.lo; v <= R.hi; v += 2) {
+      S(gAxis, 'line', { x1: CX0 - 18, x2: CX1 + 16, y1: Y_(v), y2: Y_(v), class: v === 0 ? 'lnm' : 'grid' });
+      const t = S(gAxis, 'text', { x: CX0 - 24, y: Y_(v) + 4, class: 'tm ts', 'text-anchor': 'end' });
+      t.textContent = '10'; const sp2 = S(t, 'tspan', { dy: '-0.6em', 'font-size': '75%' }); sp2.textContent = String(v).replace('-', '−');
+    }
+    T_(gAxis, CX0 - 18, BY0 - 14, 'gradient norm ‖∂𝓛/∂h_k‖ (relative to k = T), log scale', 'tm ts');
+    T_(gAxis, CX1 + 16, BY1 + 22, 'time step k →', 'tm ts', { 'text-anchor': 'end' });
+    for (let k = 0; k <= T; k++) bars.push(S(gBars, 'rect', { x: X_(k) - sp * 0.3, width: sp * 0.6, y: Y_(0), height: 0, class: 'fg', rx: 1.5 }));
+    boundLine.setAttribute('points', R.bound.map((b, k) => X_(k).toFixed(1) + ',' + Y_(b).toFixed(1)).join(' '));
+  }
+  function T_(...a) { return T(...a); }
+  const COUNT = 8;
+  function front(k) { const T = R.T; if (k < 2) return T + 1; if (k === 2) return T; if (k >= 6) return 0; return T - Math.round(T * (k - 2) / 4); }
+  function state(k) {
+    const T = R.T, f = front(k);
+    return {
+      fwd: [...Array(T + 1)].map((_, i) => (k >= 1 ? 1 : (i === 0 ? 1 : 0))),
+      rev: [...Array(T + 1)].map((_, i) => (i >= f ? 1 : 0)),
+      bnd: k >= 7 ? 1 : (k >= 2 ? 0.3 : 0), logs: R.logs.slice(), inj: k >= 2 ? 1 : 0
+    };
+  }
+  function draw(s) {
+    const T = R.T;
+    for (let k = 0; k <= T; k++) {
+      fNodes[k].setAttribute('opacity', 0.85 * (s.fwd[k] || 0));
+      gNodes[k].setAttribute('opacity', s.rev[k] || 0);
+      const v = (s.logs[k] || 0) * (s.rev[k] || 0), y0 = Y_(0), y1 = Y_(v);
+      bars[k].setAttribute('y', Math.min(y0, y1)); bars[k].setAttribute('height', Math.max(0.001, Math.abs(y1 - y0)));
+      bars[k].setAttribute('opacity', s.rev[k] > 0.01 ? 0.9 : 0);
+    }
+    for (let k = 0; k < T; k++) gEdges[k].setAttribute('opacity', Math.min(s.rev[k] || 0, s.rev[k + 1] || 0));
+    boundLine.setAttribute('opacity', s.bnd); inj.setAttribute('opacity', 0.25 + 0.75 * s.inj);
+  }
+  function text(k) {
+    const T = R.T, rho = R.rho, f = front(k);
+    const regime = R.lin ? (rho < 1 ? 'vanish' : rho > 1 ? 'explode' : 'stay constant') : (rho < 1 ? 'vanish' : 'vanish or explode, depending on how saturated the units are,');
+    switch (k) {
+      case 0: return { h: 'An unrolled RNN', p: `T = ${T} steps of a ${Hn}-unit network with <b>W<sub>hh</sub> = ρQ</b>, ρ = ${fmt(rho)}. Every singular value of W<sub>hh</sub> equals ρ, so the per-step bound in Eq. (8) is exactly ρ.` };
+      case 1: return { h: 'Forward pass', p: `All states h<sub>1</sub> … h<sub>${T}</sub> are computed left to right and <b>stored</b>, because BPTT needs them. Average local derivative ${R.lin ? 'φ′ = 1 (linear)' : `tanh′(z) = 1 − h² = ${fmt(R.meanDeriv, 3)}`}.` };
+      case 2: return { h: 'Inject the loss gradient', p: 'The backward pass starts at the last state with ∂𝓛/∂h<sub>T</sub>, normalised to length 1. Every later bar is measured relative to it.' };
+      case 7: { const n0 = R.norms[0], b0 = Math.pow(rho, T); return { h: 'Exponential in temporal distance', p: `Over ${T} steps the gradient changed by a factor of <b>${sci(n0)}</b>; the bound ρ<sup>T</sup> is ${sci(b0)}. With these settings, gradients ${regime} as they travel back. Move ρ across 1 and switch to linear mode to see the bound become exact.` }; }
+      default: { const n = R.norms[f]; return { h: `Backward to k = ${f}`, p: `g<sub>k−1</sub> = W<sub>hh</sub><sup>⊤</sup>(φ′(z<sub>k</sub>) ⊙ g<sub>k</sub>) has been applied ${T - f} times. <span class="mono">‖∂𝓛/∂h<sub>${f}</sub>‖ = ${sciPlain(n)}</span>, against the bound <span class="mono">ρ<sup>${T - f}</sup> = ${sciPlain(Math.pow(rho, T - f))}</span>.` }; }
+    }
+  }
+  CSV.fig4 = () => { const { rho, act, T, xs, seed } = prm.P; let s = `# rho=${rho},activation=${act},T=${T},input_scale=${xs},seed=${seed},hidden=${Hn}\nk,grad_norm,log10_grad_norm,bound_rho_pow_T_minus_k\n`; R.norms.forEach((n, k) => { s += `${k},${n},${R.logs[k]},${Math.pow(rho, T - k)}\n`; }); return s; };
+  compute(true);
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2400, onReset: () => { prm.reset(); compute(true); } });
+  return st;
+}
+/* ============================ Figure 5: LSTM cell ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f5');
+  const prm = bindParams(fig, { x: v => fmt(v), h: v => fmt(v), c: v => fmt(v), bf: v => fmt(v, 1) }, () => { compute(); st.refresh(); });
+  const Wt = { i: [1.2, -0.3, 0], g: [1.5, 0.6, 0], o: [0.8, 0.7, 0.2], f: [0.5, 0.4, null] };
+  const sg = z => 1 / (1 + Math.exp(-z));
+  let V;
+  function cellStep(x, h, c, bf) {
+    const f = sg(Wt.f[0] * x + Wt.f[1] * h + bf), i = sg(Wt.i[0] * x + Wt.i[1] * h + Wt.i[2]);
+    const g = Math.tanh(Wt.g[0] * x + Wt.g[1] * h + Wt.g[2]), o = sg(Wt.o[0] * x + Wt.o[1] * h + Wt.o[2]);
+    const cn = f * c + i * g, tc = Math.tanh(cn), hn = o * tc;
+    return { f, i, g, o, fc: f * c, ig: i * g, c: cn, tc, h: hn };
+  }
+  function compute() {
+    const { x, h, c, bf } = prm.P, s = cellStep(x, h, c, bf);
+    const prod = [1]; let hh = h, cc = c, P = 1;
+    for (let t = 0; t < 40; t++) { const o = cellStep(x, hh, cc, bf); P *= o.f; prod.push(P); hh = o.h; cc = o.c; }
+    const half = prod.findIndex(p => p < 0.5);
+    V = Object.assign(s, { prod, half, x, hp: h, cp: c });
+  }
+  compute();
+  // ---------- scene ----------
+  S(svg, 'rect', { x: 170, y: 46, width: 620, height: 326, rx: 18, class: 'boxp' });
+  T(svg, 780, 66, 'LSTM cell', 'tm ts', { 'text-anchor': 'end', 'font-weight': 600 });
+  const G = {}; for (const n of ['in', 'f', 'i', 'c', 'o', 'h', 'inset']) G[n] = S(svg, 'g');
+  const flowLines = { in: [], f: [], i: [], c: [], o: [], h: [] };
+  const L = (grp, d, cls, w, mk) => { const p = S(G[grp], 'path', { d, class: 'nofill ' + cls, 'stroke-width': w, 'marker-end': mk ? AH(mk) : null }); flowLines[grp].push(p); return p; };
+  const op = (grp, x, y, sym) => { S(G[grp], 'circle', { cx: x, cy: y, r: 14, class: 'fb sf', 'stroke-width': 1.5 }); T(G[grp], x, y + 5.5, sym, 't', { 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 600 }); };
+  const gate = (grp, x, y, sym, w = 56) => { const r = S(G[grp], 'rect', { x: x - w / 2, y: y - 17, width: w, height: 34, rx: 6, class: 'fb sw', 'stroke-width': 1.8 }); T(G[grp], x, y + 5, sym, 't', { 'text-anchor': 'middle', 'font-weight': 600 }); return r; };
+  // inputs
+  const cellLeft = L('in', 'M80,100 H284', 'sc', 4, 'c');
+  L('in', 'M80,330 H230 V302', 'sh', 2, null);
+  L('in', 'M230,428 V332', 'sx', 2, null);
+  S(G.in, 'circle', { cx: 230, cy: 330, r: 3.5, class: 'ff' });
+  L('in', 'M230,300 H620', 'sf', 1.6, null);
+  const tCp = T(G.in, 84, 86, '', 't', { 'font-size': 14 }), tHp = T(G.in, 84, 318, '', 't', { 'font-size': 14 }), tX = T(G.in, 240, 432, '', 't', { 'font-size': 14 });
+  // forget
+  L('f', 'M300,300 V268', 'sf', 1.6, 'f'); gate('f', 300, 250, 'σ'); L('f', 'M300,232 V116', 'sw', 1.8, 'w'); op('f', 300, 100, '×');
+  const cellMid = L('f', 'M314,100 H429', 'sc', 4, 'c');
+  const tF = T(G.f, 308, 214, '', 't fw', { 'font-size': 14, 'font-weight': 600 }), tFC = T(G.f, 372, 88, '', 't', { 'text-anchor': 'middle', 'font-size': 14 });
+  // input gate & candidate
+  L('i', 'M400,300 V268', 'sf', 1.6, 'f'); gate('i', 400, 250, 'σ'); L('i', 'M400,232 V170 H429', 'sw', 1.8, 'w');
+  L('i', 'M490,300 V268', 'sf', 1.6, 'f'); gate('i', 490, 250, 'tanh', 60); L('i', 'M490,232 V170 H461', 'sw', 1.8, 'w');
+  op('i', 445, 170, '×'); L('i', 'M445,156 V116', 'sw', 1.8, 'w');
+  const tI = T(G.i, 406, 214, '', 't fw', { 'font-size': 14, 'font-weight': 600 }), tG = T(G.i, 496, 214, '', 't fw', { 'font-size': 14, 'font-weight': 600 }), tIG = T(G.i, 455, 141, '', 't', { 'font-size': 14 });
+  // cell update
+  op('c', 445, 100, '+'); const cellRight = L('c', 'M459,100 H878', 'sc', 4, 'c');
+  const tC = T(G.c, 876, 86, '', 't', { 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600 });
+  // output gate
+  L('o', 'M620,300 V268', 'sf', 1.6, 'f'); gate('o', 620, 250, 'σ'); L('o', 'M648,250 H684', 'sw', 1.8, 'w');
+  const tO = T(G.o, 620, 222, '', 't fw', { 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 });
+  // hidden output
+  L('h', 'M720,100 V158', 'sc', 2, 'c'); S(G.h, 'circle', { cx: 720, cy: 100, r: 3.5, class: 'fc' });
+  const tb = S(G.h, 'rect', { x: 690, y: 160, width: 60, height: 30, rx: 15, class: 'fb sf', 'stroke-width': 1.5 }); T(G.h, 720, 180, 'tanh', 't', { 'text-anchor': 'middle', 'font-size': 14 });
+  L('h', 'M720,190 V234', 'sf', 1.6, 'f'); op('h', 720, 250, '×');
+  L('h', 'M720,264 V330 H878', 'sh', 2.4, 'h');
+  const tTC = T(G.h, 682, 180, '', 't', { 'font-size': 14, 'text-anchor': 'end' }), tH = T(G.h, 876, 318, '', 't', { 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600 });
+  // inset
+  const IX0 = 330, IX1 = 800, IY0 = 420, IY1 = 520, ix = t => IX0 + t / 40 * (IX1 - IX0), iy = v => IY1 - v * (IY1 - IY0);
+  S(G.inset, 'rect', { x: IX0, y: IY0, width: IX1 - IX0, height: IY1 - IY0, class: 'nofill sm' });
+  S(G.inset, 'line', { x1: IX0, x2: IX1, y1: iy(0.5), y2: iy(0.5), class: 'grid', 'stroke-dasharray': '3 4' });
+  T(G.inset, IX0, IY0 - 8, 'cell-path gradient ∂c_t/∂c_0 = ∏ f_s, constant input', 't', { 'font-size': 13.5, 'font-weight': 600 });
+  T(G.inset, IX0 - 6, iy(1) + 4, '1', 'tm ts', { 'text-anchor': 'end' }); T(G.inset, IX0 - 6, iy(0.5) + 4, '½', 'tm ts', { 'text-anchor': 'end' }); T(G.inset, IX0 - 6, iy(0) + 4, '0', 'tm ts', { 'text-anchor': 'end' });
+  T(G.inset, IX1, IY1 + 16, 't = 40', 'tm ts', { 'text-anchor': 'end' }); T(G.inset, IX0, IY1 + 16, '0', 'tm ts');
+  const prodLine = S(G.inset, 'polyline', { class: 'nofill sc', 'stroke-width': 2.4 });
+  const halfMark = S(G.inset, 'line', { y1: IY0, y2: IY1, class: 'sc', 'stroke-dasharray': '3 3', 'stroke-width': 1.2 });
+  const tHalf = T(G.inset, IX1 - 6, IY0 + 18, '', 'tm ts', { 'text-anchor': 'end' });
+
+  const ORDER = ['in', 'f', 'i', 'c', 'o', 'h'];
+  const COUNT = 7;
+  function state(k) {
+    const o = {};
+    ORDER.forEach((n, j) => { o[n] = k === 6 ? 1 : j < k ? 0.55 : j === k ? 1 : 0.13; });
+    return { op: o, inset: k === 6 ? 1 : 0.45, hw: k === 6 ? 1 : 0, prod: V.prod.slice() };
+  }
+  function draw(s, k) {
+    for (const n of ORDER) G[n].setAttribute('opacity', s.op[n]);
+    G.inset.setAttribute('opacity', s.inset);
+    const cur = k < 6 ? ORDER[k] : null;
+    for (const n of ORDER) for (const p of flowLines[n]) p.classList.toggle('flow', n === cur && !REDUCED);
+    for (const p of [cellLeft, cellMid, cellRight]) { p.setAttribute('stroke-width', 4 + 3 * s.hw); p.classList.toggle('flow', s.hw > 0.5 && !REDUCED); }
+    setMath(tCp, `c_{t−1} = ${fmt(V.cp)}`); setMath(tHp, `h_{t−1} = ${fmt(V.hp)}`); setMath(tX, `x_t = ${fmt(V.x)}`);
+    tF.textContent = `f = ${fmt(V.f, 3)}`; tI.textContent = `i = ${fmt(V.i, 3)}`; tG.textContent = `g = ${fmt(V.g, 3)}`; tO.textContent = `o = ${fmt(V.o, 3)}`;
+    tFC.textContent = `f·c = ${fmt(V.fc, 3)}`; tIG.textContent = `i·g = ${fmt(V.ig, 3)}`;
+    setMath(tC, `c_t = ${fmt(V.c, 3)}`); tTC.textContent = `tanh c = ${fmt(V.tc, 3)}`; setMath(tH, `h_t = ${fmt(V.h, 3)}`);
+    prodLine.setAttribute('points', s.prod.map((p, t) => ix(t).toFixed(1) + ',' + iy(clamp(p, 0, 1)).toFixed(1)).join(' '));
+    if (V.half > 0) { halfMark.setAttribute('x1', ix(V.half)); halfMark.setAttribute('x2', ix(V.half)); halfMark.setAttribute('opacity', 1); tHalf.textContent = `falls below ½ after ${V.half} steps`; }
+    else { halfMark.setAttribute('opacity', 0); tHalf.textContent = `stays above ½ for all 40 steps (∏f = ${fmt(V.prod[40], 3)})`; }
+  }
+  function text(k) {
+    const v = V, { bf } = prm.P;
+    switch (k) {
+      case 0: return { h: 'Two states enter', p: `The cell receives the <b>cell state</b> c<sub>t−1</sub> = ${fmt(v.cp)} (top, teal), the <b>hidden state</b> h<sub>t−1</sub> = ${fmt(v.hp)} and the input x<sub>t</sub> = ${fmt(v.x)}. Every gate reads [h<sub>t−1</sub>, x<sub>t</sub>] from the shared bus.` };
+      case 1: return { h: 'Forget gate: what to erase', p: `<span class="mono">f = σ(0.5·${fmt(v.x)} + 0.4·${fmt(v.hp)} + ${fmt(bf, 1)}) = ${fmt(v.f, 3)}</span>. The old memory is scaled: f·c<sub>t−1</sub> = ${fmt(v.fc, 3)}. A value near 1 keeps the memory; near 0 erases it.` };
+      case 2: return { h: 'Input gate and candidate: what to write', p: `The candidate g = tanh(·) = ${fmt(v.g, 3)} proposes new content, and the input gate i = σ(·) = ${fmt(v.i, 3)} decides how much of it to admit: i·g = ${fmt(v.ig, 3)}.` };
+      case 3: return { h: 'Additive cell update', p: `<span class="mono">c<sub>t</sub> = f·c<sub>t−1</sub> + i·g = ${fmt(v.fc, 3)} + ${fmt(v.ig, 3)} = ${fmt(v.c, 3)}</span>. The memory is <b>added to</b>, not overwritten by a matrix multiplication, which is the crucial difference from Eq. (2).` };
+      case 4: return { h: 'Output gate: what to reveal', p: `o = σ(·) = ${fmt(v.o, 3)} decides how much of the memory is exposed to the rest of the network at this step.` };
+      case 5: return { h: 'Hidden output', p: `<span class="mono">h<sub>t</sub> = o · tanh(c<sub>t</sub>) = ${fmt(v.o, 3)} × ${fmt(v.tc, 3)} = ${fmt(v.h, 3)}</span>. Both h<sub>t</sub> and c<sub>t</sub> are passed on to the next step.` };
+      default: return { h: 'The gradient highway', p: `Along the top line, ∂c<sub>t</sub>/∂c<sub>t−1</sub> = f<sub>t</sub> = ${fmt(v.f, 3)}: no weight matrix, no tanh′. Over 40 steps with this input, ∏f = ${sci(v.prod[40])}. Increase the forget bias b<sub>f</sub> to push f towards 1 and stretch the memory.` };
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2600, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 6: live training ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg'), status = fig.querySelector('.status');
+  const NCK = 40, PER = 25, BATCH = 32;
+  let sess = null, visible = false, bgTimer = null;
+  const prm = bindParams(fig, { T: v => String(v) }, () => { newSession(); st.pause(); st.goTo(0, { animate: false }); });
+  fig.querySelector('[data-act="newseed"]').addEventListener('click', () => { prm.set('seed', 1 + Math.floor(Math.random() * 9998)); newSession(); st.pause(); st.goTo(0, { animate: false }); });
+  function newSession() {
+    const T = prm.P.T, H = +prm.P.H, lr = +prm.P.lr, seed = prm.P.seed;
+    const mk = kind => { const r = Train.rngFrom(seed); const M = kind === 'rnn' ? Train.initRNN(r, H) : Train.initLSTM(r, H, 1); return { M, opt: new Train.Adam(M.P, lr, 1) }; };
+    sess = { T, H, lr, seed, rnn: mk('rnn'), lstm: mk('lstm'), data: Train.rngFrom(seed * 31 + 5), test: Train.makeBatch(Train.rngFrom(seed * 17 + 3), 256, T), hist: [] };
+    sess.nP = { rnn: Train.countParams(sess.rnn.M), lstm: Train.countParams(sess.lstm.M) };
+    evalPush(0);
+    scheduleBg();
+  }
+  function evalPush(it) {
+    const e1 = Train.evaluate(sess.rnn.M, sess.test, sess.T), e2 = Train.evaluate(sess.lstm.M, sess.test, sess.T);
+    sess.hist.push({ it, rnn: e1, lstm: e2 });
+  }
+  function advance() {
+    for (let i = 0; i < PER; i++) {
+      const b = Train.makeBatch(sess.data, BATCH, sess.T);
+      for (const m of [sess.rnn, sess.lstm]) { const { G } = Train.gradBatch(m.M, b, sess.T); m.opt.step(m.M.P, G); }
+    }
+    evalPush(sess.hist.length * PER);
+  }
+  function ensure(k) { while (sess.hist.length <= k) advance(); updStatus(); }
+  function updStatus() { const n = sess.hist.length - 1; status.textContent = n >= NCK ? 'training complete (1,000 iterations)' : `pre-computed ${n * PER} / ${NCK * PER} iterations`; }
+  function scheduleBg() {
+    clearTimeout(bgTimer);
+    const s0 = sess;
+    const tick = () => { if (sess !== s0) return; if (sess.hist.length <= NCK && visible) { advance(); updStatus(); } if (sess.hist.length <= NCK) bgTimer = setTimeout(tick, visible ? 15 : 400); };
+    bgTimer = setTimeout(tick, 60); updStatus();
+  }
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '300px' }).observe(fig);
+  else visible = true;
+
+  // ---------- scene ----------
+  const P1 = { x0: 80, x1: 440, y0: 50, y1: 360 }, P2 = { x0: 570, x1: 930, y0: 50, y1: 360 };
+  const LMIN = -4, LMAX = 0.5;
+  const px = (P, it) => P.x0 + it / (NCK * PER) * (P.x1 - P.x0);
+  const lyL = v => P1.y0 + (LMAX - clamp(Math.log10(Math.max(v, 1e-9)), LMIN, LMAX)) / (LMAX - LMIN) * (P1.y1 - P1.y0);
+  const lyA = v => P2.y1 - clamp(v, 0, 1) * (P2.y1 - P2.y0);
+  function frame(P, title, yticks, yfmt, yfun) {
+    S(svg, 'rect', { x: P.x0, y: P.y0, width: P.x1 - P.x0, height: P.y1 - P.y0, class: 'nofill sm' });
+    for (const v of yticks) { S(svg, 'line', { x1: P.x0, x2: P.x1, y1: yfun(v), y2: yfun(v), class: 'grid' }); const t = S(svg, 'text', { x: P.x0 - 8, y: yfun(v) + 4, class: 'tm ts', 'text-anchor': 'end' }); t.innerHTML = ''; yfmt(t, v); }
+    for (let it = 0; it <= 1000; it += 200) { S(svg, 'line', { x1: px(P, it), x2: px(P, it), y1: P.y1, y2: P.y1 + 5, class: 'lnm' }); T(svg, px(P, it), P.y1 + 20, String(it), 'tm ts', { 'text-anchor': 'middle' }); }
+    T(svg, (P.x0 + P.x1) / 2, P.y1 + 40, 'training iteration', 'tm ts', { 'text-anchor': 'middle' });
+    T(svg, P.x0, P.y0 - 14, title, 't', { 'font-weight': 600, 'font-size': 14.5 });
+  }
+  frame(P1, 'Held-out cross-entropy (log scale)', [-4, -3, -2, -1, 0], (t, v) => { t.textContent = '10'; const s = S(t, 'tspan', { dy: '-0.6em', 'font-size': '75%' }); s.textContent = String(v).replace('-', '−'); }, v => lyL(Math.pow(10, v)));
+  frame(P2, 'Held-out accuracy', [0, 0.25, 0.5, 0.75, 1], (t, v) => { t.textContent = Math.round(v * 100) + '%'; }, lyA);
+  S(svg, 'line', { x1: P1.x0, x2: P1.x1, y1: lyL(Math.LN2), y2: lyL(Math.LN2), class: 'sf', 'stroke-dasharray': '5 4', 'stroke-width': 1.2, opacity: 0.6 });
+  T(svg, P1.x0 + 6, lyL(Math.LN2) - 6, 'chance: ln 2', 'tm ts');
+  S(svg, 'line', { x1: P2.x0, x2: P2.x1, y1: lyA(0.5), y2: lyA(0.5), class: 'sf', 'stroke-dasharray': '5 4', 'stroke-width': 1.2, opacity: 0.6 });
+  T(svg, P2.x0 + 6, lyA(0.5) + 16, 'chance: 50%', 'tm ts');
+  const cur1 = S(svg, 'line', { y1: P1.y0, y2: P1.y1, class: 'lnm', 'stroke-dasharray': '3 3' }), cur2 = S(svg, 'line', { y1: P2.y0, y2: P2.y1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  const lines = {}, heads = {};
+  for (const m of ['rnn', 'lstm']) {
+    const cls = m === 'rnn' ? 'h' : 'c';
+    lines[m] = [S(svg, 'polyline', { class: 'nofill s' + cls, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }), S(svg, 'polyline', { class: 'nofill s' + cls, 'stroke-width': 2.4, 'stroke-linejoin': 'round' })];
+    heads[m] = [S(svg, 'circle', { r: 5, class: 'f' + cls }), S(svg, 'circle', { r: 5, class: 'f' + cls })];
+  }
+  const tagR = T(svg, 0, 0, 'RNN', 'ts fh', { 'font-weight': 700 }), tagL = T(svg, 0, 0, 'LSTM', 'ts fc', { 'font-weight': 700 });
+
+  function state(k) { return { k }; }
+  function draw(s) {
+    const k = clamp(s.k, 0, sess.hist.length - 1), i0 = Math.floor(k), f = k - i0, H = sess.hist;
+    const pt = (m, key, i) => H[i][m][key];
+    const at = (m, key) => (i0 < H.length - 1 && f > 0 ? pt(m, key, i0) + (pt(m, key, i0 + 1) - pt(m, key, i0)) * f : pt(m, key, i0));
+    const itNow = (i0 + (i0 < H.length - 1 ? f : 0)) * PER;
+    for (const m of ['rnn', 'lstm']) {
+      const a = [], b = [];
+      for (let i = 0; i <= i0; i++) { a.push(px(P1, H[i].it) + ',' + lyL(pt(m, 'loss', i))); b.push(px(P2, H[i].it) + ',' + lyA(pt(m, 'acc', i))); }
+      const L = at(m, 'loss'), A = at(m, 'acc');
+      a.push(px(P1, itNow) + ',' + lyL(L)); b.push(px(P2, itNow) + ',' + lyA(A));
+      lines[m][0].setAttribute('points', a.join(' ')); lines[m][1].setAttribute('points', b.join(' '));
+      heads[m][0].setAttribute('cx', px(P1, itNow)); heads[m][0].setAttribute('cy', lyL(L));
+      heads[m][1].setAttribute('cx', px(P2, itNow)); heads[m][1].setAttribute('cy', lyA(A));
+    }
+    for (const c of [cur1, cur2]) { const P = c === cur1 ? P1 : P2; c.setAttribute('x1', px(P, itNow)); c.setAttribute('x2', px(P, itNow)); }
+    // end tags beside heads on the accuracy panel, de-collided
+    let yr = lyA(at('rnn', 'acc')), yl = lyA(at('lstm', 'acc'));
+    if (Math.abs(yr - yl) < 14) { if (yr <= yl) { yr -= 7; yl += 7; } else { yr += 7; yl -= 7; } }
+    const xt = Math.min(px(P2, itNow) + 9, P2.x1 - 38);
+    tagR.setAttribute('x', xt); tagR.setAttribute('y', yr - 7); tagL.setAttribute('x', xt); tagL.setAttribute('y', yl + 16);
+  }
+  const pct = v => Math.round(v * 100) + '%';
+  const lf = v => (v < 0.001 ? v.toExponential(1).replace('e-', '×10<sup>−') + '</sup>' : fmt(v, 3));
+  function text(k) {
+    const H = sess.hist[Math.min(k, sess.hist.length - 1)], r = H.rnn, l = H.lstm;
+    if (k === 0) return { h: 'Before training', p: `Delay T = ${sess.T}, hidden size ${sess.H}: the RNN has ${sess.nP.rnn} parameters and the LSTM ${sess.nP.lstm}. Both start near chance (RNN ${pct(r.acc)}, LSTM ${pct(l.acc)} on 256 held-out sequences). Press play to train.` };
+    let verdict;
+    if (r.acc >= 0.95 && l.acc >= 0.95) verdict = 'Both models now carry the bit across the delay.';
+    else if (l.acc >= 0.95) verdict = `Only the LSTM has solved the task; the RNN is ${r.acc < 0.6 ? 'still at chance, consistent with a learning signal that fades over the delay' : 'still learning'}.`;
+    else if (r.acc >= 0.95) verdict = 'The RNN solved it first with this seed. Success for both models is seed-dependent at this delay.';
+    else verdict = 'Neither model has found the long-range solution yet.';
+    return { h: `After ${H.it} iterations`, p: `<b>RNN</b> loss ${lf(r.loss)}, accuracy ${pct(r.acc)} · <b>LSTM</b> loss ${lf(l.loss)}, accuracy ${pct(l.acc)}. ${verdict}` };
+  }
+  CSV.fig6 = () => { let s = `# delayed recall: T=${sess.T},hidden=${sess.H},lr=${sess.lr},seed=${sess.seed},batch=${BATCH},clip=1,optimizer=Adam\ncheckpoint,iteration,rnn_loss,rnn_acc,lstm_loss,lstm_acc\n`; sess.hist.forEach((h, i) => { s += `${i},${h.it},${h.rnn.loss},${h.rnn.acc},${h.lstm.loss},${h.lstm.acc}\n`; }); return s; };
+  newSession();
+  const st = new Stepper(fig, { count: () => NCK + 1, state, draw, text, dwell: 450, dur: 450, beforeStep: k => ensure(k), onReset: () => { prm.reset(); newSession(); } });
+  return st;
+}
+/* ============================ Figure 7: architectures ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f7');
+  const root = S(svg, 'g');
+  const prm = bindParams(fig, {}, () => { build(); st.pause(); st.goTo(0, { animate: false }); });
+  let SC;
+  const Y = { out: 62, hb: 140, h: 205, in: 322 };
+  function scenario(name) {
+    const nodes = {}, edges = {}, steps = [];
+    const node = (id, kind, x, y, label, sub) => (nodes[id] = { id, kind, x, y, label, sub });
+    const edge = (id, a, b, opt = {}) => (edges[id] = Object.assign({ id, a, b }, opt));
+    const xs = (n, x0 = 95, x1 = 865) => [...Array(n)].map((_, i) => (n === 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0) / (n - 1)));
+    const step = (ids, h, p) => steps.push({ ids, h, p });
+    if (name === 'm2o' || name === 'm2m') {
+      const toks = name === 'm2o' ? ['this', 'movie', 'was', 'truly', 'great'] : ['the', 'dog', 'barks', 'loudly', '.'];
+      const tags = ['DET', 'NOUN', 'VERB', 'ADV', 'PUNCT'], X = xs(5);
+      toks.forEach((tk, i) => {
+        node('x' + i, 'in', X[i], Y.in, `x_${i + 1}`, tk); node('h' + i, 'hid', X[i], Y.h, `h_${i + 1}`);
+        edge('ex' + i, 'x' + i, 'h' + i); if (i) edge('eh' + i, 'h' + (i - 1), 'h' + i);
+        if (name === 'm2m') { node('y' + i, 'out', X[i], Y.out, `y_${i + 1}`, tags[i]); edge('ey' + i, 'h' + i, 'y' + i); }
+      });
+      if (name === 'm2o') { node('y', 'out', X[4], Y.out, 'y', 'positive'); edge('ey', 'h4', 'y'); }
+      toks.forEach((tk, i) => step(['x' + i, 'ex' + i, 'h' + i, i ? 'eh' + i : null].concat(name === 'm2m' ? ['y' + i, 'ey' + i] : []), `t = ${i + 1}: read “${tk}”`,
+        name === 'm2o' ? `h<sub>${i + 1}</sub> folds “${tk}” into the running summary. No output is produced yet.` : `h<sub>${i + 1}</sub> is computed from x<sub>${i + 1}</sub> and h<sub>${i}</sub>, and a tag (${tags[i]}) is emitted immediately. It can only use the words up to and including “${tk}”.`));
+      if (name === 'm2o') step(['y', 'ey'], 'Classify from the final state', 'Only h<sub>5</sub>, a summary of the whole review, feeds the classifier. The loss is applied once, and its gradient must travel back through all five steps to reach the early words.');
+      else step([], 'All tags emitted', 'One output per input, produced in lockstep. Each tag depends only on the past and present (causal). Section 8 explains why a bidirectional model helps when later words matter.');
+    } else if (name === 'o2m') {
+      const outs = ['a', 'dog', 'on', 'the', 'grass'], X = xs(5);
+      node('x0', 'in', X[0], Y.in, 'v', 'image features');
+      outs.forEach((w, i) => {
+        node('h' + i, 'hid', X[i], Y.h, `h_${i + 1}`); node('y' + i, 'out', X[i], Y.out, `y_${i + 1}`, `“${w}”`);
+        edge('ey' + i, 'h' + i, 'y' + i); if (i) { edge('eh' + i, 'h' + (i - 1), 'h' + i); edge('fb' + i, 'y' + (i - 1), 'h' + i, { dashed: true, curve: true }); }
+      });
+      edge('ex0', 'x0', 'h0');
+      outs.forEach((w, i) => step(i === 0 ? ['x0', 'ex0', 'h0', 'y0', 'ey0'] : ['eh' + i, 'fb' + i, 'h' + i, 'y' + i, 'ey' + i], i === 0 ? 'Condition on one vector' : `t = ${i + 1}: generate “${w}”`,
+        i === 0 ? 'A single input (for example, a CNN image embedding) initialises the recurrence, and the first word is sampled from y<sub>1</sub>.' : `The previous word “${outs[i - 1]}” is fed back (dashed) together with h<sub>${i}</sub>; the network then emits “${w}”. Generation is autoregressive.`));
+      step([], 'Caption complete', 'Generation stops when an end-of-sequence token is produced. The same loop, conditioned on nothing at all, is an unconditional language model.');
+    } else if (name === 's2s') {
+      const src = ['the', 'cat', 'sat', '⟨eos⟩'], din = ['⟨bos⟩', 'le', 'chat', "s'assit"], dout = ['le', 'chat', "s'assit", '⟨eos⟩'];
+      const XE = xs(4, 75, 405), XD = xs(4, 555, 885);
+      src.forEach((tk, i) => { node('ex' + i, 'in', XE[i], Y.in, `x_${i + 1}`, tk); node('eh' + i, 'hid', XE[i], Y.h, `h_${i + 1}`); edge('eex' + i, 'ex' + i, 'eh' + i); if (i) edge('eeh' + i, 'eh' + (i - 1), 'eh' + i); });
+      din.forEach((tk, i) => {
+        node('dx' + i, 'in', XD[i], Y.in, '', tk); node('dh' + i, 'hid2', XD[i], Y.h, `s_${i + 1}`); node('dy' + i, 'out', XD[i], Y.out, '', dout[i]);
+        edge('ddx' + i, 'dx' + i, 'dh' + i); edge('ddy' + i, 'dh' + i, 'dy' + i);
+        if (i) { edge('ddh' + i, 'dh' + (i - 1), 'dh' + i); edge('dfb' + i, 'dy' + (i - 1), 'dx' + i, { dashed: true, curve: 'down' }); }
+      });
+      edge('ctx', 'eh3', 'dh0', { label: 'context c = h_4', ctx: true });
+      src.forEach((tk, i) => step(['ex' + i, 'eex' + i, 'eh' + i, i ? 'eeh' + i : null], `Encoder t = ${i + 1}: read “${tk}”`, `The encoder RNN updates its state with “${tk}”. It produces no outputs; its only job is to summarise the source.`));
+      din.forEach((tk, i) => step(['dx' + i, 'ddx' + i, 'dh' + i, 'dy' + i, 'ddy' + i].concat(i ? ['ddh' + i, 'dfb' + i] : ['ctx']), i === 0 ? 'Decoder starts from the context' : `Decoder t = ${i + 1}`,
+        i === 0 ? 'The final encoder state, a fixed-size vector, initialises the decoder (a separate RNN with its own weights). Given ⟨bos⟩ it predicts “le”.' : `The previous output “${din[i]}” becomes the next input (dashed), and the decoder emits “${dout[i]}”.${i === 3 ? ' ⟨eos⟩ ends the translation.' : ''}`));
+      step([], 'The bottleneck', 'Everything the decoder knows about the source passed through one vector c. Attention (Bahdanau et al., 2015) removes this bottleneck by letting each decoder step look back at all encoder states.');
+    } else {
+      const toks = ['the', 'old', 'man', 'the', 'boat'], tags = ['DET', 'NOUN', 'VERB', 'DET', 'NOUN'], X = xs(5);
+      toks.forEach((tk, i) => {
+        node('x' + i, 'in', X[i], Y.in, `x_${i + 1}`, tk); node('f' + i, 'hid', X[i], Y.h, `h→_${i + 1}`); node('b' + i, 'hid2', X[i], Y.hb, `h←_${i + 1}`); node('y' + i, 'out', X[i], Y.out - 10, '', tags[i]);
+        edge('xf' + i, 'x' + i, 'f' + i); edge('xb' + i, 'x' + i, 'b' + i, { side: -1 }); edge('fy' + i, 'f' + i, 'y' + i, { side: 1 }); edge('by' + i, 'b' + i, 'y' + i);
+        if (i) edge('ff' + i, 'f' + (i - 1), 'f' + i); if (i < 4) edge('bb' + i, 'b' + (i + 1), 'b' + i);
+      });
+      toks.forEach((tk, i) => step(['x' + i, 'xf' + i, 'f' + i, i ? 'ff' + i : null], `Forward pass t = ${i + 1}`, `h→<sub>${i + 1}</sub> summarises “${toks.slice(0, i + 1).join(' ')}”.`));
+      for (let i = 4; i >= 0; i--) step(['xb' + i, 'b' + i, i < 4 ? 'bb' + i : null], `Backward pass t = ${i + 1}`, `h←<sub>${i + 1}</sub> summarises “${toks.slice(i).join(' ')}”, read right to left.`);
+      step(toks.map((_, i) => ['y' + i, 'fy' + i, 'by' + i]).flat(), 'Combine both directions', 'Each tag is predicted from [h→<sub>t</sub>; h←<sub>t</sub>]. In this garden-path sentence, “man” is a <b>verb</b>, which only becomes clear from the words after it. A causal (left-to-right) tagger would likely label it a noun.');
+    }
+    return { nodes, edges, steps: steps.map(s => Object.assign(s, { ids: s.ids.filter(Boolean) })) };
+  }
+  function anchor(n, dir) {
+    if (n.kind === 'in' || n.kind === 'out') return { x: n.x + 21 * dir.x, y: n.y + 21 * dir.y };
+    return { x: n.x + 32 * dir.x, y: n.y + 21 * dir.y };
+  }
+  const els = {};
+  function build() {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    SC = scenario(prm.P.sc);
+    const gE = S(root, 'g'), gN = S(root, 'g');
+    for (const id in SC.edges) {
+      const e = SC.edges[id], a = SC.nodes[e.a], b = SC.nodes[e.b];
+      let d, cls = 'ln', mk = 'f';
+      const ox = (e.side || 0) * 12;
+      if (e.curve === true) { const p = anchor(a, { x: 0.7, y: 0.7 }), q = anchor(b, { x: -1, y: 0 }); d = `M${p.x},${p.y} C${p.x + 30},${p.y + 60} ${q.x - 40},${q.y - 40} ${q.x},${q.y}`; }
+      else if (e.curve === 'down') { const p = anchor(a, { x: 1, y: 0 }), q = anchor(b, { x: -0.7, y: -0.7 }); const mx = (p.x + q.x) / 2; d = `M${p.x},${p.y} C${mx + 6},${p.y} ${mx - 6},${q.y - 70} ${q.x},${q.y}`; }
+      else if (a.y === b.y) { const s = b.x > a.x ? 1 : -1, p = anchor(a, { x: s, y: 0 }), q = anchor(b, { x: -s, y: 0 }); d = `M${p.x},${p.y} L${q.x - s * 2},${q.y}`; }
+      else if (e.side) { const sd = e.side, ka = a.kind === 'in' ? 15 : 14, ya = a.kind === 'in' ? a.y - 15 : a.y - 21, yb = b.kind === 'out' ? b.y + 15 : b.y + 21; d = `M${a.x + sd * ka},${ya} C${a.x + sd * 58},${ya - 50} ${b.x + sd * 58},${yb + 50} ${b.x + sd * 15},${yb + 1}`; }
+      else { const s = b.y < a.y ? -1 : 1, p = anchor(a, { x: 0, y: s }), q = anchor(b, { x: 0, y: -s }); if (a.x === b.x) d = `M${p.x + ox},${p.y} L${q.x + ox},${q.y - s * 2}`; else d = `M${p.x},${p.y} C${p.x + 60},${p.y} ${q.x - 60},${q.y} ${q.x},${q.y}`; }
+      if (e.ctx) { cls = 'sw nofill'; mk = 'w'; }
+      if (e.dashed) { cls = 'lnm'; mk = 'm'; }
+      const g = S(gE, 'g');
+      const p = S(g, 'path', { d, class: cls, 'stroke-width': e.ctx ? 2.6 : 1.6, 'marker-end': AH(mk), 'stroke-dasharray': e.dashed ? '5 4' : null });
+      if (e.label) T(g, (a.x + b.x) / 2, Y.h - 30, e.label, 'ts fw tser', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+      els[id] = { g, p, e };
+    }
+    for (const id in SC.nodes) {
+      const n = SC.nodes[id], g = S(gN, 'g', { transform: `translate(${n.x},${n.y})` });
+      let halo;
+      if (n.kind === 'in' || n.kind === 'out') {
+        halo = S(g, 'circle', { r: 27, class: 'fhl', opacity: 0 });
+        S(g, 'circle', { r: 21, class: 'fb ' + (n.kind === 'in' ? 'sx' : 'sy'), 'stroke-width': 2 });
+        if (n.label) T(g, 0, 5, n.label, 't tser', { 'text-anchor': 'middle', 'font-size': 14 });
+        if (n.sub) T(g, 0, n.kind === 'in' ? 42 : -30, n.sub, n.kind === 'in' ? 't' : 't fy', { 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 });
+      } else {
+        halo = S(g, 'rect', { x: -38, y: -27, width: 76, height: 54, rx: 12, class: 'fhl', opacity: 0 });
+        S(g, 'rect', { x: -32, y: -21, width: 64, height: 42, rx: 8, class: 'fb ' + (n.kind === 'hid' ? 'sh' : 'sw'), 'stroke-width': 2 });
+        T(g, 0, 5, n.label, 't tser', { 'text-anchor': 'middle', 'font-size': 14 });
+      }
+      els[id] = { g, halo, n };
+    }
+    if (prm.P.sc === 's2s') { T(root, 240, 392, 'ENCODER', 'tm ts', { 'text-anchor': 'middle', 'font-weight': 700, 'letter-spacing': '0.1em' }); T(root, 720, 392, 'DECODER', 'tm ts', { 'text-anchor': 'middle', 'font-weight': 700, 'letter-spacing': '0.1em' }); }
+    if (prm.P.sc === 'bi') { T(root, 22, Y.h + 5, 'fwd', 'ts fh', { 'font-weight': 700 }); T(root, 22, Y.hb + 5, 'bwd', 'ts fw', { 'font-weight': 700 }); }
+  }
+  build();
+  function state(k) {
+    const v = {};
+    for (const id in els) v[id] = 0;
+    SC.steps.forEach((s, j) => { if (j <= k) for (const id of s.ids) v[id] = j === k ? 1 : 0.5; });
+    if (k === SC.steps.length - 1 && SC.steps[k].ids.length === 0) for (const id in els) v[id] = 0.5;
+    return { v };
+  }
+  const opac = v => (v <= 0.5 ? 0.12 + v * 0.96 : 0.6 + (v - 0.5) * 0.8);
+  function draw(s) {
+    for (const id in els) {
+      const v = s.v[id] === undefined ? 0 : s.v[id], E = els[id];
+      E.g.setAttribute('opacity', opac(v));
+      if (E.halo) E.halo.setAttribute('opacity', Math.max(0, 2 * v - 1));
+      if (E.p) { E.p.classList.toggle('flow', v > 0.9 && !REDUCED && !E.e.dashed); if (!E.e.ctx) E.p.setAttribute('stroke-width', 1.6 + 1.2 * Math.max(0, 2 * v - 1)); }
+    }
+  }
+  function text(k) { const s = SC.steps[k]; return { h: s.h, p: s.p }; }
+  const st = new Stepper(fig, { count: () => SC.steps.length, state, draw, text, dwell: 1700, onReset: () => { prm.reset(); build(); } });
+  return st;
+}
+/* ============================ Figure 8: linear recurrent mode ============================ */
+function initFig8() {
+  const fig = document.getElementById('fig8'), svg = fig.querySelector('svg');
+  const N = 40;
+  const PRESETS = { fast: { r: 0.6, th: 0 }, long: { r: 0.93, th: 20 }, slow: { r: 0.97, th: 0 }, unstable: { r: 1.04, th: 15 } };
+  const prm = bindParams(fig, { r: v => fmt(v, 3), th: v => v + '°' }, key => {
+    if (key === 'preset') { const p = PRESETS[prm.P.preset]; prm.set('r', p.r); prm.set('th', p.th); }
+    compute(); st.refresh(key === 'inp' || key === 'seed' || key === 'preset' ? 200 : 0);
+  });
+  let Hs, Xs, hsc;
+  function compute() {
+    const { r, th, inp, seed } = prm.P, a = th * Math.PI / 180, lr = r * Math.cos(a), li = r * Math.sin(a);
+    const rr = mulberry(seed * 69069 + 1);
+    Xs = [...Array(N + 1)].map((_, t) => (inp === 'imp' ? (t === 0 ? 1 : 0) : inp === 'step' ? 1 : Train.gauss(rr) * 0.5));
+    Hs = []; let re = 0, im = 0;
+    for (let t = 0; t <= N; t++) { const nr = lr * re - li * im + Xs[t], ni = lr * im + li * re; re = nr; im = ni; Hs.push([re, im]); }
+    hsc = Math.max(1, ...Hs.map(h => Math.hypot(h[0], h[1])));
+    drawStatic();
+  }
+  // ---------- scene ----------
+  const C = [205, 212], SC = 150;
+  const px = v => C[0] + v * SC, py = v => C[1] - v * SC;
+  S(svg, 'rect', { x: 30, y: 37, width: 350, height: 350, class: 'nofill sm' });
+  S(svg, 'line', { x1: 30, x2: 380, y1: C[1], y2: C[1], class: 'lnm' }); S(svg, 'line', { x1: C[0], x2: C[0], y1: 37, y2: 387, class: 'lnm' });
+  S(svg, 'circle', { cx: C[0], cy: C[1], r: SC, class: 'nofill sf', 'stroke-dasharray': '5 4', 'stroke-width': 1.3 });
+  T(svg, px(Math.SQRT1_2) + 6, py(Math.SQRT1_2) - 6, '|λ| = 1', 'tm ts');
+  T(svg, 374, C[1] - 7, 'Re', 'tm ts', { 'text-anchor': 'end' }); T(svg, C[0] + 6, 52, 'Im', 'tm ts');
+  T(svg, 30, 24, 'Complex plane: eigenvalue λ and state h_t', 't', { 'font-weight': 600, 'font-size': 14 });
+  const gTraj = S(svg, 'g');
+  const conj = S(svg, 'circle', { r: 6, class: 'fw', opacity: 0.3 });
+  const lamRay = S(svg, 'line', { class: 'sw', 'stroke-width': 1.4, x1: C[0], y1: C[1] });
+  const lamPt = S(svg, 'circle', { r: 9, class: 'fw' });
+  const lamLbl = T(svg, 0, 0, 'λ', 'tser fw', { 'font-size': 17, 'font-weight': 700 });
+  const hit = S(svg, 'rect', { x: 30, y: 37, width: 350, height: 350, fill: 'transparent', class: 'hit' });
+  const scaleTxt = T(svg, 36, 380, '', 'tm ts');
+  // right panel
+  const RX0 = 450, RX1 = 930, RY0 = 50, RY1 = 362, RYm = (RY0 + RY1) / 2, AMP = (RY1 - RY0) / 2 - 8;
+  const rx = t => RX0 + 10 + t / N * (RX1 - RX0 - 20), ry = v => RYm - v / hsc * AMP;
+  S(svg, 'rect', { x: RX0, y: RY0, width: RX1 - RX0, height: RY1 - RY0, class: 'nofill sm' });
+  S(svg, 'line', { x1: RX0, x2: RX1, y1: RYm, y2: RYm, class: 'lnm' });
+  T(svg, RX0, 24, 'Re h_t over time (stems) and envelope ±|h_t|', 't', { 'font-weight': 600, 'font-size': 14 });
+  for (let t = 0; t <= N; t += 10) T(svg, rx(t), RY1 + 18, String(t), 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, RX1, RY1 + 36, 'time step t', 'tm ts', { 'text-anchor': 'end' });
+  T(svg, RX0 - 8, 404, 'x_t', 'tm tser', { 'text-anchor': 'end' });
+  S(svg, 'line', { x1: RX0, x2: RX1, y1: 404, y2: 404, class: 'grid' });
+  const gStem = S(svg, 'g'), envU = S(svg, 'polyline', { class: 'nofill sw', 'stroke-dasharray': '4 3', 'stroke-width': 1.3 }), envL = S(svg, 'polyline', { class: 'nofill sw', 'stroke-dasharray': '4 3', 'stroke-width': 1.3 });
+  const halfLine = S(svg, 'line', { y1: RY0, y2: RY1, class: 'sg', 'stroke-dasharray': '2 3', 'stroke-width': 1.3 });
+  const halfTxt = T(svg, 0, RY0 + 16, '', 'ts fg', { 'font-weight': 600 });
+  const cursor = S(svg, 'line', { y1: RY0, y2: RY1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  let stems = [], heads = [], inBars = [], tDots = [];
+  function drawStatic() {
+    while (gStem.firstChild) gStem.removeChild(gStem.firstChild);
+    while (gTraj.firstChild) gTraj.removeChild(gTraj.firstChild);
+    stems = []; heads = []; inBars = []; tDots = [];
+    const xmax = Math.max(1e-9, ...Xs.map(Math.abs));
+    for (let t = 0; t <= N; t++) {
+      stems.push(S(gStem, 'line', { x1: rx(t), x2: rx(t), y1: RYm, y2: RYm, class: 'sh', 'stroke-width': 2 }));
+      heads.push(S(gStem, 'circle', { cx: rx(t), r: 3.6, class: 'fh' }));
+      const v = Xs[t] / xmax * 12;
+      inBars.push(S(gStem, 'rect', { x: rx(t) - 3, width: 6, y: Math.min(404, 404 - v), height: Math.max(0.001, Math.abs(v)), class: 'fx' }));
+    }
+    S(gTraj, 'polyline', { class: 'nofill sh', 'stroke-width': 1.6, opacity: 0.85 }).id = 'f8-tl';
+    for (let t = 0; t <= N; t++) tDots.push(S(gTraj, 'circle', { r: 3, class: 'fh' }));
+    const { r, th } = prm.P, a = th * Math.PI / 180;
+    lamPt.setAttribute('cx', px(r * Math.cos(a))); lamPt.setAttribute('cy', py(r * Math.sin(a)));
+    conj.setAttribute('cx', px(r * Math.cos(a))); conj.setAttribute('cy', py(-r * Math.sin(a))); conj.setAttribute('opacity', th > 0 && th < 180 ? 0.3 : 0);
+    lamRay.setAttribute('x2', px(r * Math.cos(a))); lamRay.setAttribute('y2', py(r * Math.sin(a)));
+    lamLbl.setAttribute('x', px(r * Math.cos(a)) + 11); lamLbl.setAttribute('y', py(r * Math.sin(a)) - 9);
+    scaleTxt.textContent = hsc > 1.0001 ? `h_t drawn scaled by 1/${fmt(hsc, 1)}` : '';
+    envU.setAttribute('points', Hs.map((h, t) => rx(t) + ',' + ry(Math.hypot(h[0], h[1]))).join(' '));
+    envL.setAttribute('points', Hs.map((h, t) => rx(t) + ',' + ry(-Math.hypot(h[0], h[1]))).join(' '));
+    const hl = halfLife();
+    if (prm.P.inp === 'imp' && hl > 0 && hl <= N) { halfLine.setAttribute('x1', rx(hl)); halfLine.setAttribute('x2', rx(hl)); halfLine.setAttribute('opacity', 1); halfTxt.textContent = `t½ = ${fmt(hl, 1)}`; halfTxt.setAttribute('x', Math.min(rx(hl) + 5, RX1 - 60)); }
+    else { halfLine.setAttribute('opacity', 0); halfTxt.textContent = ''; }
+  }
+  function halfLife() { const r = prm.P.r; return r <= 0 ? 0 : r >= 1 ? -1 : Math.log(0.5) / Math.log(r); }
+  let drag = false;
+  const setFromEvent = e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const zr = (p.x - C[0]) / SC, zi = (C[1] - p.y) / SC;
+    const r = clamp(Math.round(Math.hypot(zr, zi) / 0.005) * 0.005, 0, 1.08), th = Math.round(Math.abs(Math.atan2(zi, zr)) * 180 / Math.PI);
+    prm.set('r', r); prm.set('th', th); compute(); st.refresh(0);
+  };
+  hit.addEventListener('pointerdown', e => { drag = true; hit.setPointerCapture(e.pointerId); setFromEvent(e); });
+  hit.addEventListener('pointermove', e => { if (drag) setFromEvent(e); });
+  hit.addEventListener('pointerup', () => { drag = false; }); hit.addEventListener('pointercancel', () => { drag = false; });
+
+  function state(k) { return { k }; }
+  function draw(s) {
+    const k = clamp(s.k, 0, N), kk = Math.floor(k), f = k - kk;
+    const pts = [];
+    for (let t = 0; t <= N; t++) {
+      const vis = t < kk ? 1 : t === kk ? 1 : t === kk + 1 ? f : 0, h = Hs[t];
+      const y = ry(h[0] * vis);
+      stems[t].setAttribute('y2', y); stems[t].setAttribute('opacity', vis > 0 ? 1 : 0);
+      heads[t].setAttribute('cy', y); heads[t].setAttribute('opacity', vis > 0 ? 1 : 0);
+      inBars[t].setAttribute('opacity', vis > 0 ? 0.9 : 0.25);
+      const cx = px(h[0] / hsc), cy = py(h[1] / hsc);
+      tDots[t].setAttribute('cx', cx); tDots[t].setAttribute('cy', cy); tDots[t].setAttribute('opacity', t <= kk ? (t === kk ? 1 : 0.55) : 0);
+      tDots[t].setAttribute('r', t === kk ? 5.5 : 3);
+      if (t <= kk) pts.push(cx.toFixed(1) + ',' + cy.toFixed(1));
+    }
+    if (kk < N && f > 0) { const a = Hs[kk], b = Hs[kk + 1]; pts.push(px((a[0] + (b[0] - a[0]) * f) / hsc).toFixed(1) + ',' + py((a[1] + (b[1] - a[1]) * f) / hsc).toFixed(1)); }
+    const tl = svg.querySelector('#f8-tl'); if (tl) tl.setAttribute('points', pts.join(' '));
+    cursor.setAttribute('x1', rx(k)); cursor.setAttribute('x2', rx(k));
+  }
+  function text(k) {
+    const { r, th, inp } = prm.P, h = Hs[k], hl = halfLife();
+    const mem = r >= 1 ? `<b>|λ| ≥ 1: the mode never forgets and ${r > 1 ? 'grows without bound' : 'neither grows nor decays'}</b>` : `memory half-life t½ = ${hl === 0 ? '0' : fmt(hl, 1)} steps`;
+    const osc = th > 0 && th < 180 ? `, oscillation period 360°/θ = ${fmt(360 / th, 1)} steps` : th === 180 ? ', sign flips every step' : ', no oscillation (real λ)';
+    const inpTxt = { imp: 'impulse', step: 'constant input', noise: 'noisy input' }[inp];
+    let extra = '';
+    if (inp === 'step' && r < 1) { const a = th * Math.PI / 180, dr = 1 - r * Math.cos(a), di = -r * Math.sin(a), m = dr * dr + di * di; extra = ` With constant input, h<sub>t</sub> → 1/(1 − λ) = ${fmt(dr / m)} ${di / m <= 0 ? '+' : '−'} ${fmt(Math.abs(di / m))}i.`; }
+    return { h: `t = ${k} (${inpTxt})`, p: `λ = ${fmt(r, 3)}·e<sup>i${th}°</sup>: ${mem}${osc}. <span class="mono">h<sub>${k}</sub> = ${fmt(h[0], 3)} ${h[1] < 0 ? '−' : '+'} ${fmt(Math.abs(h[1]), 3)}i</span>; |∂h<sub>${k}</sub>/∂h<sub>0</sub>| = r<sup>${k}</sup> = ${sci(Math.pow(r, k))}.${extra}` };
+  }
+  CSV.fig8 = () => { let s = `# lambda=r*exp(i*theta): r=${prm.P.r},theta_deg=${prm.P.th},input=${prm.P.inp},seed=${prm.P.seed}\nt,x_t,re_h,im_h,abs_h\n`; Hs.forEach((h, t) => { s += `${t},${Xs[t]},${h[0]},${h[1]},${Math.hypot(h[0], h[1])}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => N + 1, state, draw, text, dwell: 260, dur: 320, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7], ['fig8', initFig8]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

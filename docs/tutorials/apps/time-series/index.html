@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Series Prediction — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on time series prediction for students: trend and seasonality, baselines, smoothing, decomposition, autocorrelation, autoregressive models, prediction intervals and rolling-origin evaluation, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+@media (max-width:560px){table.cmp{font-size:13px}table.cmp th,table.cmp td{padding:6px 4px}table.cmp th{font-size:11px;letter-spacing:0}}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Time Series Prediction</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Data science basics</div>
+  <h1>Time Series Prediction</h1>
+  <p class="sub">A hands-on introduction to forecasting the future from the past: trends and seasons, simple baselines, smoothing, decomposition, autocorrelation, learning from past values, uncertainty, and honest testing.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 30 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>What a <b>time series</b> is, and its building blocks: <b>trend</b>, <b>seasonality</b> and <b>noise</b>.</li>
+<li>Simple <b>baseline</b> forecasts, and why every clever model must beat them.</li>
+<li><b>Moving averages</b>, <b>exponential smoothing</b> and <b>decomposition</b>.</li>
+<li>How <b>autocorrelation</b> reveals patterns, and how a model learns from <b>past values</b>.</li>
+<li>Forecast <b>uncertainty</b>, and how to <b>test</b> forecasts honestly without peeking into the future.</li>
+</ul>
+<p class="hint">Every figure is live. Move the sliders in Figure 1, click the bars in Figure 5, change the model in Figure 6. Use the ▶ / ⏭ buttons to step through each animation; every series and number is computed in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>What is a time series?</h2>
+<p>A <b>time series</b> is a sequence of measurements taken at regular times: the temperature every hour, a shop's sales every day, the number of passengers every month. What makes it special is that the <b>order matters</b>: today's value is related to yesterday's, and the past contains clues about the future.</p>
+<p><b>Time series prediction</b> (or <b>forecasting</b>) uses those clues to estimate future values. It is everywhere: energy companies forecast electricity demand, shops forecast how much stock to order, hospitals forecast admissions, and weather services forecast tomorrow. Most series are built from a few simple ingredients.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">Trend + season + noise</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Trend <input type="range" data-p="slope" min="-1" max="2" step="0.1" value="0.5"><output></output></label>
+    <label>Season size <input type="range" data-p="amp" min="0" max="30" step="1" value="15"><output></output></label>
+    <label>Noise <input type="range" data-p="noise" min="0" max="15" step="1" value="5"><output></output></label>
+    <label>Period <select data-p="period"><option value="4">4 months</option><option value="6">6 months</option><option value="12" selected>12 months</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">A ten-year monthly series of bike rentals, built step by step from a level, a trend, a seasonal pattern and noise; the three components are also shown in small panels underneath.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 1.</b> An invented monthly series: value = level + trend + seasonal pattern + noise. The noise carries over partly from one month to the next, as it often does in real data.</figcaption>
+</div></figure>
+
+<h2 id="s2"><span class="n">2</span>Simple forecasts and baselines</h2>
+<p>Before building anything clever, try the simplest possible forecasts. They are called <b>baselines</b> or benchmarks, and they are surprisingly hard to beat:</p>
+<ul>
+<li><b>Average</b>: predict the average of all past values.</li>
+<li><b>Naive</b>: predict that the future equals the last value.</li>
+<li><b>Seasonal naive</b>: predict the value from the same season last year.</li>
+<li><b>Drift</b>: draw a straight line from the first to the last value and extend it.</li>
+</ul>
+<p>To compare forecasts we measure their errors on a <b>test period</b> that the methods have not seen. Common scores are the <b>MAE</b> (mean absolute error: the average size of the errors), the <b>RMSE</b> (which punishes big errors more) and the <b>MAPE</b> (the error as a percentage of the true value) (Hyndman &amp; Koehler, 2006).</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">Four baseline forecasts</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Test length <select data-p="h"><option value="12">1 year</option><option value="24" selected>2 years</option><option value="36">3 years</option></select></label>
+    <label>Seasonality <select data-p="amp"><option value="15" selected>strong</option><option value="5">weak</option><option value="0">none</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">Left: the monthly series split into a training part and a test part, with the forecast of each baseline method drawn over the test part. Right: the average error of each method.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-w)"></span>average</span><span><span class="chip" style="background:var(--c-g)"></span>naive</span><span><span class="chip" style="background:var(--c-y)"></span>seasonal naive</span><span><span class="chip" style="background:var(--c-h)"></span>drift</span><span><span class="chip" style="background:var(--c-x)"></span>data (dotted: test period)</span></div>
+  <figcaption><b>Figure 2.</b> Each method only sees the training data (left of the dashed line). Errors are measured on the test period in thousands of bikes.</figcaption>
+</div></figure>
+
+<h2 id="s3"><span class="n">3</span>Smoothing: separating signal from noise</h2>
+<p>When data is noisy, a single value is a poor guide to the future. <b>Smoothing</b> combines several recent values to estimate the underlying level. A <b>moving average</b> takes the plain average of the last few values. <b>Exponential smoothing</b> gives the most weight to the latest value and gradually less to older ones, controlled by one number, the <b>smoothing parameter α</b> (between 0 and 1). Exponential smoothing methods are simple, fast and remarkably accurate, and they are still among the most widely used forecasting tools (Gardner, 1985).</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Moving average and exponential smoothing</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Window <input type="range" data-p="k" min="2" max="20" step="1" value="7"><output></output></label>
+    <label>α <input type="range" data-p="a" min="0.05" max="1" step="0.05" value="0.3"><output></output></label>
+    <label>How fast the level wanders <select data-p="wander"><option value="0.3">slowly</option><option value="1.5" selected>medium</option><option value="4">fast</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Left: noisy daily customer counts with a moving average and an exponentially smoothed line. Right: the one-day-ahead error for every value of the smoothing parameter, and bars showing how much each of the last 12 days counts.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-x)"></span>daily data</span><span><span class="chip" style="background:var(--c-h)"></span>moving average</span><span><span class="chip" style="background:var(--c-y)"></span>exponential smoothing</span></div>
+  <figcaption><b>Figure 3.</b> 100 days of invented data: a slowly wandering level plus daily noise. Errors are one-day-ahead forecasts (the smoothed value today is the forecast for tomorrow), measured from day 21 on.</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>Decomposition: taking a series apart</h2>
+<p>Many series have a trend and a seasonal pattern at the same time. <b>Decomposition</b> separates them, so that each part can be examined and forecast on its own. It is also how statistical offices produce “seasonally adjusted” unemployment figures: they remove the seasonal part so that the underlying change is visible.</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">Decomposing a monthly series</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Seasonality <select data-p="amp"><option value="15" selected>strong</option><option value="5">weak</option></select></label>
+    <label>Noise <select data-p="noise"><option value="3">low</option><option value="5" selected>medium</option><option value="10">high</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 410" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Four stacked panels: the data, the estimated trend, the seasonal component and the leftover residual, with bars showing the average effect of each month and, in the last step, a forecast made from the trend and the seasonal pattern.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 4.</b> Classical additive decomposition of 8 years of training data: trend from a 2 × 12 moving average, seasonal pattern from the average detrended value of each calendar month, residual = data − trend − seasonal. The forecast is checked on the following 2 years.</figcaption>
+</div></figure>
+
+<h2 id="s5"><span class="n">5</span>Autocorrelation: how the past echoes</h2>
+<p>How strongly is a value related to the value one month earlier? Or twelve months earlier? The <b>autocorrelation</b> at <b>lag</b> k measures how similar a series is to a copy of itself shifted k steps back. Plotting it for many lags gives the <b>autocorrelation function</b> (ACF), one of the most useful pictures in time-series analysis: it shows which past values carry information about the present.</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">Lag plots and the autocorrelation function</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Lag (steps 4–5) <input type="range" data-p="lag" min="1" max="36" step="1" value="3"><output></output></label>
+    <label><input type="checkbox" data-p="det" checked> remove the trend first</label>
+    <span class="hint" style="margin:0">Click an ACF bar.</span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">Left: a scatter plot of each month's value against the value a chosen number of months earlier. Right: the autocorrelation for lags 1 to 36, with a grey band showing values that could be due to chance.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 5.</b> The 10-year monthly series from Figure 1. With “remove the trend first” ticked, a straight-line trend is subtracted before computing the autocorrelations. The grey band (± 1.96 / √n) marks values compatible with no correlation.</figcaption>
+</div></figure>
+
+<h2 id="s6"><span class="n">6</span>Learning from past values</h2>
+<p>The ACF tells us that recent months and the same month last year are informative. We can turn that into a model: slide a window along the series and use the values inside it as <b>inputs</b> and the next value as the <b>target</b>. The series becomes an ordinary table of examples, and any regression method can learn from it. The classic choice is a linear model, the <b>autoregressive</b> (AR) model, which is the basis of the famous ARIMA family (Box &amp; Jenkins, 1970).</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">An autoregressive model with prediction intervals</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Past months used <select data-p="p"><option>1</option><option>2</option><option>3</option><option>6</option><option>12</option><option selected>13</option><option>24</option></select></label>
+    <label>Forecast length <select data-p="h"><option value="12">1 year</option><option value="24" selected>2 years</option><option value="36">3 years</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Left: the last six years of the monthly series with a sliding window, the model's one-step and multi-step forecasts, and shaded 80% and 95% prediction intervals. Right: the learned weight of each past month and the forecast errors.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-x)"></span>data</span><span><span class="chip" style="background:var(--c-h)"></span>model forecast and intervals</span><span><span class="chip" style="background:var(--c-y)"></span>seasonal naive</span></div>
+  <figcaption><b>Figure 6.</b> AR model fitted by least squares on the training months. Prediction intervals come from 300 simulated futures in which the model's own past errors are drawn at random and added at every step.</figcaption>
+</div></figure>
+
+<p>The same sliding-window table can feed any machine-learning model: decision-tree ensembles, neural networks, or <b>recurrent neural networks</b> such as the LSTM (Hochreiter &amp; Schmidhuber, 1997), which read the series one step at a time and keep a memory. More recently, large pre-trained “foundation models” for time series, such as Chronos (Ansari et al., 2024), forecast new series without being trained on them. But complexity is no guarantee: in the large M4 forecasting competition, the best entries combined statistical and machine-learning ideas, and several pure machine-learning methods did worse than simple benchmarks (Makridakis, Spiliotis &amp; Assimakopoulos, 2020).</p>
+
+<h2 id="s7"><span class="n">7</span>Testing forecasts honestly</h2>
+<p>The golden rule: a model may only use information that would have been available at the time of the forecast. Ordinary machine-learning practice, which splits data <b>at random</b> into training and test sets, breaks this rule for time series, because the training set then contains months that come <b>after</b> the test months. The honest alternative is <b>rolling-origin evaluation</b>.</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">Rolling-origin evaluation and the random-split trap</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Noise <select data-p="noise"><option value="3">low</option><option value="5" selected>medium</option><option value="10">high</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">Top: the monthly series with the current training and test windows and three methods' forecasts. Bottom: the forecast error of each method in each test year, and finally a comparison between the error measured with random test months and the error of real forecasting.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-y)"></span>seasonal naive</span><span><span class="chip" style="background:var(--c-w)"></span>drift</span><span><span class="chip" style="background:var(--c-h)"></span>AR(13)</span><span><span class="chip" style="background:var(--c-g)"></span>random test months</span></div>
+  <figcaption><b>Figure 7.</b> Five test years (years 6 to 10), each forecast 12 months ahead from all earlier data. The last step hides about 20% of the months at random and “predicts” each one as the average of its two neighbours.</figcaption>
+</div></figure>
+
+<table class="cmp" aria-label="Comparison of forecasting methods">
+<thead><tr><th>Method</th><th>Idea</th><th>Good for</th><th>Watch out for</th></tr></thead>
+<tbody>
+<tr><td><b>Naive / seasonal naive</b></td><td>Repeat the last value / last season</td><td>Baselines; wandering data</td><td>Ignores trend (or season)</td></tr>
+<tr><td><b>Drift</b></td><td>Extend a straight line</td><td>Steady trends</td><td>Ignores season; trends change</td></tr>
+<tr><td><b>Exponential smoothing</b></td><td>Weighted average, newest counts most</td><td>Noisy data; fast and robust</td><td>Choosing α; needs extensions for trend and season</td></tr>
+<tr><td><b>Decomposition</b></td><td>Trend + season + residual</td><td>Understanding; seasonal adjustment</td><td>Pattern must be stable</td></tr>
+<tr><td><b>Autoregression / ARIMA</b></td><td>Regression on past values</td><td>Data with memory and cycles</td><td>Choosing how many lags; errors grow with horizon</td></tr>
+<tr><td><b>Machine learning / LSTM</b></td><td>Learn from sliding windows</td><td>Many related series, extra inputs</td><td>Needs lots of data; must beat baselines</td></tr>
+</tbody></table>
+
+<h2 id="s8"><span class="n">8</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s9"><span class="n">9</span>Summary</h2>
+<ol>
+<li>A time series is a sequence of values in time order; the order carries information.</li>
+<li>Most series combine a trend, seasonality and noise. The first two can be forecast; the noise cannot.</li>
+<li>Always compare with simple baselines (naive, seasonal naive, drift); clever models must beat them.</li>
+<li>Smoothing estimates the underlying level; exponential smoothing weights recent values most, controlled by α.</li>
+<li>Decomposition splits a series into trend, seasonal and residual parts.</li>
+<li>Autocorrelation shows which past values are informative; a peak at the seasonal lag reveals seasonality.</li>
+<li>Sliding windows turn forecasting into regression. Forecasts further ahead are less certain, so show prediction intervals.</li>
+<li>Test by time (rolling origin), never with random splits: the model must not see the future.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Time series</dt><dd>Measurements of one quantity taken at successive, usually equally spaced, times.</dd>
+<dt>Trend</dt><dd>The long-term upward or downward movement.</dd>
+<dt>Seasonality, period</dt><dd>A pattern that repeats regularly / the length of one repetition (e.g. 12 months).</dd>
+<dt>Noise (residual)</dt><dd>The irregular part that trend and season do not explain.</dd>
+<dt>Horizon</dt><dd>How far ahead we forecast (e.g. 1 month, 2 years).</dd>
+<dt>Baseline</dt><dd>A very simple forecast used as a benchmark (naive, seasonal naive, average, drift).</dd>
+<dt>MAE, RMSE, MAPE</dt><dd>Average absolute error / root mean squared error / average error in % of the true value.</dd>
+<dt>Moving average</dt><dd>The average of the last k values.</dd>
+<dt>Exponential smoothing, α</dt><dd>A running estimate updated as α × new value + (1 − α) × old estimate.</dd>
+<dt>Decomposition</dt><dd>Splitting a series into trend, seasonal and residual parts.</dd>
+<dt>Lag, autocorrelation</dt><dd>A shift back in time / the correlation between a series and its own lagged copy.</dd>
+<dt>Autoregressive (AR) model</dt><dd>Predicts the next value from a weighted sum of previous values.</dd>
+<dt>Prediction interval</dt><dd>A range that should contain the future value with a stated probability (e.g. 80%).</dd>
+<dt>Rolling-origin evaluation</dt><dd>Testing a method repeatedly, each time training only on data before the forecast start.</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Yule, G. U. (1927). On a method of investigating periodicities in disturbed series, with special reference to Wolfer's sunspot numbers. <i>Philosophical Transactions of the Royal Society A</i>, 226, 267–298.</li>
+<li>Brown, R. G. (1959). <i>Statistical Forecasting for Inventory Control</i>. McGraw-Hill.</li>
+<li>Winters, P. R. (1960). Forecasting sales by exponentially weighted moving averages. <i>Management Science</i>, 6(3), 324–342.</li>
+<li>Box, G. E. P., &amp; Jenkins, G. M. (1970). <i>Time Series Analysis: Forecasting and Control</i>. Holden-Day.</li>
+<li>Gardner, E. S. (1985). Exponential smoothing: The state of the art. <i>Journal of Forecasting</i>, 4(1), 1–28.</li>
+<li>Cleveland, R. B., Cleveland, W. S., McRae, J. E., &amp; Terpenning, I. (1990). STL: A seasonal-trend decomposition procedure based on loess. <i>Journal of Official Statistics</i>, 6(1), 3–73.</li>
+<li>Hochreiter, S., &amp; Schmidhuber, J. (1997). Long short-term memory. <i>Neural Computation</i>, 9(8), 1735–1780.</li>
+<li>Holt, C. C. (2004). Forecasting seasonals and trends by exponentially weighted moving averages. <i>International Journal of Forecasting</i>, 20(1), 5–10. (Reprint of a 1957 report.)</li>
+<li>Hyndman, R. J., &amp; Koehler, A. B. (2006). Another look at measures of forecast accuracy. <i>International Journal of Forecasting</i>, 22(4), 679–688.</li>
+<li>Bergmeir, C., &amp; Benítez, J. M. (2012). On the use of cross-validation for time series predictor evaluation. <i>Information Sciences</i>, 191, 192–213.</li>
+<li>Makridakis, S., Spiliotis, E., &amp; Assimakopoulos, V. (2020). The M4 Competition: 100,000 time series and 61 forecasting methods. <i>International Journal of Forecasting</i>, 36(1), 54–74.</li>
+<li>Hyndman, R. J., &amp; Athanasopoulos, G. (2021). <i>Forecasting: Principles and Practice</i> (3rd ed.). OTexts. Free online.</li>
+<li>Ansari, A. F., Stella, L., Turkmen, C., Zhang, X., Mercado, P., Shen, H., … Wang, Y. (2024). Chronos: Learning the language of time series. <i>Transactions on Machine Learning Research</i>.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run in your browser on invented (synthetic) series, so that the true patterns are known. None of the demos reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Time Series Prediction — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ============================ Time series helpers (TS) ============================ */
+const TS = (() => {
+  const R = Train, mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  // monthly series = level + trend + seasonal pattern + noise (noise can carry over from month to month)
+  function series(o = {}) {
+    const p = Object.assign({ n: 120, level: 100, slope: 0.5, amp: 15, period: 12, noise: 5, phi: 0.5, seed: 1 }, o);
+    const r = R.rngFrom(p.seed), trend = [], season = [], noise = [], y = [];
+    let e = 0;
+    for (let t = 0; t < p.n; t++) {
+      const ph = 2 * Math.PI * t / p.period;
+      trend.push(p.level + p.slope * t);
+      season.push(p.amp * (Math.sin(ph) + 0.35 * Math.sin(2 * ph + 0.8)));
+      e = p.phi * e + Math.sqrt(1 - p.phi * p.phi) * p.noise * R.gauss(r); noise.push(e);
+      y.push(trend[t] + season[t] + e);
+    }
+    return { y, trend, season, noise, p };
+  }
+  // local level: a slowly wandering level plus measurement noise
+  function wander(seed = 3, n = 100, sLevel = 1.5, sNoise = 6) {
+    const r = R.rngFrom(seed), y = [], lv = []; let L = 50;
+    for (let t = 0; t < n; t++) { L += sLevel * R.gauss(r); lv.push(L); y.push(L + sNoise * R.gauss(r)); }
+    return { y, lv };
+  }
+  // ---------- simple forecasts ----------
+  function baseline(kind, train, h, m) {
+    const n = train.length, last = train[n - 1];
+    if (kind === 'mean') { const a = mean(train); return Array(h).fill(a); }
+    if (kind === 'naive') return Array(h).fill(last);
+    if (kind === 'snaive') return Array.from({ length: h }, (_, i) => train[n - m + (i % m)]);
+    if (kind === 'drift') { const d = (last - train[0]) / (n - 1); return Array.from({ length: h }, (_, i) => last + d * (i + 1)); }
+  }
+  const mae = (a, f) => mean(a.map((v, i) => Math.abs(v - f[i])));
+  const rmse = (a, f) => Math.sqrt(mean(a.map((v, i) => (v - f[i]) ** 2)));
+  const mape = (a, f) => 100 * mean(a.map((v, i) => Math.abs((v - f[i]) / v)));
+  // ---------- smoothing ----------
+  function movingAvg(y, k) { return y.map((_, t) => (t + 1 < k ? null : mean(y.slice(t + 1 - k, t + 1)))); }
+  function ses(y, a) { const s = [y[0]]; for (let t = 1; t < y.length; t++) s.push(a * y[t] + (1 - a) * s[t - 1]); return s; }
+  // one-step-ahead error: the forecast for t+1 is the smoothed value at t
+  function oneStepMAE(y, sm, start) { let e = 0, c = 0; for (let t = start; t < y.length - 1; t++) if (sm[t] !== null) { e += Math.abs(y[t + 1] - sm[t]); c++; } return e / c; }
+  // ---------- classical additive decomposition ----------
+  function decompose(y, m) {
+    const n = y.length, trend = Array(n).fill(null), h = m / 2;
+    for (let t = h; t < n - h; t++) { let s = 0; for (let j = -h; j <= h; j++) s += (Math.abs(j) === h ? 0.5 : 1) * y[t + j]; trend[t] = s / m; } // 2 x m moving average
+    const by = Array.from({ length: m }, () => []);
+    for (let t = 0; t < n; t++) if (trend[t] !== null) by[t % m].push(y[t] - trend[t]);
+    let idx = by.map(a => mean(a)); const c = mean(idx); idx = idx.map(v => v - c);
+    const season = y.map((_, t) => idx[t % m]), resid = y.map((v, t) => (trend[t] === null ? null : v - trend[t] - season[t]));
+    return { trend, season, resid, idx };
+  }
+  function acf(y, K) { const m = mean(y), d = y.map(v => v - m), c0 = d.reduce((s, v) => s + v * v, 0); return Array.from({ length: K + 1 }, (_, k) => { let s = 0; for (let t = k; t < y.length; t++) s += d[t] * d[t - k]; return s / c0; }); }
+  // ---------- least squares (QR) ----------
+  function lstsq(X, y) {
+    const n = X.length, p = X[0].length, Q = [...Array(p)].map((_, j) => X.map(r => r[j])), Rm = [...Array(p)].map(() => new Array(p).fill(0));
+    for (let j = 0; j < p; j++) {
+      for (let i = 0; i < j; i++) { let d = 0; for (let k = 0; k < n; k++) d += Q[i][k] * Q[j][k]; Rm[i][j] = d; for (let k = 0; k < n; k++) Q[j][k] -= d * Q[i][k]; }
+      let nr = 0; for (let k = 0; k < n; k++) nr += Q[j][k] ** 2; nr = Math.sqrt(nr); Rm[j][j] = nr; if (nr > 1e-10) for (let k = 0; k < n; k++) Q[j][k] /= nr;
+    }
+    const qty = Q.map(q => q.reduce((s, v, k) => s + v * y[k], 0)), w = new Array(p).fill(0);
+    for (let j = p - 1; j >= 0; j--) { let s = qty[j]; for (let i = j + 1; i < p; i++) s -= Rm[j][i] * w[i]; w[j] = Math.abs(Rm[j][j]) > 1e-10 ? s / Rm[j][j] : 0; }
+    return w;
+  }
+  // autoregressive model: next value = c + w1*y[t-1] + ... + wp*y[t-p]
+  function fitAR(train, p) {
+    const X = [], Y = [];
+    for (let t = p; t < train.length; t++) { const row = [1]; for (let j = 1; j <= p; j++) row.push(train[t - j]); X.push(row); Y.push(train[t]); }
+    const w = lstsq(X, Y), res = Y.map((v, i) => v - X[i].reduce((s, x, j) => s + x * w[j], 0));
+    return { w, p, sd: Math.sqrt(mean(res.map(e => e * e))), res };
+  }
+  const stepAR = (m, hist) => { let v = m.w[0]; for (let j = 1; j <= m.p; j++) v += m.w[j] * hist[hist.length - j]; return v; };
+  function forecastAR(m, hist, h) { const H = hist.slice(), out = []; for (let i = 0; i < h; i++) { const v = stepAR(m, H); out.push(v); H.push(v); } return out; }
+  // prediction intervals by simulating many possible futures with resampled errors
+  function fanAR(m, hist, h, sims = 300, seed = 5) {
+    const r = R.rngFrom(seed), paths = [];
+    for (let s = 0; s < sims; s++) { const H = hist.slice(), out = []; for (let i = 0; i < h; i++) { const v = stepAR(m, H) + m.res[Math.floor(r() * m.res.length)]; out.push(v); H.push(v); } paths.push(out); }
+    const q = (a, f) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(f * b.length))]; };
+    return Array.from({ length: h }, (_, i) => { const col = paths.map(p => p[i]); return { lo: q(col, 0.1), hi: q(col, 0.9), lo2: q(col, 0.025), hi2: q(col, 0.975) }; });
+  }
+  return { mean, series, wander, baseline, mae, rmse, mape, movingAvg, ses, oneStepMAE, decompose, acf, lstsq, fitAR, stepAR, forecastAR, fanAR };
+})();
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display', 'paint-order', 'stroke-linejoin', 'image-rendering'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`ts-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `ts-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`ts-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ Plot helpers ============================ */
+let CLIPN = 0;
+function plotAxes(g, o) {
+  const px = v => o.x0 + (v - o.xr[0]) / (o.xr[1] - o.xr[0]) * o.w, py = v => o.y0 + o.h - (v - o.yr[0]) / (o.yr[1] - o.yr[0]) * o.h;
+  (o.xt || []).forEach(v => { S(g, 'line', { x1: px(v), x2: px(v), y1: o.y0, y2: o.y0 + o.h, class: 'grid' }); T(g, px(v), o.y0 + o.h + 17, (o.xf || String)(v), 'tm ts', { 'text-anchor': 'middle' }); });
+  (o.yt || []).forEach(v => { S(g, 'line', { x1: o.x0, x2: o.x0 + o.w, y1: py(v), y2: py(v), class: 'grid' }); T(g, o.x0 - 7, py(v) + 4, (o.yf || String)(v), 'tm ts', { 'text-anchor': 'end' }); });
+  S(g, 'rect', { x: o.x0, y: o.y0, width: o.w, height: o.h, class: 'nofill sm' });
+  if (o.xl) T(g, o.x0 + o.w, o.y0 + o.h + 36, o.xl, 'tm ts', { 'text-anchor': 'end' });
+  if (o.yl) T(g, o.x0, o.y0 - 10, o.yl, 'tm ts');
+  const id = 'clp' + (++CLIPN), defs = S(g, 'defs'), cp = S(defs, 'clipPath', { id }); S(cp, 'rect', { x: o.x0, y: o.y0, width: o.w, height: o.h });
+  return { px, py, clip: `url(#${id})`, inv: (X, Y) => [o.xr[0] + (X - o.x0) / o.w * (o.xr[1] - o.xr[0]), o.yr[0] + (o.y0 + o.h - Y) / o.h * (o.yr[1] - o.yr[0])], o };
+}
+function svgPt(svg, e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function curvePath(f, px, py, x0, x1, n = 160) { let d = ''; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? 'L' : 'M') + px(x).toFixed(1) + ',' + clamp(py(y), -4000, 4000).toFixed(1); } return d; }
+function clearG(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+function dragify(el, svg, onMove, onEnd) {
+  el.style.cursor = 'grab'; el.style.touchAction = 'none';
+  let on = false;
+  el.addEventListener('pointerdown', e => { on = true; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (!on) return; const p = svgPt(svg, e); onMove(p.x, p.y); });
+  const end = () => { if (on && onEnd) onEnd(); on = false; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+/* ---------- pixel images drawn through a canvas into an SVG <image> ---------- */
+const PAL = { orange: [232, 122, 20], blue: [45, 110, 225], green: [30, 160, 95], red: [215, 50, 70], purple: [135, 85, 205], yellow: [240, 190, 40], teal: [20, 160, 170], pink: [220, 90, 170], grey: [140, 140, 140] };
+const PAL_LIST = [PAL.orange, PAL.blue, PAL.green, PAL.red, PAL.purple, PAL.yellow, PAL.teal, PAL.pink, [120, 170, 60], [200, 120, 80], [90, 90, 200], [180, 60, 120]];
+const rgbStr = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+function pixImage(parent, x, y, w, h) {
+  const im = S(parent, 'image', { x, y, width: w, height: h, preserveAspectRatio: 'none', style: 'image-rendering:pixelated' });
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  return {
+    el: im,
+    set(W, H, fn) {
+      cv.width = W; cv.height = H; const d = cx.createImageData(W, H);
+      for (let i = 0; i < W * H; i++) { const c = fn(i); if (!c) continue; d.data[i * 4] = c[0]; d.data[i * 4 + 1] = c[1]; d.data[i * 4 + 2] = c[2]; d.data[i * 4 + 3] = c.length > 3 ? c[3] : 255; }
+      cx.putImageData(d, 0, 0); im.setAttribute('href', cv.toDataURL());
+    },
+    show(on) { im.setAttribute('display', on ? null : 'none'); }
+  };
+}
+const grayC = v => { const g = Math.max(0, Math.min(255, Math.round(v))); return [g, g, g]; };
+function panelTitle(svg, x, y, t) { return T(svg, x, y, t, 't', { 'font-weight': 700, 'font-size': 14 }); }
+/* ============================ Figure 1: building blocks of a time series ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const N = 120, HID = 24;
+  let Sr;
+  const prm = bindParams(fig, { slope: v => fmt(v, 1), amp: v => String(v), noise: v => String(v) }, () => { compute(); st.refresh(0); });
+  function compute() { Sr = TS.series({ slope: prm.P.slope, amp: prm.P.amp, noise: prm.P.noise, period: +prm.P.period, seed: 1 }); }
+  const A = plotAxes(svg, { x0: 60, y0: 34, w: 860, h: 210, xr: [0, N - 1], yr: [0, 260], xt: [0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 119], yt: [0, 50, 100, 150, 200, 250], xf: v => (v === 119 ? '' : 'year ' + (v / 12 + 1)), xl: '', yl: '↑ bike rentals per month (thousands)' });
+  const futR = S(svg, 'rect', { x: A.px(N - HID - 0.5), y: 34, width: A.px(N - 1) - A.px(N - HID - 0.5), height: 210, class: 'fw', opacity: 0.1 });
+  const futT = T(svg, A.px(N - HID / 2), 54, 'the future?', 'ts fw halo', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const pMain = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2.4, 'clip-path': A.clip });
+  const pFut = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2.4, 'stroke-dasharray': '5 4', 'clip-path': A.clip });
+  const pTr = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 2, 'stroke-dasharray': '7 5', 'clip-path': A.clip });
+  // three component strips
+  const strips = [['trend', 'sh'], ['seasonal pattern', 'sy'], ['noise', 'sg']].map(([nm, c], j) => {
+    const x0 = 60 + j * 295, P = plotAxes(svg, { x0, y0: 296, w: 270, h: 90, xr: [0, N - 1], yr: j === 0 ? [0, 260] : [-45, 45], xt: [], yt: j === 0 ? [0, 250] : [-40, 0, 40] });
+    T(svg, x0, 286, nm, 't', { 'font-weight': 700, 'font-size': 13.5 });
+    return { P, path: S(svg, 'path', { class: 'nofill ' + c, 'stroke-width': 2, 'clip-path': P.clip }), lab: T(svg, x0 + 270, 286, '', 'tm ts', { 'text-anchor': 'end' }) };
+  });
+  const COUNT = 6;
+  function state(k) { return { k }; }
+  const line = (P, ys, a = 0, b = ys.length - 1) => { let d = ''; for (let t = a; t <= b; t++) d += (t > a ? 'L' : 'M') + P.px(t).toFixed(1) + ',' + P.py(ys[t]).toFixed(1); return d; };
+  function draw(s, k) {
+    const comp = t => Sr.trend[0] + (k >= 1 ? Sr.trend[t] - Sr.trend[0] : 0) + (k >= 2 ? Sr.season[t] : 0) + (k >= 3 ? Sr.noise[t] : 0);
+    const ys = Array.from({ length: N }, (_, t) => comp(t));
+    const hide = k === 4;
+    pMain.setAttribute('d', line(A, ys, 0, hide ? N - HID - 1 : N - 1));
+    pFut.setAttribute('d', '');
+    pTr.setAttribute('d', k >= 2 ? line(A, Sr.trend) : '');
+    futR.setAttribute('opacity', k >= 4 ? 0.1 : 0); futT.textContent = k === 4 ? 'the future?' : k === 5 ? 'what really happened' : '';
+    const on = [k >= 1, k >= 2, k >= 3];
+    strips.forEach((o, j) => { o.path.setAttribute('d', line(o.P, [Sr.trend, Sr.season, Sr.noise][j])); o.path.setAttribute('opacity', on[j] ? 1 : 0.15); });
+    strips[0].lab.textContent = `${prm.P.slope >= 0 ? '+' : '−'}${fmt(Math.abs(prm.P.slope), 1)} per month`;
+    strips[1].lab.textContent = `repeats every ${prm.P.period} months`;
+    strips[2].lab.textContent = `typical size ±${prm.P.noise}`;
+  }
+  function text(k) {
+    return [
+      { h: 'A time series: one number per time step', p: 'A <b>time series</b> is a list of measurements taken one after another: monthly bike rentals, daily temperatures, hourly electricity use. Here we build an invented series of monthly bike rentals over 10 years, starting from a flat level.' },
+      { h: 'Trend: the long-term direction', p: `The <b>trend</b> is the slow, long-term rise or fall (here ${fmt(prm.P.slope, 1)} thousand per month). Use the sliders to change it.` },
+      { h: 'Seasonality: a repeating pattern', p: `A <b>seasonal</b> pattern repeats with a fixed period: more bikes in summer, fewer in winter, every ${prm.P.period} months. Daily data often has weekly seasonality, hourly data a 24-hour cycle. The dashed orange line is the trend alone.` },
+      { h: 'Noise: what we cannot predict', p: 'Real data also has irregular ups and downs: weather, holidays, events. Here the noise is partly “sticky”: a good month tends to be followed by another fairly good one. That stickiness is something a model can exploit (Section 6).' },
+      { h: 'Forecasting: what comes next?', p: 'Forecasting means using the past to predict the future. We hide the last 2 years. Where would you draw the line? Most of the answer comes from continuing the trend and repeating the seasonal pattern; the noise cannot be predicted.' },
+      { h: 'The real future', p: 'Here is what happened. The trend and the season made the future mostly predictable; the noise is why every forecast has some error. Try a bigger noise slider: the future becomes harder to guess.' }][k];
+  }
+  CSV.fig1 = () => { let s = `# synthetic monthly series: slope=${prm.P.slope}, amplitude=${prm.P.amp}, period=${prm.P.period}, noise=${prm.P.noise}\nmonth,value,trend,seasonal,noise\n`; Sr.y.forEach((v, t) => { s += `${t + 1},${v.toFixed(2)},${Sr.trend[t].toFixed(2)},${Sr.season[t].toFixed(2)},${Sr.noise[t].toFixed(2)}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2800, dur: 0, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 2: simple forecasting methods ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const N = 120, M = 12;
+  const METH = [{ k: 'mean', n: 'Average', c: 'fw', d: 'the average of all past months' }, { k: 'naive', n: 'Naive', c: 'sg', d: 'the last value, repeated' }, { k: 'snaive', n: 'Seasonal naive', c: 'sy', d: 'the same month last year' }, { k: 'drift', n: 'Drift', c: 'sh', d: 'a straight line from the first to the last value, extended' }];
+  let Sr, tr, te, F;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  function compute() {
+    const H = +prm.P.h; Sr = TS.series({ amp: +prm.P.amp, seed: prm.P.seed }); tr = Sr.y.slice(0, N - H); te = Sr.y.slice(N - H);
+    F = METH.map(m => { const f = TS.baseline(m.k, tr, H, M); return { f, mae: TS.mae(te, f), rmse: TS.rmse(te, f), mape: TS.mape(te, f) }; });
+  }
+  const A = plotAxes(svg, { x0: 60, y0: 34, w: 580, h: 300, xr: [0, N - 1], yr: [40, 240], xt: [0, 24, 48, 72, 96, 119], yt: [50, 100, 150, 200], xf: v => (v === 119 ? '' : 'year ' + (v / 12 + 1)), yl: '↑ rentals (thousands)' });
+  const split = S(svg, 'line', { y1: 34, y2: 334, class: 'sf', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+  const tTr = T(svg, 0, 52, 'training data (the past)', 'tm ts', { 'text-anchor': 'end' }), tTe = T(svg, 0, 52, 'test', 'tm ts');
+  const pTr = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2.2, 'clip-path': A.clip }), pTe = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2.2, 'stroke-dasharray': '3 3', 'clip-path': A.clip });
+  const pF = METH.map(m => S(svg, 'path', { class: 'nofill ' + m.c, 'stroke-width': 3, 'clip-path': A.clip }));
+  // right: error bars
+  const RX = 680, BW = 150;
+  panelTitle(svg, RX, 34, 'Error on the test period (MAE)');
+  const bars = METH.map((m, i) => { const y = 64 + i * 44; T(svg, RX, y + 15, m.n, 't', { 'font-size': 13.5 }); return { b: S(svg, 'rect', { x: RX + 110, y: y + 2, height: 20, rx: 3, class: m.c.replace('s', 'f') }), t: T(svg, 0, y + 17, '', 'ts mono', { 'font-weight': 700 }) }; });
+  const info = [0, 1, 2].map(i => T(svg, RX, 262 + i * 22, '', 't', { 'font-size': 13.5 }));
+  const COUNT = 6;
+  function state(k) { return { k }; }
+  const line = (P, ys, off = 0) => ys.map((v, i) => (i ? 'L' : 'M') + P.px(i + off).toFixed(1) + ',' + P.py(v).toFixed(1)).join('');
+  function draw(s, k) {
+    const H = +prm.P.h, n0 = N - H;
+    split.setAttribute('x1', A.px(n0 - 0.5)); split.setAttribute('x2', A.px(n0 - 0.5));
+    tTr.setAttribute('x', A.px(n0 - 0.5) - 6); tTe.setAttribute('x', A.px(n0 - 0.5) + 6);
+    pTr.setAttribute('d', line(A, tr)); pTe.setAttribute('d', line(A, [tr[n0 - 1], ...te], n0 - 1));
+    pF.forEach((p, i) => { const show = k === i + 1 || k === 5; p.setAttribute('d', show ? line(A, [tr[n0 - 1], ...F[i].f], n0 - 1) : ''); p.setAttribute('opacity', k === 5 ? 0.85 : 1); });
+    const mx = Math.max(...F.map(f => f.mae));
+    bars.forEach((o, i) => { const on = k >= i + 1, w = F[i].mae / mx * BW; o.b.setAttribute('width', on ? w : 0); o.t.setAttribute('x', RX + 116 + (on ? w : 0)); o.t.textContent = on ? fmt(F[i].mae, 1) : ''; });
+    const cur = k >= 1 && k <= 4 ? F[k - 1] : null, best = F.reduce((b, f, i) => (f.mae < F[b].mae ? i : b), 0);
+    const L = cur ? [`MAE ${fmt(cur.mae, 1)}  ·  RMSE ${fmt(cur.rmse, 1)}  ·  MAPE ${fmt(cur.mape, 1)}%`, '', ''] : k === 5 ? [`best here: ${METH[best].n}`, 'MAE = average size of the errors', 'MAPE = the same, in % of the true value'] : [`training: ${n0} months, test: ${H} months`, '', ''];
+    info.forEach((t, q) => { t.textContent = L[q]; t.setAttribute('class', q === 0 ? (cur ? 't mono' : 't') : 'tm ts'); t.setAttribute('font-weight', q === 0 && k === 5 ? 700 : 400); });
+  }
+  function text(k) {
+    const H = +prm.P.h;
+    if (k === 0) return { h: 'Split by time, not at random', p: `To test a forecasting method honestly we pretend it is ${H} months ago: the model may only use the data before the dashed line (training), and we compare its forecast with what actually happened afterwards (test). Never shuffle a time series: that would let the model peek into the future.` };
+    if (k <= 4) { const m = METH[k - 1], f = F[k - 1]; const tips = { mean: 'It ignores the trend and the season completely.', naive: 'Surprisingly hard to beat for data that wanders without a pattern (like share prices), but it ignores the season.', snaive: 'It copies last year’s seasonal shape, but misses the growth since last year.', drift: 'It follows the trend but ignores the season.' }; return { h: `${m.n}: ${m.d}`, p: `${tips[m.k]} Average error (MAE): ${fmt(f.mae, 1)} thousand bikes.` }; }
+    const best = F.reduce((b, f, i) => (f.mae < F[b].mae ? i : b), 0);
+    return { h: 'Compare: always start with baselines', p: `Here <b>${METH[best].n}</b> wins (MAE ${fmt(F[best].mae, 1)}). These simple methods are called <b>baselines</b>: any clever model must beat them to be worth using. Set “seasonality” to none and see which method wins then.` };
+  }
+  CSV.fig2 = () => { let s = `# baselines, test length=${prm.P.h}, seasonality=${prm.P.amp}, seed=${prm.P.seed}\nmethod,MAE,RMSE,MAPE\n`; METH.forEach((m, i) => { s += `${m.n},${F[i].mae},${F[i].rmse},${F[i].mape}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2800, dur: 0, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 3: moving averages and exponential smoothing ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const N = 100, START = 20;
+  let W, curve;
+  const prm = bindParams(fig, { k: v => v + ' days', a: v => fmt(v, 2) }, key => { if (key === 'wander') compute(); st.refresh(0); });
+  function compute() { W = TS.wander(3, N, +prm.P.wander, 6); curve = []; for (let i = 1; i <= 40; i++) { const a = i / 40; curve.push([a, TS.oneStepMAE(W.y, TS.ses(W.y, a), START)]); } }
+  const A = plotAxes(svg, { x0: 60, y0: 34, w: 560, h: 300, xr: [0, N - 1], yr: [0, 110], xt: [0, 20, 40, 60, 80, 99], yt: [0, 25, 50, 75, 100], xl: 'day →', yl: '↑ customers per day' });
+  const gDots = S(svg, 'g', { 'clip-path': A.clip });
+  const pLv = S(svg, 'path', { class: 'nofill sf', 'stroke-width': 1.5, 'stroke-dasharray': '2 3', opacity: 0, 'clip-path': A.clip });
+  const pMA = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 3, 'clip-path': A.clip }), pS = S(svg, 'path', { class: 'nofill sy', 'stroke-width': 3, 'clip-path': A.clip });
+  // weights picture + error curve
+  const E = plotAxes(svg, { x0: 690, y0: 34, w: 240, h: 150, xr: [0, 1], yr: [0, 1], xt: [0, 0.25, 0.5, 0.75, 1], yt: [], xf: v => fmt(v, 2), xl: 'smoothing α →', yl: '↑ one-day-ahead error' });
+  const pE = S(svg, 'path', { class: 'nofill sy', 'stroke-width': 2.5 }), eCur = S(svg, 'circle', { r: 6, class: 'fy', stroke: 'var(--bg)', 'stroke-width': 2 }), eBest = T(svg, 0, 0, '★', 'fh', { 'font-size': 18, 'text-anchor': 'middle' });
+  panelTitle(svg, 690, 240, 'How much each past day counts');
+  const gW = S(svg, 'g');
+  const COUNT = 5;
+  function state(k) { return { k }; }
+  const line = (P, ys) => { let d = ''; ys.forEach((v, t) => { if (v === null || v === undefined) return; d += (d ? 'L' : 'M') + P.px(t).toFixed(1) + ',' + P.py(v).toFixed(1); }); return d; };
+  function draw(s, k) {
+    clearG(gDots); W.y.forEach((v, t) => S(gDots, 'circle', { cx: A.px(t), cy: A.py(v), r: 3, class: 'fx', opacity: 0.75 }));
+    const ma = TS.movingAvg(W.y, prm.P.k), sm = TS.ses(W.y, prm.P.a);
+    pMA.setAttribute('d', k === 1 || k === 4 ? line(A, ma) : ''); pS.setAttribute('d', k >= 2 ? line(A, sm) : '');
+    pLv.setAttribute('d', line(A, W.lv)); pLv.setAttribute('opacity', k === 4 ? 1 : 0);
+    const mx = Math.max(...curve.map(c => c[1])), mn = Math.min(...curve.map(c => c[1])), ey = v => E.py((v - mn * 0.9) / (mx - mn * 0.9));
+    pE.setAttribute('d', k >= 3 ? curve.map((c, i) => (i ? 'L' : 'M') + E.px(c[0]).toFixed(1) + ',' + ey(c[1]).toFixed(1)).join('') : '');
+    const cur = TS.oneStepMAE(W.y, sm, START), bi = curve.reduce((b, c, i) => (c[1] < curve[b][1] ? i : b), 0);
+    eCur.setAttribute('cx', E.px(prm.P.a)); eCur.setAttribute('cy', ey(cur)); eCur.setAttribute('opacity', k >= 3 ? 1 : 0);
+    eBest.setAttribute('x', E.px(curve[bi][0])); eBest.setAttribute('y', ey(curve[bi][1]) - 8); eBest.setAttribute('opacity', k >= 3 ? 1 : 0);
+    // weights given to the last 12 days
+    clearG(gW); const n = 12, bw = 18;
+    for (let j = 0; j < n; j++) {
+      const wMA = j < prm.P.k ? 1 / prm.P.k : 0, wS = prm.P.a * (1 - prm.P.a) ** j, x = 690 + (n - 1 - j) * (bw + 2);
+      const w = k === 1 ? wMA : k >= 2 ? wS : 0, h = Math.min(90, w * 200);
+      S(gW, 'rect', { x, y: 340 - h, width: bw, height: h, class: k === 1 ? 'fh' : 'fy' });
+    }
+    T(gW, 690 + (n - 1) * (bw + 2) + bw, 356, 'today', 'tm ts', { 'text-anchor': 'end' }); T(gW, 690, 356, '12 days ago', 'tm ts');
+  }
+  function text(k) {
+    const ma = TS.movingAvg(W.y, prm.P.k), sm = TS.ses(W.y, prm.P.a), eMA = TS.oneStepMAE(W.y, ma, START), eS = TS.oneStepMAE(W.y, sm, START);
+    const bi = curve.reduce((b, c, i) => (c[1] < curve[b][1] ? i : b), 0);
+    switch (k) {
+      case 0: return { h: 'Noisy data with a wandering level', p: 'Customers per day in an invented shop. The underlying level slowly drifts up and down, but each day adds random noise. To forecast tomorrow we need to estimate the current level without being fooled by the noise.' };
+      case 1: return { h: `Moving average of the last ${prm.P.k} days`, p: `A <b>moving average</b> forecasts tomorrow as the average of the last ${prm.P.k} days; every one of them counts equally (bars below). Long windows are smooth but slow to react; short windows react fast but jump with the noise. Average error one day ahead: ${fmt(eMA, 2)}.` };
+      case 2: return { h: `Exponential smoothing, α = ${fmt(prm.P.a, 2)}`, p: `<b>Exponential smoothing</b> (Brown, 1959) keeps one running estimate: new estimate = α × today + (1 − α) × old estimate. Recent days count most, older days fade away gradually (bars). Average error one day ahead: ${fmt(eS, 2)}.` };
+      case 3: return { h: 'Choose α from the data', p: `The chart shows the one-day-ahead error for every α. The best value here is α = ${fmt(curve[bi][0], 2)} (★). Change “how fast the level wanders”: a level that changes quickly needs a larger α, a stable one a smaller α.` };
+      default: return { h: 'Two extremes', p: 'With α = 1 the forecast is simply today’s value (the naive method); as α gets close to 0 it approaches the long-run average. The dotted line is the true hidden level that we were trying to follow. Holt (1957) and Winters (1960) extended the idea with a trend and a seasonal part.' };
+    }
+  }
+  CSV.fig3 = () => { let s = `# local level series, level wander=${prm.P.wander}\nalpha,one_step_MAE\n`; curve.forEach(c => { s += `${c[0]},${c[1]}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3200, dur: 0, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 4: decomposition ============================ */
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const N = 120, M = 12, H = 24, NT = N - H;
+  let Sr, D, fc;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  function compute() {
+    Sr = TS.series({ amp: +prm.P.amp, noise: +prm.P.noise, seed: prm.P.seed }); const tr = Sr.y.slice(0, NT); D = TS.decompose(tr, M);
+    // forecast: extend a straight line through the trend estimate, add the seasonal pattern
+    const xs = [], ys = []; D.trend.forEach((v, t) => { if (v !== null) { xs.push(t); ys.push(v); } });
+    const mx = TS.mean(xs), my = TS.mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; }); const b = sxy / sxx, a = my - b * mx;
+    fc = Array.from({ length: H }, (_, i) => a + b * (NT + i) + D.idx[(NT + i) % M]);
+    fc.mae = TS.mae(Sr.y.slice(NT), fc); fc.snaive = TS.mae(Sr.y.slice(NT), TS.baseline('snaive', tr, H, M)); fc.slope = b;
+  }
+  const rows = [['data', 60, 220], ['trend', 60, 220], ['seasonal', -30, 30], ['leftover (residual)', -25, 25]];
+  const P = rows.map(([nm, lo, hi], j) => { const y0 = 30 + j * 92, Pj = plotAxes(svg, { x0: 70, y0, w: 600, h: 70, xr: [0, N - 1], yr: [lo, hi], xt: j === 3 ? [0, 24, 48, 72, 96] : [], yt: [lo, Math.round((lo + hi) / 2), hi], xf: v => 'year ' + (v / 12 + 1) }); return Object.assign(Pj, { lab: T(svg, 676, y0 + 14, nm, 't', { 'font-weight': 700, 'font-size': 13 }), path: S(svg, 'path', { class: 'nofill ' + ['sx', 'sh', 'sy', 'sg'][j], 'stroke-width': 2.2, 'clip-path': Pj.clip }) }); });
+  const pFc = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 2.6, 'stroke-dasharray': '6 4', 'clip-path': P[0].clip }), pTe = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2, opacity: 0.45, 'clip-path': P[0].clip });
+  // seasonal pattern bars
+  const BX = 760, BW = 13, BY = 192;
+  const tB = T(svg, BX, 140, 'average effect of each month', 'tm ts');
+  const gB = S(svg, 'g');
+  const info = [0, 1, 2].map(i => T(svg, 676, 66 + i * 20, '', 'ts', {}));
+  const COUNT = 6;
+  function state(k) { return { k }; }
+  const line = (Pp, ys, off = 0) => { let d = ''; ys.forEach((v, t) => { if (v === null) return; d += (d ? 'L' : 'M') + Pp.px(t + off).toFixed(1) + ',' + Pp.py(v).toFixed(1); }); return d; };
+  function draw(s, k) {
+    const tr = Sr.y.slice(0, NT);
+    const show = [true, k >= 1, k >= 3, k >= 4];
+    P[0].path.setAttribute('d', k === 2 ? line(P[0], tr.map((v, t) => (D.trend[t] === null ? null : v - D.trend[t] + 140))) : line(P[0], tr));
+    P[0].lab.textContent = k === 2 ? 'data − trend (+140)' : 'data';
+    P[1].path.setAttribute('d', show[1] ? line(P[1], D.trend) : '');
+    P[2].path.setAttribute('d', show[2] ? line(P[2], D.season) : '');
+    P[3].path.setAttribute('d', show[3] ? line(P[3], D.resid) : '');
+    pFc.setAttribute('d', k === 5 ? line(P[0], [tr[NT - 1], ...fc], NT - 1) : ''); pTe.setAttribute('d', k === 5 ? line(P[0], [tr[NT - 1], ...Sr.y.slice(NT)], NT - 1) : '');
+    clearG(gB);
+    if (k >= 3) { const mx = Math.max(...D.idx.map(Math.abs), 1); S(gB, 'line', { x1: BX, x2: BX + 12 * (BW + 3), y1: BY, y2: BY, class: 'lnm' }); D.idx.forEach((v, i) => { const h = v / mx * 36; S(gB, 'rect', { x: BX + i * (BW + 3), y: v >= 0 ? BY - h : BY, width: BW, height: Math.abs(h), class: 'fy' }); T(gB, BX + i * (BW + 3) + BW / 2, BY + 54, 'JFMAMJJASOND'[i], 'tm ts', { 'text-anchor': 'middle' }); }); }
+    tB.setAttribute('opacity', k >= 3 ? 1 : 0);
+    const L = k === 5 ? [`forecast error (MAE): ${fmt(fc.mae, 1)}`, `seasonal naive: ${fmt(fc.snaive, 1)}`, ''] : ['', '', ''];
+    info.forEach((t, q) => { t.textContent = L[q]; t.setAttribute('font-weight', q === 0 ? 700 : 400); });
+  }
+  function text(k) {
+    const big = D.idx.indexOf(Math.max(...D.idx)), small = D.idx.indexOf(Math.min(...D.idx)), MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const rsd = Math.sqrt(TS.mean(D.resid.filter(v => v !== null).map(v => v * v)));
+    return [
+      { h: 'Take the series apart', p: 'Eight years of training data. <b>Decomposition</b> splits a series into its building blocks, so that each one can be understood (and forecast) on its own: data = trend + seasonal + leftover.' },
+      { h: 'Step 1: estimate the trend', p: `Averaging over exactly one full year (12 months) cancels out the seasonal ups and downs and leaves the <b>trend</b>. It is missing for the first and last 6 months, where a full year around the month is not available. It rises by about ${fmt(fc.slope, 2)} per month.` },
+      { h: 'Step 2: remove the trend', p: 'Subtracting the trend from the data leaves only the seasonal pattern and the noise (top panel, shifted up so that it fits).' },
+      { h: 'Step 3: the seasonal pattern', p: `Average the detrended values of all Januaries, all Februaries, and so on: that gives the typical effect of each month (bars). Here ${MN[big]} is the strongest month (+${fmt(D.idx[big], 1)}) and ${MN[small]} the weakest (${fmt(D.idx[small], 1)}).` },
+      { h: 'Step 4: what is left over', p: `The <b>residual</b> is whatever trend and season do not explain (typical size ${fmt(rsd, 1)}). If it still showed a pattern, our decomposition would have missed something. Modern versions such as STL (Cleveland et al., 1990) use smoother, more flexible trend estimates.` },
+      { h: 'Forecast: continue the trend, repeat the season', p: `A simple forecast extends the trend as a straight line and adds the monthly pattern (dashed orange; true values in pale blue). Its error is ${fmt(fc.mae, 1)}, compared with ${fmt(fc.snaive, 1)} for the seasonal naive method, which copies last year without the growth.` }][k];
+  }
+  CSV.fig4 = () => { let s = '# classical additive decomposition (2x12 moving average), training months only\nmonth,data,trend,seasonal,residual\n'; Sr.y.slice(0, NT).forEach((v, t) => { s += `${t + 1},${v.toFixed(2)},${D.trend[t] === null ? '' : D.trend[t].toFixed(2)},${D.season[t].toFixed(2)},${D.resid[t] === null ? '' : D.resid[t].toFixed(2)}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3200, dur: 0, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 5: autocorrelation ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const K = 36;
+  const S0 = TS.series({ seed: 1 }), n = S0.y.length;
+  const detr = (() => { const xs = S0.y.map((_, t) => t), mx = TS.mean(xs), my = TS.mean(S0.y); let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (S0.y[i] - my); sxx += (x - mx) ** 2; }); const b = sxy / sxx, a = my - b * mx; return S0.y.map((v, t) => v - a - b * t); })();
+  const ACF = { raw: TS.acf(S0.y, K), det: TS.acf(detr, K) };
+  const prm = bindParams(fig, { lag: v => v + ' months' }, () => st.refresh(0));
+  const L = plotAxes(svg, { x0: 70, y0: 40, w: 290, h: 290, xr: [-60, 60], yr: [-60, 60], xt: [-50, 0, 50], yt: [-50, 0, 50], xl: '', yl: '' });
+  const tLx = T(svg, 360, 366, '', 'tm ts', { 'text-anchor': 'end' }), tLy = T(svg, 70, 30, '', 'tm ts');
+  const gP = S(svg, 'g', { 'clip-path': L.clip });
+  const tR = T(svg, 80, 62, '', 't mono halo', { 'font-weight': 700 });
+  const C = plotAxes(svg, { x0: 450, y0: 40, w: 480, h: 250, xr: [0, K + 1], yr: [-1, 1], xt: [1, 6, 12, 18, 24, 30, 36], yt: [-1, -0.5, 0, 0.5, 1], yf: v => fmt(v, 1), xl: 'lag (months back) →', yl: '↑ autocorrelation' });
+  const band = S(svg, 'rect', { x: C.px(0), width: C.px(K + 1) - C.px(0), class: 'fw', opacity: 0.12 });
+  const gB = S(svg, 'g');
+  const hit = S(svg, 'rect', { x: 450, y: 40, width: 480, height: 250, fill: 'transparent', class: 'hit' }); hit.style.cursor = 'pointer';
+  hit.addEventListener('click', e => { const p = svgPt(svg, e), k = clamp(Math.round(C.inv(p.x, p.y)[0]), 1, K); prm.set('lag', k); if (st.k < 3) st.goTo(3, { animate: false }); else st.refresh(0); });
+  const COUNT = 5;
+  function state(k) { return { k }; }
+  const lagOf = k => (k === 0 ? 1 : k === 1 ? 6 : k === 2 ? 12 : prm.P.lag);
+  function draw(s, k) {
+    const useDet = k === 4 ? false : prm.P.det, y = useDet ? detr : S0.y, A = useDet ? ACF.det : ACF.raw, lag = lagOf(k);
+    const m = TS.mean(y), rng = useDet ? 40 : 110;
+    const px = v => L.o.x0 + (v - m + rng) / (2 * rng) * L.o.w, py = v => L.o.y0 + L.o.h - (v - m + rng) / (2 * rng) * L.o.h;
+    clearG(gP);
+    for (let t = lag; t < n; t++) S(gP, 'circle', { cx: px(y[t - lag]), cy: py(y[t]), r: 3.6, class: 'fx', opacity: 0.75 });
+    tLx.textContent = `value ${lag} month${lag > 1 ? 's' : ''} earlier →`; tLy.textContent = `↑ value this month${useDet ? ' (trend removed)' : ''}`;
+    tR.textContent = `lag ${lag}: r = ${fmt(A[lag], 2)}`;
+    const ci = 1.96 / Math.sqrt(n);
+    band.setAttribute('y', C.py(ci)); band.setAttribute('height', C.py(-ci) - C.py(ci));
+    clearG(gB);
+    for (let j = 1; j <= K; j++) { const show = k >= 3 || j <= lag; if (!show) continue; const v = A[j]; S(gB, 'rect', { x: C.px(j) - 4.5, y: v >= 0 ? C.py(v) : C.py(0), width: 9, height: Math.abs(C.py(v) - C.py(0)), class: j === lag ? 'fh' : 'fx', opacity: j === lag ? 1 : 0.7 }); }
+  }
+  function text(k) {
+    const useDet = k === 4 ? false : prm.P.det, A = useDet ? ACF.det : ACF.raw, lag = lagOf(k);
+    switch (k) {
+      case 0: return { h: 'Lag 1: this month vs. last month', p: `Each dot pairs a month’s value (up) with the value one month earlier (across). The dots lie along a rising line: a high month is usually followed by another high month. The <b>autocorrelation</b> r = ${fmt(A[1], 2)} measures this (1 = perfectly in step, 0 = unrelated, −1 = opposite).` };
+      case 1: return { h: 'Lag 6: half a year apart', p: `Six months apart, summer is paired with winter: r = ${fmt(A[6], 2)}. ${A[6] < 0 ? 'The negative value means high months tend to be paired with low ones.' : 'Without removing the trend, the slow growth makes even these months look related.'}` };
+      case 2: return { h: 'Lag 12: one year apart', p: `July is paired with last July: r = ${fmt(A[12], 2)}. A strong value at the seasonal lag is the fingerprint of seasonality, and it tells a model that the value 12 months ago is useful for prediction.` };
+      case 3: return { h: 'The autocorrelation function (ACF)', p: `All lags at once. The regular wave with peaks at 12, 24, 36 months shows the yearly cycle. Bars inside the grey band could be due to chance. Click a bar or use the <b>Lag</b> slider to see its scatter plot (now lag ${lag}: r = ${fmt(A[lag], 2)}).` };
+      default: return { h: 'A trend hides the pattern', p: `This is the same data <b>without</b> removing the trend. Because the series keeps rising, every month looks similar to nearby months, and the ACF stays high and decays slowly (lag 6: ${fmt(A[6], 2)}). That is why trends are usually removed first, for example by working with month-to-month changes (<b>differencing</b>; Box &amp; Jenkins, 1970).` };
+    }
+  }
+  CSV.fig5 = () => { let s = 'lag,acf_raw,acf_trend_removed\n'; for (let j = 0; j <= K; j++) s += `${j},${ACF.raw[j]},${ACF.det[j]}\n`; return s; };
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3200, dur: 0, onReset: () => prm.reset() });
+  return st;
+}
+/* ============================ Figure 6: learning from past values (autoregression) ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg');
+  const N = 120, M = 12;
+  let Sr, tr, te, m, one, multi, fan, sn, H;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  function compute() {
+    H = +prm.P.h; Sr = TS.series({ seed: prm.P.seed }); tr = Sr.y.slice(0, N - H); te = Sr.y.slice(N - H);
+    const p = +prm.P.p; m = TS.fitAR(tr, p);
+    one = te.map((_, i) => TS.stepAR(m, Sr.y.slice(0, N - H + i)));
+    multi = TS.forecastAR(m, tr, H); fan = TS.fanAR(m, tr, H, 300, prm.P.seed + 7);
+    sn = TS.baseline('snaive', tr, H, M);
+  }
+  const A = plotAxes(svg, { x0: 60, y0: 34, w: 580, h: 300, xr: [48, N - 1], yr: [60, 240], xt: [48, 60, 72, 84, 96, 108, 119], yt: [75, 100, 125, 150, 175, 200, 225], xf: v => (v === 119 ? '' : 'year ' + (v / 12 + 1)), yl: '↑ rentals (thousands)' });
+  const gFan = S(svg, 'g', { 'clip-path': A.clip });
+  const pY = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2.2, 'clip-path': A.clip });
+  const win = S(svg, 'rect', { y: 34, height: 300, class: 'fy', opacity: 0.18 }), tgt = S(svg, 'circle', { r: 6, class: 'fh', stroke: 'var(--bg)', 'stroke-width': 2 });
+  const gWin = S(svg, 'g');
+  const pF = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 3, 'clip-path': A.clip }), pSn = S(svg, 'path', { class: 'nofill sy', 'stroke-width': 2.2, 'stroke-dasharray': '6 4', 'clip-path': A.clip });
+  const split = S(svg, 'line', { y1: 34, y2: 334, class: 'sf', 'stroke-width': 1.4, 'stroke-dasharray': '4 4' });
+  // right: weights
+  const RX = 690;
+  panelTitle(svg, RX, 34, 'Learned weight of each past month');
+  const gW = S(svg, 'g');
+  const info = [0, 1, 2, 3].map(i => T(svg, RX, 292 + i * 22, '', 't', { 'font-size': 13.5 }));
+  const COUNT = 5;
+  function state(k) { return { k }; }
+  const line = (ys, off) => ys.map((v, i) => (i ? 'L' : 'M') + A.px(i + off).toFixed(1) + ',' + A.py(v).toFixed(1)).join('');
+  function draw(s, k) {
+    const n0 = N - H, p = m.p;
+    pY.setAttribute('d', line(Sr.y, 0));
+    split.setAttribute('x1', A.px(n0 - 0.5)); split.setAttribute('x2', A.px(n0 - 0.5));
+    // sliding window illustration
+    const t = n0 - 14;
+    win.setAttribute('x', A.px(t - p - 0.5)); win.setAttribute('width', A.px(t - 0.5) - A.px(t - p - 0.5)); win.setAttribute('opacity', k === 0 ? 0.18 : 0);
+    tgt.setAttribute('cx', A.px(t)); tgt.setAttribute('cy', A.py(Sr.y[t])); tgt.setAttribute('opacity', k === 0 ? 1 : 0);
+    clearG(gWin);
+    if (k === 0) { T(gWin, A.px(t - p / 2 - 0.5), 52, `${p} past value${p > 1 ? 's' : ''} (inputs)`, 'ts fy halo', { 'text-anchor': 'middle', 'font-weight': 700 }); T(gWin, A.px(t) + 8, A.py(Sr.y[t]) - 10, 'next value (target)', 'ts fh halo', { 'font-weight': 700 }); }
+    clearG(gFan);
+    if (k >= 3) {
+      const band = (lo, hi, op) => { let d = `M${A.px(n0 - 1)},${A.py(tr[n0 - 1])}`; fan.forEach((f, i) => { d += `L${A.px(n0 + i)},${A.py(f[hi])}`; }); for (let i = H - 1; i >= 0; i--) d += `L${A.px(n0 + i)},${A.py(fan[i][lo])}`; d += 'Z'; S(gFan, 'path', { d, class: 'fh', opacity: op }); };
+      band('lo2', 'hi2', 0.12); band('lo', 'hi', 0.22);
+    }
+    pF.setAttribute('d', k === 2 ? line(one, n0) : k >= 3 ? line([tr[n0 - 1], ...multi], n0 - 1) : '');
+    pSn.setAttribute('d', k === 4 ? line([tr[n0 - 1], ...sn], n0 - 1) : '');
+    // weights
+    clearG(gW);
+    const ws = m.w.slice(1), mx = Math.max(...ws.map(Math.abs), 0.05), bw = Math.min(16, 230 / p - 2), base = 140;
+    S(gW, 'line', { x1: RX, x2: RX + p * (bw + 2), y1: base, y2: base, class: 'lnm' });
+    if (k >= 1) ws.forEach((w, j) => { const h = w / mx * 80, x = RX + j * (bw + 2); S(gW, 'rect', { x, y: w >= 0 ? base - h : base, width: bw, height: Math.abs(h), class: w >= 0 ? 'fh' : 'fx' }); if (p <= 13 || (j + 1) % 6 === 0 || j === 0) T(gW, x + bw / 2, base + 104, String(j + 1), 'tm ts', { 'text-anchor': 'middle' }); });
+    T(gW, RX, base + 122, 'months back →', 'tm ts');
+    const eOne = TS.mae(te, one), eMul = TS.mae(te, multi), eSn = TS.mae(te, sn), cov = te.filter((v, i) => v >= fan[i].lo && v <= fan[i].hi).length;
+    const L = k === 0 ? [`training rows: ${tr.length - p}`, `each row: ${p} inputs → 1 target`, '', ''] : k === 1 ? [`${p} weights + 1 constant, by least squares`, `typical training error: ±${fmt(m.sd, 1)}`, '', ''] : k === 2 ? [`one month ahead: MAE ${fmt(eOne, 1)}`, '', '', ''] : [`${H} months ahead: MAE ${fmt(eMul, 1)}`, k === 4 ? `seasonal naive: MAE ${fmt(eSn, 1)}` : `inside the 80% band: ${cov} of ${H}`, '', ''];
+    info.forEach((tt, q) => { tt.textContent = L[q]; tt.setAttribute('font-weight', q === 0 ? 700 : 400); });
+  }
+  function text(k) {
+    const p = m.p, eOne = TS.mae(te, one), eMul = TS.mae(te, multi), eSn = TS.mae(te, sn), cov = te.filter((v, i) => v >= fan[i].lo && v <= fan[i].hi).length;
+    const ws = m.w.slice(1), top = ws.map((w, j) => [Math.abs(w), j + 1]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
+    switch (k) {
+      case 0: return { h: 'Turn the series into a table', p: `Slide a window along the past: the ${p} values inside it (green) are the inputs, the value right after it (orange dot) is the target. Every position of the window gives one training example. Now forecasting is ordinary regression, so any regression or machine-learning model can be used.` };
+      case 1: return { h: 'Learn a weight for each past month', p: `An <b>autoregressive</b> model, AR(${p}), predicts the next value as a weighted sum of the last ${p} values plus a constant (Yule, 1927). The weights are found by least squares. The largest weights belong to ${top.map(j => j + ' month' + (j > 1 ? 's' : '')).join(' and ')} back.${p >= 11 && ws.map((w, j) => [Math.abs(w), j + 1]).sort((a, b) => b[0] - a[0]).slice(0, 3).some(x => x[1] >= 11 && x[1] <= 13) ? ' Months from about a year ago get a large weight: the model has discovered the yearly cycle.' : ''}` };
+      case 2: return { h: 'One step ahead', p: `For each test month, the model uses the true values of the months before it: average error ${fmt(eOne, 1)}. This is the easy case, like a weather forecast for tomorrow.` };
+      case 3: return { h: `${H} steps ahead, with uncertainty`, p: `To forecast further, the model feeds its own predictions back in as inputs (a <b>recursive</b> forecast). Errors pile up, so we show <b>prediction intervals</b>, found by simulating 300 possible futures: the darker band should contain the truth 80% of the time (here ${cov} of ${H} months), the paler one 95%. Note how the bands widen.` };
+      default: return { h: 'Compare with the baseline', p: `AR(${p}): MAE ${fmt(eMul, 1)}; seasonal naive (dashed green): ${fmt(eSn, 1)}. ${p < M ? `With fewer than ${M} past months the model cannot “see” last year, so its forecast fades to a flat line. Try 13 past months.` : eMul < eSn ? 'Using the right past values beats copying last year.' : 'Here the simple baseline is just as good.'}` };
+    }
+  }
+  CSV.fig6 = () => { let s = `# AR(${m.p}) fitted by least squares on ${tr.length} months; weights: c=${m.w[0]}, ${m.w.slice(1).map((w, j) => 'lag' + (j + 1) + '=' + w.toFixed(4)).join(', ')}\nmonth,actual,one_step,recursive,lo80,hi80,lo95,hi95\n`; te.forEach((v, i) => { s += `${N - H + i + 1},${v},${one[i]},${multi[i]},${fan[i].lo},${fan[i].hi},${fan[i].lo2},${fan[i].hi2}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3200, dur: 0, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 7: honest evaluation over time ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const N = 120, M = 12, H = 12, ORI = [60, 72, 84, 96, 108];
+  const METH = [{ n: 'seasonal naive', c: 'fy', f: tr => TS.baseline('snaive', tr, H, M) }, { n: 'drift', c: 'fw', f: tr => TS.baseline('drift', tr, H, M) }, { n: 'AR(13)', c: 'fh', f: tr => TS.forecastAR(TS.fitAR(tr, 13), tr, H) }];
+  let Sr, R, leak;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  function compute() {
+    Sr = TS.series({ seed: prm.P.seed, noise: +prm.P.noise });
+    R = ORI.map(o => { const tr = Sr.y.slice(0, o), te = Sr.y.slice(o, o + H); return METH.map(m => { const f = m.f(tr); return { f, mae: TS.mae(te, f) }; }); });
+    // leakage demo: "fill in a month from its two neighbours", tested on randomly chosen months
+    const r = Train.rngFrom(prm.P.seed * 13 + 1), idx = []; for (let t = 1; t < N - 1; t++) if (r() < 0.2) idx.push(t);
+    leak = { idx, mae: TS.mean(idx.map(t => Math.abs(Sr.y[t] - (Sr.y[t - 1] + Sr.y[t + 1]) / 2))) };
+  }
+  const A = plotAxes(svg, { x0: 60, y0: 34, w: 860, h: 160, xr: [0, N - 1], yr: [60, 240], xt: [0, 24, 48, 72, 96, 119], yt: [100, 150, 200], xf: v => (v === 119 ? '' : 'year ' + (v / 12 + 1)), yl: '↑ rentals' });
+  const rTr = S(svg, 'rect', { y: 34, height: 160, class: 'fx', opacity: 0.1 }), rTe = S(svg, 'rect', { y: 34, height: 160, class: 'fh', opacity: 0.16 });
+  const tTr = T(svg, 0, 52, 'train', 'ts fx halo', { 'font-weight': 700 }), tTe = T(svg, 0, 52, 'test', 'ts fh halo', { 'font-weight': 700 });
+  const pY = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2, 'clip-path': A.clip });
+  const pF = METH.map(m => S(svg, 'path', { class: 'nofill ' + m.c.replace('f', 's'), 'stroke-width': 2.6, 'clip-path': A.clip }));
+  const gLeak = S(svg, 'g', { 'clip-path': A.clip });
+  // bottom: errors per fold
+  const BX = 60, BY = 250, BH = 110;
+  const tB = panelTitle(svg, BX, 236, '');
+  const gB = S(svg, 'g');
+  const info = [0, 1, 2, 3].map(i => T(svg, 600, 262 + i * 24, '', 't', { 'font-size': 14 }));
+  const COUNT = ORI.length + 2;
+  function state(k) { return { k }; }
+  const line = (ys, off) => ys.map((v, i) => (i ? 'L' : 'M') + A.px(i + off).toFixed(1) + ',' + A.py(v).toFixed(1)).join('');
+  function draw(s, k) {
+    pY.setAttribute('d', line(Sr.y, 0));
+    const fold = k < ORI.length ? k : -1, o = ORI[fold];
+    rTr.setAttribute('opacity', fold >= 0 ? 0.1 : 0); rTe.setAttribute('opacity', fold >= 0 ? 0.16 : 0);
+    if (fold >= 0) { rTr.setAttribute('x', A.px(0)); rTr.setAttribute('width', A.px(o - 0.5) - A.px(0)); rTe.setAttribute('x', A.px(o - 0.5)); rTe.setAttribute('width', A.px(o + H - 0.5) - A.px(o - 0.5)); tTr.setAttribute('x', A.px(o - 0.5) - 44); tTe.setAttribute('x', A.px(o - 0.5) + 6); }
+    tTr.textContent = fold >= 0 ? 'train' : ''; tTe.textContent = fold >= 0 ? 'test' : '';
+    pF.forEach((p, j) => p.setAttribute('d', fold >= 0 ? line([Sr.y[o - 1], ...R[fold][j].f], o - 1) : ''));
+    clearG(gLeak);
+    if (k === ORI.length + 1) leak.idx.forEach(t => { S(gLeak, 'circle', { cx: A.px(t), cy: A.py(Sr.y[t]), r: 4.5, class: 'fg', stroke: 'var(--bg)', 'stroke-width': 1.2 }); });
+    // bars
+    clearG(gB);
+    const allMax = Math.max(...R.flat().map(x => x.mae), leak.mae), sc = v => v / allMax * BH, gw = 96;
+    tB.textContent = k <= ORI.length ? 'Forecast error (MAE) in each test year' : 'Two ways to measure the error';
+    if (k <= ORI.length) {
+      S(gB, 'line', { x1: BX, x2: BX + ORI.length * gw, y1: BY + BH, y2: BY + BH, class: 'lnm' });
+      ORI.forEach((oo, f) => { const show = k === ORI.length || f <= k; METH.forEach((m, j) => { if (!show) return; const h = sc(R[f][j].mae); S(gB, 'rect', { x: BX + f * gw + 8 + j * 26, y: BY + BH - h, width: 22, height: h, class: m.c, opacity: f === k || k === ORI.length ? 1 : 0.45 }); }); T(gB, BX + f * gw + 45, BY + BH + 16, `year ${oo / 12 + 1}`, 'tm ts', { 'text-anchor': 'middle' }); });
+    } else {
+      const best = METH.map((_, j) => TS.mean(R.map(r => r[j].mae))).reduce((a, b) => Math.min(a, b));
+      [[`random months, filled in from their neighbours`, leak.mae, 'fg'], [`real forecasting, 1–12 months ahead (best method)`, best, 'fh']].forEach(([nm, v, c], i) => { const y = BY + 10 + i * 50; T(gB, BX, y, nm, 't', { 'font-size': 13.5 }); const w = v / Math.max(leak.mae, best) * 300; S(gB, 'rect', { x: BX, y: y + 8, width: w, height: 20, rx: 3, class: c }); T(gB, BX + w + 6, y + 23, fmt(v, 1), 'ts mono', { 'font-weight': 700 }); });
+    }
+    const avg = METH.map((_, j) => TS.mean(R.map(r => r[j].mae)));
+    const L = fold >= 0 ? METH.map((m, j) => `${m.n}: ${fmt(R[fold][j].mae, 1)}`).concat(['']) : k === ORI.length ? METH.map((m, j) => `${m.n}: average ${fmt(avg[j], 1)}`).concat(['']) : ['', '', '', ''];
+    info.forEach((t, q) => { t.textContent = L[q]; t.setAttribute('class', q < 3 && L[q] ? 't ' + METH[q].c : 't'); t.setAttribute('font-weight', 700); });
+  }
+  function text(k) {
+    const avg = METH.map((_, j) => TS.mean(R.map(r => r[j].mae))), bi = avg.indexOf(Math.min(...avg));
+    if (k < ORI.length) { const o = ORI[k]; return { h: `Test year ${o / 12 + 1}: train on everything before it`, p: `<b>Rolling-origin evaluation</b>: we repeatedly pretend it is the start of a year, fit each method on all earlier months, and forecast the next 12 months. ${k === 0 ? 'The training window then grows by one year and we repeat.' : `This is round ${k + 1} of ${ORI.length}: the models have ${o} months to learn from.`}` }; }
+    if (k === ORI.length) return { h: 'Average over all test years', p: `One test year can be lucky or unlucky; averaging over ${ORI.length} years gives a more reliable comparison. Here <b>${METH[bi].n}</b> has the lowest average error (${fmt(avg[bi], 1)}). This is the time-series version of cross-validation (Bergmeir &amp; Benítez, 2012; Hyndman &amp; Athanasopoulos, 2021).` };
+    const best = Math.min(...avg);
+    return { h: 'The trap: random test months', p: `If we hide random months (red) and fill each one in from the month before and the month after, the error is only ${fmt(leak.mae, 1)}, against ${fmt(best, 1)} for real forecasting. That is not a better model: it is <b>cheating</b>, because it uses the future (the month after). Shuffled or random splits make time-series models look far better than they are.` };
+  }
+  CSV.fig7 = () => { let s = `# rolling-origin evaluation, horizon ${H}, noise=${prm.P.noise}, seed=${prm.P.seed}\ntest_year_start_month,${METH.map(m => m.n).join(',')}\n`; ORI.forEach((o, f) => { s += `${o + 1},${R[f].map(x => x.mae).join(',')}\n`; }); s += `\nrandom_months_filled_in_MAE,${leak.mae}\n`; return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3000, dur: 0, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'Ice-cream sales are high every summer and low every winter. This is…', o: ['a trend', 'seasonality', 'noise', 'autocorrelation at lag 1 only'], a: 1, e: 'A pattern that repeats with a fixed period (here one year) is seasonality (Figure 1).' },
+    { q: 'Which forecast is the “seasonal naive” method for next July?', o: ['The average of all past months', 'This June’s value', 'Last July’s value', 'A straight line through the data'], a: 2, e: 'Seasonal naive copies the value from the same season one cycle earlier (Figure 2).' },
+    { q: 'Why should you never shuffle a time series before splitting it into training and test data?', o: ['Shuffling is too slow', 'The model would be trained on months that come after the test months: it would peek into the future', 'Shuffling changes the values', 'Because the test set would become too small'], a: 1, e: 'Training data must come before test data, as it would in real life (Figures 2 and 7).' },
+    { q: 'In exponential smoothing, what happens with α = 1?', o: ['The forecast is the long-run average', 'The forecast ignores the latest value', 'The forecast equals the latest value (the naive method)', 'The forecast becomes a straight line'], a: 2, e: 'New estimate = α × today + (1 − α) × old estimate; with α = 1 only today counts (Figure 3).' },
+    { q: 'A level that changes quickly calls for…', o: ['a larger α (react faster)', 'a smaller α (smooth more)', 'a longer moving-average window', 'removing the seasonality'], a: 0, e: 'If the level moves fast, old values quickly become outdated, so recent values should count more (Figure 3).' },
+    { q: 'How does classical decomposition estimate the trend of monthly data?', o: ['By the last value', 'By a moving average over exactly one year, which cancels out the seasonal pattern', 'By the maximum of each year', 'By the seasonal naive method'], a: 1, e: 'Averaging over a full cycle removes the seasonal ups and downs and leaves the trend (Figure 4).' },
+    { q: 'The ACF of monthly data has a clear peak at lag 12. What does this suggest?', o: ['The data is pure noise', 'There is no seasonality', 'The trend is decreasing', 'A yearly seasonal pattern: the value 12 months ago is informative'], a: 3, e: 'A peak at the seasonal lag is the fingerprint of seasonality (Figure 5).' },
+    { q: 'An AR model uses only the last 3 months to forecast monthly data with a yearly cycle. What goes wrong over a long horizon?', o: ['Nothing: 3 months are always enough', 'It cannot see last year, so its forecast fades to a flat line and misses the season', 'It overfits the seasonal pattern', 'It forecasts exactly the seasonal naive values'], a: 1, e: 'Without a lag of about 12 months, the yearly pattern is invisible to the model (Figure 6).' },
+    { q: 'Why do prediction intervals get wider further into the future?', o: ['Because the data gets noisier over time', 'Because the model is retrained', 'Because errors pile up: later forecasts are built on earlier, uncertain forecasts', 'They do not; they stay the same width'], a: 2, e: 'Recursive forecasts feed predictions back in, so uncertainty accumulates with the horizon (Figure 6).' },
+    { q: 'What is rolling-origin evaluation?', o: ['Repeatedly training on all data before a cut-off and testing on the period right after it, moving the cut-off forward', 'Testing on randomly chosen months', 'Training and testing on the same data', 'Evaluating only the last forecast'], a: 0, e: 'It mimics real forecasting several times and averages the errors (Figure 7).' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

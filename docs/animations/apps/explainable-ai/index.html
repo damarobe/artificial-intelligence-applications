@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explainable AI: Why Did the AI Decide That?</title>
+<style>
+:root{
+  --ink:#050916;--fg:#eef3ff;--dim:#9fb0d4;--ice:#cfe9ff;--cyan:#6ee8ff;--gold:#ffd166;--mint:#5cf2b0;--rose:#ff4f8c;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#050916;--fg:#eef3ff}}
+:root[data-theme="dark"]{--ink:#050916;--fg:#eef3ff}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--fg);overflow:hidden;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+#gl{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+#chap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);left:26px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);opacity:0;transition:opacity .5s}
+#chap .n{width:24px;height:24px;border-radius:50%;border:1px solid rgba(110,232,255,.55);display:grid;place-items:center;font-size:12px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;padding:0 6vw}
+.big{font-family:var(--serif);font-style:italic;font-weight:600;font-size:clamp(42px,8.8vw,124px);line-height:1.02;letter-spacing:-.02em;margin:0;
+  background:linear-gradient(100deg,#ffffff 15%,var(--cyan) 52%,var(--gold) 95%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.08em .1em}
+.big .l2{display:block;font-size:.42em;margin-top:.25em}
+.sub{font-size:clamp(17px,2.4vw,28px);font-weight:300;color:#dbe6ff;margin-top:.5em;max-width:46ch}
+.small{font-size:14px;color:var(--dim);margin-bottom:1.2em}
+#outro .big{font-size:clamp(36px,7.4vw,100px)}
+#cap{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 4.5vh);transform:translate(-50%,12px);width:min(92vw,980px);text-align:center;opacity:0;transition:opacity .45s ease,transform .45s ease}
+#cap.on{opacity:1;transform:translate(-50%,0)}
+#cap h2{margin:0 0 .3em;font-family:var(--serif);font-weight:600;font-size:clamp(21px,2.9vw,38px);text-shadow:0 2px 26px rgba(0,0,0,.7)}
+#cap p{margin:0 auto;max-width:72ch;font-size:clamp(14px,1.5vw,18px);color:var(--dim);line-height:1.45;text-shadow:0 1px 14px rgba(0,0,0,.8)}
+.lab{position:absolute;left:0;top:0;font-size:13px;white-space:nowrap;opacity:0;will-change:transform;text-shadow:0 1px 8px rgba(0,0,0,.95);font-variant-numeric:tabular-nums}
+#bar{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:3px;background:rgba(255,255,255,.06)}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold))}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(5,9,22,.15),rgba(5,9,22,.88));z-index:5;transition:opacity .9s;text-align:center;padding:0 6vw}
+#start.gone{opacity:0;pointer-events:none}
+button{pointer-events:auto;font:600 16px var(--sans);color:#06101c;padding:14px 28px;border-radius:999px;border:0;cursor:pointer;background:linear-gradient(100deg,var(--cyan),#ffe7a6);box-shadow:0 0 40px rgba(110,232,255,.35);margin-top:1.6em}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#end{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16vh);transform:translateX(-50%);z-index:5}
+#err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:8vw;color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui">
+  <div id="chap"><span class="n" id="chapN"></span><span id="chapT"></span></div>
+  <div class="stage" id="title"><h1 class="big">Explainable AI<span class="l2">Why Did the AI Decide That?</span></h1></div>
+  <div class="stage" id="outro"><h1 class="big">Trust needs reasons.</h1><div class="sub">Explainable AI turns &ldquo;computer says no&rdquo; into answers people can check, challenge and act on.</div></div>
+  <div id="labels"></div>
+  <div id="cap"><h2 id="capH"></h2><p id="capS"></p></div>
+  <div id="bar"><i id="barI"></i></div>
+</div>
+<div id="start"><div><div class="small">A 90-second film with sound</div><h1 class="big">Explainable AI<span class="l2">Why Did the AI Decide That?</span></h1><button id="play">Play film</button></div></div>
+<div id="end" hidden><button id="replay">Watch again</button></div>
+<div id="err">This film needs a browser with WebGL2 support.</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('gl');
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+if(!gl){$('err').style.display='grid';$('start').style.display='none';throw new Error('no webgl2');}
+const DUR=90;
+
+/* ---------- utilities ---------- */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ramp=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eo=x=>1-Math.pow(1-x,3);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const mix3=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
+const hexOf=c=>'#'+c.map(v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2,'0')).join('');
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rnd=mulberry32(1974);
+const gauss=()=>{let u=0;while(!u)u=rnd();const v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const sig=z=>1/(1+Math.exp(-z));
+const C={cyan:[.43,.91,1],gold:[1,.82,.4],green:[.36,.95,.69],pink:[1,.35,.6],ice:[.8,.9,1],violet:[.68,.58,1],white:[.92,.95,1],dark:[.08,.11,.24],red:[1,.32,.35],gray:[.55,.6,.72]};
+
+/* ---------- a real credit model, trained here ---------- */
+const FN=['Income','Debt-to-income','Credit history','Late payments','Loan amount'];
+const D=[];for(let i=0;i<2000;i++){const inc=clamp(Math.exp(Math.log(60)+gauss()*.4),18,200),dti=clamp(35+gauss()*10,8,65),hist=clamp(8+gauss()*5,0,30),late=Math.min(6,Math.floor(-Math.log(rnd())*.9)),amt=clamp(25+gauss()*10,3,70);
+  const z=-.3+.03*(inc-60)-.09*(dti-35)+.08*(hist-8)-.7*late-.02*(amt-25)+gauss()*.6;D.push({x:[inc,dti,hist,late,amt],y:rnd()<sig(z)?1:0});}
+const K=5,MU=[0,1,2,3,4].map(j=>D.reduce((s,p)=>s+p.x[j],0)/D.length),SD=[0,1,2,3,4].map(j=>Math.sqrt(D.reduce((s,p)=>s+(p.x[j]-MU[j])**2,0)/D.length));
+const WT=new Array(K).fill(0);let B0=0;
+for(let it=0;it<1500;it++){const g=new Array(K).fill(0);let gb=0;for(const p of D){let z=B0;for(let j=0;j<K;j++)z+=WT[j]*(p.x[j]-MU[j])/SD[j];const d=sig(z)-p.y;for(let j=0;j<K;j++)g[j]+=d*(p.x[j]-MU[j])/SD[j];gb+=d;}for(let j=0;j<K;j++)WT[j]-=.5*g[j]/D.length;B0-=.5*gb/D.length;}
+const ACC=D.filter(p=>{let z=B0;for(let j=0;j<K;j++)z+=WT[j]*(p.x[j]-MU[j])/SD[j];return(z>0)===(p.y===1);}).length/D.length;
+const contrib=(x,j)=>WT[j]*(x[j]-MU[j])/SD[j];
+const APP=[78,41,9,1,28];
+const CON=APP.map((_,j)=>contrib(APP,j)),ZA=B0+CON.reduce((a,b)=>a+b,0),PA=sig(ZA);
+const DTI_NEED=MU[1]+(-(ZA-CON[1]))/WT[1]*SD[1];
+const LATE0=ZA-CON[3]+contrib([0,0,0,0,0],3);
+const IMP=[0,1,2,3,4].map(j=>D.reduce((s,p)=>s+Math.abs(contrib(p.x,j)),0)/D.length);
+const ORDER=IMP.map((v,j)=>j).sort((a,b)=>IMP[b]-IMP[a]);
+const REASONS=CON.map((v,j)=>j).filter(j=>CON[j]<0).sort((a,b)=>CON[a]-CON[b]);
+const APPTXT=['Income: $78,000','Debt-to-income: 41%','Credit history: 9 years','Late payments: 1','Loan amount: $28,000'];
+const ROWTXT=['Income $78k','Debt-to-income 41%','Credit history 9 yrs','Late payments: 1','Loan amount $28k'];
+
+/* ---------- husky vs wolf pixel scene ---------- */
+const HW=32,HH=20,HP=[],HS=[];
+for(let y=0;y<HH;y++)for(let x=0;x<HW;x++){const px=x+.5,py=y+.5;let c,s=0;
+  if(py<11){c=mix3([.55,.7,.9],[.8,.88,.96],py/11);if((Math.abs(px-4)<2.2-(py-2)*.2&&py>2&&py<11)||(Math.abs(px-28)<2.6-(py-1)*.22&&py>1&&py<11))c=[.18,.36,.26];}
+  else{c=[.93,.95,1];s=1;if(((x*7+y*3)%11)===0)c=[.85,.9,.98];}
+  const bx=(px-16)/5.2,by=(py-12)/2.6;if(bx*bx+by*by<1){c=[.55,.57,.62];s=0;}
+  if(Math.hypot(px-21.5,py-9.5)<2.1){c=[.6,.62,.66];s=0;}if(Math.hypot(px-23.6,py-10.1)<1){c=[.88,.88,.9];s=0;}
+  if(Math.abs(px-20.6)<.6&&py>6.4&&py<8.4||Math.abs(px-22.4)<.6&&py>6.4&&py<8.4){c=[.45,.47,.52];s=0;}
+  for(const lx of[12.5,14.5,17.5,19.5])if(Math.abs(px-lx)<.6&&py>13&&py<17.5){c=[.5,.52,.58];s=0;}
+  if(Math.hypot(px-22,py-9.2)<.35)c=[.1,.1,.12];
+  HP.push(c);HS.push(s);}
+
+const SW=[];for(let i=0;i<90;i++)SW.push({a:rnd()*6.28,b:rnd()*6.28,w1:.04+rnd()*.11,w2:.03+rnd()*.09,sz:8+rnd()*14,al:.4+rnd()*.6,c:mix3(C.cyan,C.gold,rnd())});
+
+/* ---------- GL ---------- */
+function prog(vs,fs){const p=gl.createProgram();for(const [ty,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(ty);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+const pBg=prog(`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`,
+`#version 300 es
+precision highp float;
+uniform vec2 uRes;uniform float uTime;uniform vec3 uTint;uniform float uFlash;uniform float uGrid;
+out vec4 o;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes;
+  vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+  float t=uTime;
+  vec2 q=vec2(fbm(p*1.3+vec2(0.,t*.03)),fbm(p*1.3+vec2(5.2,-t*.025)));
+  float n=fbm(p*1.7+q*1.6+vec2(t*.02,0.));
+  vec3 col=mix(vec3(.010,.016,.040),vec3(.020,.035,.085),uv.y);
+  col+=uTint*pow(n,2.4)*.42;
+  float band=exp(-pow((p.y-.18*sin(p.x*1.8+t*.15)-.28)*2.6,2.));
+  col+=uTint*band*n*.16;
+  col+=vec3(.5,.3,1.)*pow(q.x,4.)*.05;
+  float lens=smoothstep(.012,0.,abs(length(p-vec2(.55*sin(t*.11),.25*cos(t*.13)))-.32));
+  col+=vec3(.4,.6,1.)*lens*.05*uGrid;
+  col+=uTint*uFlash*.18;
+  float v=smoothstep(1.3,.25,length(p*vec2(.85,1.15)));
+  col*=mix(.35,1.,v);
+  col+=(h(gl_FragCoord.xy+fract(t)*100.)-.5)*.02;
+  o=vec4(col,1.);
+}`);
+const pTri=prog(`#version 300 es
+layout(location=0) in vec2 aPos;layout(location=1) in vec4 aCol;
+uniform vec2 uRes;out vec4 vCol;
+void main(){vec2 c=aPos/uRes*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);vCol=aCol;}`,
+`#version 300 es
+precision mediump float;in vec4 vCol;out vec4 o;void main(){o=vCol;}`);
+const pPt=prog(`#version 300 es
+layout(location=0) in vec2 aPos;layout(location=1) in vec4 aCol;layout(location=2) in float aSize;
+uniform vec2 uRes;uniform float uMax;out vec4 vCol;
+void main(){vec2 c=aPos/uRes*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);gl_PointSize=min(aSize,uMax);vCol=aCol;}`,
+`#version 300 es
+precision mediump float;in vec4 vCol;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;
+  float core=smoothstep(.17,.11,r);float halo=exp(-r*5.5)*.6*(1.-r);
+  vec3 c=mix(vCol.rgb,vec3(1.),core*.5);
+  o=vec4(c,(core+halo)*vCol.a);}`);
+const U={bRes:gl.getUniformLocation(pBg,'uRes'),bTime:gl.getUniformLocation(pBg,'uTime'),bTint:gl.getUniformLocation(pBg,'uTint'),bFlash:gl.getUniformLocation(pBg,'uFlash'),bGrid:gl.getUniformLocation(pBg,'uGrid'),
+  tRes:gl.getUniformLocation(pTri,'uRes'),pRes:gl.getUniformLocation(pPt,'uRes'),pMax:gl.getUniformLocation(pPt,'uMax')};
+const PMAX=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]||64;
+const emptyVAO=gl.createVertexArray();
+const triVAO=gl.createVertexArray(),triBuf=gl.createBuffer();
+gl.bindVertexArray(triVAO);gl.bindBuffer(gl.ARRAY_BUFFER,triBuf);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,24,0);
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,8);
+const ptVAO=gl.createVertexArray(),ptBuf=gl.createBuffer();
+gl.bindVertexArray(ptVAO);gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,28,0);
+gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.FLOAT,false,28,8);
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);
+gl.bindVertexArray(null);
+
+class Batch{
+  constructor(st){this.st=st;this.d=new Float32Array(st*40000);this.n=0;}
+  reset(){this.n=0;}
+  ens(k){if((this.n+k)*this.st>this.d.length){const nd=new Float32Array(Math.max(this.d.length*2,(this.n+k)*this.st));nd.set(this.d);this.d=nd;}}
+  v(x,y,r,g,b,a){this.ens(1);const o=this.n*6,d=this.d;d[o]=x;d[o+1]=y;d[o+2]=r;d[o+3]=g;d[o+4]=b;d[o+5]=a;this.n++;}
+  p(x,y,s,r,g,b,a){if(a<=.003)return;this.ens(1);const o=this.n*7,d=this.d;d[o]=x;d[o+1]=y;d[o+2]=s;d[o+3]=r;d[o+4]=g;d[o+5]=b;d[o+6]=a;this.n++;}
+}
+const fillB=new Batch(6),lineF=new Batch(6),ptsB=new Batch(7);
+function poly(b,P,w,c,a){
+  const n=P.length>>1;if(n<2||a<=.002)return;const hw=w/2;
+  const nx=new Float32Array(n),ny=new Float32Array(n);
+  for(let i=0;i<n;i++){const i0=Math.max(i-1,0),i1=Math.min(i+1,n-1);const dx=P[i1*2]-P[i0*2],dy=P[i1*2+1]-P[i0*2+1];const l=Math.hypot(dx,dy)||1;nx[i]=-dy/l;ny[i]=dx/l;}
+  const r=c[0],g=c[1],bb=c[2];
+  for(let i=0;i<n-1;i++){const j=i+1;
+    const xi=P[i*2],yi=P[i*2+1],xj=P[j*2],yj=P[j*2+1];
+    const Lix=xi+nx[i]*hw,Liy=yi+ny[i]*hw,Rix=xi-nx[i]*hw,Riy=yi-ny[i]*hw;
+    const Ljx=xj+nx[j]*hw,Ljy=yj+ny[j]*hw,Rjx=xj-nx[j]*hw,Rjy=yj-ny[j]*hw;
+    b.v(Lix,Liy,r,g,bb,0);b.v(xi,yi,r,g,bb,a);b.v(Ljx,Ljy,r,g,bb,0);
+    b.v(xi,yi,r,g,bb,a);b.v(xj,yj,r,g,bb,a);b.v(Ljx,Ljy,r,g,bb,0);
+    b.v(xi,yi,r,g,bb,a);b.v(Rix,Riy,r,g,bb,0);b.v(xj,yj,r,g,bb,a);
+    b.v(Rix,Riy,r,g,bb,0);b.v(Rjx,Rjy,r,g,bb,0);b.v(xj,yj,r,g,bb,a);
+  }
+}
+function glowLine(b,P,c,a,s=1){poly(b,P,26*s,c,.10*a);poly(b,P,8*s,c,.45*a);poly(b,P,3*s,mix3(c,[1,1,1],.35),.95*a);}
+function fillRect(b,x0,y0,x1,y1,c,a){if(a<=.002)return;const[r,g,bb]=c;b.v(x0,y0,r,g,bb,a);b.v(x1,y0,r,g,bb,a);b.v(x1,y1,r,g,bb,a);b.v(x0,y0,r,g,bb,a);b.v(x1,y1,r,g,bb,a);b.v(x0,y1,r,g,bb,a);}
+function rectLine(b,x0,y0,x1,y1,w,c,a){poly(b,[x0,y0,x1,y0,x1,y1,x0,y1,x0,y0],w,c,a);}
+function circle(b,cx,cy,rad,w,c,a){if(a<=.002)return;const P=[];for(let i=0;i<=40;i++){const t=i/40*6.2832;P.push(cx+Math.cos(t)*rad,cy+Math.sin(t)*rad);}poly(b,P,w,c,a);}
+function seg(x0,y0,x1,y1,n){const P=[];for(let i=0;i<=n;i++)P.push(lerp(x0,x1,i/n),lerp(y0,y1,i/n));return P;}
+function dashed(b,P,dash,gap,w,c,a){let acc=0,run=[];const per=dash+gap,n=P.length>>1;
+  for(let i=0;i<n;i++){if(i>0)acc+=Math.hypot(P[i*2]-P[i*2-2],P[i*2+1]-P[i*2-1]);
+    if(acc%per<dash)run.push(P[i*2],P[i*2+1]);else{if(run.length>=4)poly(b,run,w,c,a);run=[];}}
+  if(run.length>=4)poly(b,run,w,c,a);}
+function arrowHead(b,x0,y0,x1,y1,c,a,s=9){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;poly(b,[x1-ux*s-uy*s*.6,y1-uy*s+ux*s*.6,x1,y1,x1-ux*s+uy*s*.6,y1-uy*s-ux*s*.6],2.2,c,a);}
+function arrow(b,x0,y0,x1,y1,w,c,a){poly(b,[x0,y0,x1,y1],w,c,a);arrowHead(b,x0,y0,x1,y1,c,a);}
+
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,1.75);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+function drawTris(b,add){if(!b.n)return;gl.useProgram(pTri);gl.uniform2f(U.tRes,W,H);gl.bindVertexArray(triVAO);gl.bindBuffer(gl.ARRAY_BUFFER,triBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,b.d.subarray(0,b.n*6),gl.DYNAMIC_DRAW);gl.blendFunc(gl.SRC_ALPHA,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,b.n);}
+function drawPts(b){if(!b.n)return;gl.useProgram(pPt);gl.uniform2f(U.pRes,W,H);gl.uniform1f(U.pMax,PMAX);gl.bindVertexArray(ptVAO);gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,b.d.subarray(0,b.n*7),gl.DYNAMIC_DRAW);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.drawArrays(gl.POINTS,0,b.n);}
+
+/* ---------- timeline text ---------- */
+const DN=Math.floor(DTI_NEED);
+const CAPS=[
+ [0,'',''],
+ [7.5,'Computer says no','An applicant asks a bank for a loan. An AI model scores the application and denies it.'],
+ [12,'Inside a black box','Complex models weigh many signals at once. Even their builders may not know why one decision came out the way it did.'],
+ [17.5,'Reasons are required','In the US, the Equal Credit Opportunity Act requires lenders to state the specific main reasons for a denial, even when an algorithm made the call.'],
+ [23.5,'Not only in the US','In the EU, people subject to certain automated decisions have a right to meaningful information about the logic involved.'],
+ [30.5,'Explaining one decision','This credit model was trained in your browser on 2,000 synthetic applicants. Its score splits into one contribution per factor.'],
+ [36.5,'From average to this applicant','Start from an average applicant. Each factor pushes the score up or down. Here, debt and a late payment pull it below the line.'],
+ [42,'Reasons a person can read','The largest negative contributions become the reasons on the denial letter.'],
+ [46.5,'What would change the outcome?','A counterfactual explanation finds the smallest change that flips the decision.'],
+ [51.5,'Advice you can act on','With a debt-to-income ratio of '+DN+'% or lower, this same applicant would be approved.'],
+ [56.5,'The big picture','Averaged over all 2,000 applicants: which factors move this model\u2019s decisions the most?'],
+ [60.5,'Global and local','Global explanations describe the whole model. Local explanations justify one decision. Both are needed.'],
+ [64.5,'Explanations catch shortcuts','In a 2016 experiment, the explanation method LIME revealed that a husky-versus-wolf classifier was really detecting snow.'],
+ [70,'A dangerous pattern','A pneumonia risk model learned that asthma lowers the risk of death. Asthma patients had simply received intensive care sooner.'],
+ [73.6,'Caught in time','Because that model was interpretable, doctors spotted the flaw before it could send asthma patients home.'],
+ [76.5,'The toolbox','Feature attributions such as SHAP, local surrogate models such as LIME, saliency maps, and counterfactuals.'],
+ [80.5,'Handle with care','Explanations are simplified views of a model. For high-stakes decisions, models that are interpretable by design are often safer.'],
+ [84,'','']
+];
+const CHAPS=[[0,0,''],[7,1,'The black box'],[17,2,'The right to reasons'],[30,3,'Local explanation'],[46,4,'Counterfactuals'],[56,5,'Global explanation'],[64,6,'Catching shortcuts'],[76,7,'Tools and limits'],[84,0,'']];
+const TINT=[[0,[.4,.5,1]],[7,[1,.4,.45]],[17,[.6,.55,1]],[30,[.35,.8,1]],[46,[.3,1,.7]],[56,[.6,.5,1]],[64,[1,.7,.35]],[76,[.4,.6,1]],[84,[.45,.5,1]]];
+const FLASH=[[10.8,.7],[40.5,.4],[52.6,.7],[66.5,.5],[72,.5],[84,1]];
+function tintAt(t){let c=TINT[0][1];for(let i=1;i<TINT.length;i++){if(t>=TINT[i][0])c=mix3(TINT[i-1][1],TINT[i][1],ease(ramp(t,TINT[i][0],TINT[i][0]+2)));}return c;}
+function flashAt(t){let s=0;for(const[ft,k]of FLASH){const d=t-ft;if(d>0&&d<2)s+=k*Math.exp(-d*5);}return s;}
+
+/* ---------- audio ---------- */
+let AC=null,master,musicBus,sfxBus,NB;
+function impulse(dur,dec){const n=Math.floor(AC.sampleRate*dur),b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,dec);}return b;}
+function initAudio(){
+  if(AC)return;const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  try{AC=new Ctx();}catch(e){AC=null;return;}
+  master=AC.createGain();master.gain.value=.85;
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.2;
+  master.connect(comp);comp.connect(AC.destination);
+  const rev=AC.createConvolver();rev.buffer=impulse(3,2.6);const rg=AC.createGain();rg.gain.value=.32;rev.connect(rg);rg.connect(master);
+  musicBus=AC.createGain();musicBus.gain.value=.5;musicBus.connect(master);const ms=AC.createGain();ms.gain.value=.55;musicBus.connect(ms);ms.connect(rev);
+  sfxBus=AC.createGain();sfxBus.gain.value=.75;sfxBus.connect(master);const ss=AC.createGain();ss.gain.value=.4;sfxBus.connect(ss);ss.connect(rev);
+  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const O=(type,fr)=>{const o=AC.createOscillator();o.type=type;o.frequency.value=fr;return o;};
+const G=v=>{const g=AC.createGain();g.gain.value=v;return g;};
+const F=(type,fr,q=.7)=>{const x=AC.createBiquadFilter();x.type=type;x.frequency.value=fr;x.Q.value=q;return x;};
+function N(at,dur){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;s.start(at,Math.random()*1.5);s.stop(at+dur+.05);return s;}
+function perc(g,at,a,peak,d){g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(peak,at+a);g.gain.exponentialRampToValueAtTime(.0001,at+a+d);g.gain.setValueAtTime(0,at+a+d+.01);}
+function pad(notes,at,dur,vol=.065){
+  const fl=F('lowpass',600,.6);fl.frequency.setValueAtTime(500,at);fl.frequency.linearRampToValueAtTime(1500,at+dur*.55);fl.frequency.linearRampToValueAtTime(650,at+dur+.4);
+  const g=G(0);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+Math.min(.7,dur*.4));g.gain.setValueAtTime(vol,at+Math.max(.7,dur-.3));g.gain.linearRampToValueAtTime(0,at+dur+.5);
+  fl.connect(g);g.connect(musicBus);
+  for(const n of notes)for(const dt of[-8,8]){const o=O('sawtooth',mtof(n));o.detune.value=dt;o.connect(fl);o.start(at);o.stop(at+dur+.6);}
+}
+function pluck(m,at,vol,dec=.28){const o=O('triangle',mtof(m)),o2=O('sine',mtof(m)*2),fl=F('lowpass',2800),g=G(0);o.connect(fl);o2.connect(G(.3)).connect(fl);fl.connect(g);g.connect(musicBus);perc(g,at,.004,vol,dec);o.start(at);o2.start(at);o.stop(at+dec+.1);o2.stop(at+dec+.1);}
+function bass(m,at,dur,vol=.22){const fl=F('lowpass',380,1.2),g=G(0),o=O('sine',mtof(m)),o2=O('sawtooth',mtof(m));o.connect(fl);o2.connect(G(.25)).connect(fl);fl.connect(g);g.connect(musicBus);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(vol*.5,at+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.start(at);o2.start(at);o.stop(at+dur+.05);o2.stop(at+dur+.05);}
+function kick(at,vol=.5){const o=O('sine',140),g=G(0);o.frequency.setValueAtTime(140,at);o.frequency.exponentialRampToValueAtTime(42,at+.13);o.connect(g);g.connect(master);perc(g,at,.002,vol,.38);o.start(at);o.stop(at+.45);}
+function hat(at,vol=.05){const g=G(0);N(at,.07).connect(F('highpass',7500)).connect(g);g.connect(musicBus);perc(g,at,.001,vol,.045);}
+function clap(at,vol=.1){const g=G(0);N(at,.2).connect(F('bandpass',1600,.8)).connect(g);g.connect(musicBus);perc(g,at,.002,vol,.14);}
+function pop(at,fr,vol=.2){const o=O('sine',fr),g=G(0);o.frequency.setValueAtTime(fr*1.9,at);o.frequency.exponentialRampToValueAtTime(fr,at+.05);o.connect(g);g.connect(sfxBus);perc(g,at,.003,vol,.2);o.start(at);o.stop(at+.3);}
+function tick(at,vol=.08){const g=G(0);N(at,.05).connect(F('bandpass',3500,2)).connect(g);g.connect(sfxBus);perc(g,at,.001,vol,.03);}
+function whoosh(at,dur=1.2,vol=.22){const fl=F('bandpass',250,1.4),g=G(0);N(at,dur).connect(fl).connect(g);g.connect(sfxBus);
+  fl.frequency.setValueAtTime(250,at);fl.frequency.exponentialRampToValueAtTime(2800,at+dur*.55);fl.frequency.exponentialRampToValueAtTime(500,at+dur);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+dur*.55);g.gain.linearRampToValueAtTime(0,at+dur);}
+function thud(at,vol=.5){const o=O('sine',120),g=G(0);o.frequency.setValueAtTime(120,at);o.frequency.exponentialRampToValueAtTime(36,at+.45);o.connect(g);g.connect(sfxBus);perc(g,at,.004,vol,.7);o.start(at);o.stop(at+.8);
+  const g2=G(0);N(at,.3).connect(F('lowpass',400)).connect(g2);g2.connect(sfxBus);perc(g2,at,.002,vol*.4,.25);}
+function chime(at,fr,vol=.1){[[1,1],[2,.5],[3.01,.25],[4.2,.15]].forEach(([m,k],j)=>{const o=O('sine',fr*m),g=G(0);o.connect(g);g.connect(sfxBus);const d=2.2/(1+j*.6);perc(g,at,.004,vol*k,d);o.start(at);o.stop(at+d+.1);});}
+function buzz(at,vol=.12,dur=.3){const fl=F('lowpass',1100,3),g=G(0);fl.connect(g);g.connect(sfxBus);for(const fr of[92,97]){const o=O('sawtooth',fr);o.frequency.setValueAtTime(fr,at);o.frequency.linearRampToValueAtTime(fr*.9,at+dur);o.connect(fl);o.start(at);o.stop(at+dur+.05);}
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.01);g.gain.setValueAtTime(vol,at+dur*.7);g.gain.linearRampToValueAtTime(0,at+dur);}
+function riser(at,dur,vol=.2){const fl=F('bandpass',300,3),g=G(0);N(at,dur).connect(fl).connect(g);g.connect(sfxBus);fl.frequency.setValueAtTime(300,at);fl.frequency.exponentialRampToValueAtTime(7000,at+dur);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+dur);g.gain.linearRampToValueAtTime(0,at+dur+.05);}
+function impact(at,vol=.5){const o=O('sine',110),g=G(0);o.frequency.setValueAtTime(110,at);o.frequency.exponentialRampToValueAtTime(28,at+.6);o.connect(g);g.connect(sfxBus);perc(g,at,.005,vol,1.4);o.start(at);o.stop(at+1.5);
+  const fl=F('lowpass',4000),g2=G(0);N(at,1.3).connect(fl).connect(g2);g2.connect(sfxBus);fl.frequency.setValueAtTime(4000,at);fl.frequency.exponentialRampToValueAtTime(150,at+1.2);perc(g2,at,.003,vol*.5,1.2);}
+function glide(at,dur,fs,vol=.035){for(const [m,k] of[[1,1],[1.5,.35]]){const o=O('sine',fs[0]*m),g=G(0);o.frequency.setValueAtTime(fs[0]*m,at);for(let i=1;i<fs.length;i++)o.frequency.exponentialRampToValueAtTime(fs[i]*m,at+dur*i/(fs.length-1));
+  o.connect(g);g.connect(sfxBus);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol*k,at+Math.min(.3,dur*.3));g.gain.setValueAtTime(vol*k,at+dur*.7);g.gain.linearRampToValueAtTime(0,at+dur);o.start(at);o.stop(at+dur+.05);}}
+function stamp(at){thud(at,.45);const g=G(0);N(at,.1).connect(F('bandpass',900,1)).connect(g);g.connect(sfxBus);perc(g,at,.002,.2,.08);}
+function finalChord(at){pad([50,62,65,69,74,76],at,4.8,.07);bass(38,at,4.5,.25);chime(at,880,.08);chime(at+.3,1319,.06);}
+
+const STEP=60/98/4,BAR=16*STEP;
+const PROG=[[62,65,69,50],[62,67,71,43],[60,64,69,45],[60,64,67,48]];
+function music(s,at){
+  const tt=s*STEP;if(tt>=83.9)return;
+  const bar=Math.floor(s/16),pos=s%16;const w=(a,b)=>tt>=a&&tt<b;const ch=PROG[bar%4];
+  if(pos===0)pad([ch[0],ch[1],ch[2],ch[0]+12],at,Math.min(BAR+.1,84.2-tt),tt<7?.055:.065);
+  if(w(7,17)){if(pos%4===0)pluck(ch[(pos/4)%3]+24,at,.05,.7);}
+  else if(w(17,83.9)){if(w(30,46)||w(76,84))pluck(ch[pos%3]+12+12*((pos>>2)%2),at,.045,.14);else if(pos%2===0)pluck(ch[[0,1,2,1,0,2,1,2][pos/2]]+12,at,.065,.3);}
+  if(w(12,83.9)&&(pos===0||pos===6||pos===8))bass(ch[3],at,pos===6?.25:.8,.21);
+  const k4=pos%4===0,k8=pos%8===0;
+  if((w(12,30)||w(56,64))&&k8)kick(at,.42);
+  if((w(30,56)||w(64,83.9))&&k4)kick(at,.48);
+  if((w(17,30)||w(56,64))&&pos%4===2)hat(at,.035);
+  if((w(30,56)||w(64,83.9))&&pos%2===1)hat(at,.028);
+  if((w(46,56)||w(76,83.9))&&(pos===4||pos===12))clap(at,.09);
+}
+const PENT=[62,65,67,69,72,74,77,79];
+const SFX=[];
+(function(){
+  const A=(t,fn)=>SFX.push([t,fn]);
+  A(.1,at=>impact(at,.35));A(.8,at=>chime(at,587,.07));A(1.3,at=>chime(at,880,.05));
+  A(6.6,at=>whoosh(at,1.3,.2));for(let i=0;i<5;i++)A(8+i*.25,at=>tick(at,.07));A(9.4,at=>glide(at,1.2,[300,500],.02));A(10.8,at=>stamp(at));A(11.2,at=>buzz(at,.08,.35));
+  for(let i=0;i<4;i++)A(12.6+i*.5,at=>pop(at,mtof(PENT[i]-12),.07));
+  A(16.8,at=>whoosh(at,1.2,.2));A(18.4,at=>chime(at,mtof(PENT[4]),.07));for(let i=0;i<3;i++)A(19.4+i*.6,at=>tick(at,.08));A(24,at=>chime(at,mtof(PENT[5]),.06));
+  A(29.8,at=>whoosh(at,1.2,.2));A(31.4,at=>pop(at,mtof(PENT[3]),.1));
+  for(let j=0;j<5;j++)A(37+j*.75,at=>CON[j]>0?pop(at,mtof(PENT[5+(j%2)]),.11):pop(at,mtof(PENT[1]),.11));A(41,at=>thud(at,.3));A(42.4,at=>chime(at,mtof(PENT[4]),.07));
+  A(45.8,at=>whoosh(at,1.2,.2));A(47.5,at=>glide(at,5,[200,300,420],.025));A(52.6,at=>chime(at,mtof(PENT[6]),.11));A(52.9,at=>chime(at,mtof(PENT[7]),.08));
+  A(55.8,at=>whoosh(at,1.2,.2));for(let i=0;i<5;i++)A(57.2+i*.4,at=>pop(at,mtof(PENT[6-i]),.09));
+  A(63.8,at=>whoosh(at,1.2,.2));A(66.5,at=>glide(at,1.5,[400,800],.025));A(67,at=>buzz(at,.06,.3));
+  A(70.4,at=>pop(at,mtof(PENT[3]),.1));A(71.6,at=>buzz(at,.08,.4));A(73.8,at=>chime(at,mtof(PENT[5]),.08));
+  A(75.8,at=>whoosh(at,1.2,.2));for(let i=0;i<4;i++)A(77+i*.45,at=>pop(at,mtof(PENT[i+3]),.1));
+  A(82.6,at=>riser(at,1.4));A(84,at=>impact(at,.6));A(84,at=>finalChord(at));
+  SFX.sort((a,b)=>a[0]-b[0]);
+})();
+
+/* ---------- playback ---------- */
+let playing=false,t0=0,filmT=0,nextStep=0,sfxI=0;
+const nowA=()=>AC?AC.currentTime:performance.now()/1000;
+function sched(){
+  if(!playing||!AC)return;
+  const now=nowA()-t0,hz=now+.25;
+  while(nextStep*STEP<hz&&nextStep*STEP<DUR){music(nextStep,t0+nextStep*STEP);nextStep++;}
+  while(sfxI<SFX.length&&SFX[sfxI][0]<hz){const[tt,fn]=SFX[sfxI++];if(tt>=now-.05)fn(t0+tt);}
+}
+setInterval(sched,25);
+function start(){
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  if(AC){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setValueAtTime(.85,AC.currentTime);}
+  t0=nowA()+.15;nextStep=0;sfxI=0;filmT=0;playing=true;capCur=-1;chapCur=-1;
+  $('start').classList.add('gone');$('end').hidden=true;sched();
+}
+$('play').addEventListener('click',start);
+$('replay').addEventListener('click',start);
+addEventListener('keydown',e=>{if(!playing&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();start();}});
+
+/* ---------- DOM helpers ---------- */
+const capEl=$('cap'),capH=$('capH'),capS=$('capS'),chapEl=$('chap');
+let capCur=-1,capTO=0,chapCur=-1;
+const labs={},labRoot=$('labels');let seen=new Set();
+function lab(id,txt,x,y,a,col,anc,size){if(a<=.01)return;let e=labs[id];if(!e){e=document.createElement('div');e.className='lab';labRoot.appendChild(e);labs[id]=e;e._t='';e._a=-1;}
+  seen.add(id);
+  if(e._t!==txt){e.textContent=txt;e._t=txt;}
+  e.style.opacity=a.toFixed(3);e._a=a;if(col&&e._c!==col){e.style.color=col;e._c=col;}
+  const fs=size?Math.round(size)+'px':'';if(e._fs!==fs){e.style.fontSize=fs;e.style.fontWeight=size&&size>14?'600':'';e._fs=fs;}
+  const tr=anc==='l'?'0%,-50%':anc==='r'?'-100%,-50%':'-50%,-50%';
+  e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${tr})`;}
+function labEnd(){for(const id in labs){if(!seen.has(id)&&labs[id]._a!==0){labs[id].style.opacity=0;labs[id]._a=0;}}seen=new Set();}
+function updateText(t){
+  let ci=0;for(let i=0;i<CAPS.length;i++)if(t>=CAPS[i][0])ci=i;
+  if(ci!==capCur){capCur=ci;capEl.classList.remove('on');clearTimeout(capTO);const[,hd,sb]=CAPS[ci];capTO=setTimeout(()=>{capH.textContent=hd;capS.textContent=sb;if(hd)capEl.classList.add('on');},340);}
+  let hi=0;for(let i=0;i<CHAPS.length;i++)if(t>=CHAPS[i][0])hi=i;
+  if(hi!==chapCur){chapCur=hi;chapEl.style.opacity=0;const[,n,txt]=CHAPS[hi];setTimeout(()=>{$('chapN').textContent=n;$('chapT').textContent=txt;chapEl.style.opacity=txt?.9:0;},300);}
+  $('title').style.opacity=(ramp(t,.6,1.8)*(1-ramp(t,5.6,6.6))).toFixed(3);
+  $('title').style.transform=`scale(${(1+t*.012).toFixed(4)})`;
+  $('outro').style.opacity=ramp(t,84.3,85.4).toFixed(3);
+  $('barI').style.width=(t/DUR*100).toFixed(2)+'%';
+}
+
+/* ---------- render ---------- */
+function card(x,y,w,h,col,a){fillRect(fillB,x-w/2,y-h/2,x+w/2,y+h/2,[.1,.13,.28],.92*a);rectLine(lineF,x-w/2,y-h/2,x+w/2,y+h/2,1.6,col,.8*a);}
+function render(t,clock){
+  if(cv.clientWidth!==W||cv.clientHeight!==H||cv.width!==Math.round(W*DPR))resize();
+  fillB.reset();lineF.reset();ptsB.reset();
+  const land=W>=H*1.05;
+  const pw=land?Math.min(W*.86,H*1.6):W*.94,ph=Math.min(pw*.5,H*.5);
+  const cx=W/2,cy=land?H*.44:H*.4,L=cx-pw/2,R=cx+pw/2;
+  const introK=1-ramp(t,6.5,8.5),netK=Math.max(introK,ramp(t,84,86.5));
+  const dim='#9fb0d4',ice='#cfe9ff',gold='#ffd166',mint='#5cf2b0',pinkH='#ff7aa8',redH='#ff6b6b',cyanH='#6ee8ff';
+  const fs=clamp(pw/62,11,15);
+
+  /* ambient swarm */
+  const sx=[],sy=[];
+  for(let i=0;i<SW.length;i++){const s=SW[i];const x=W*(.5+.46*Math.sin(s.a+clock*s.w1)),y=H*(.5+.42*Math.sin(s.b+clock*s.w2));sx.push(x);sy.push(y);
+    ptsB.p(x,y,s.sz*DPR*lerp(.6,1,netK),s.c[0],s.c[1],s.c[2],lerp(.07,.6,netK)*s.al);}
+  if(netK>.01){const md=Math.min(W,H)*.2;for(let i=0;i<SW.length;i++)for(let j=i+1;j<SW.length;j++){const d=Math.hypot(sx[i]-sx[j],sy[i]-sy[j]);if(d<md)poly(lineF,[sx[i],sy[i],sx[j],sy[j]],2,[.45,.6,1],(1-d/md)*.22*netK);}}
+
+  /* ===== 1. black box ===== */
+  const bA=ramp(t,7.2,8)*(1-ramp(t,16.6,17.4));
+  if(bA>0){const aw=land?Math.min(pw*.28,280):pw*.7,ah=fs*9.5,ax=land?L+aw/2+pw*.02:cx,ay=land?cy:cy-ph*.72;
+    card(ax,ay,aw,ah,C.cyan,bA);lab('ah','Loan application',ax,ay-ah/2+fs*1.4,bA,cyanH,'c',fs*1.1);
+    APPTXT.forEach((s,i)=>lab('at'+i,s,ax-aw/2+14,ay-ah/2+fs*3.2+i*fs*1.35,bA*ramp(t,8+i*.25,8.3+i*.25),ice,'l',fs*.95));
+    const bx=land?cx+pw*.08:cx,by=land?cy:cy+ph*.1,bs=Math.min(ph*.5,pw*.16),off=bs*.22;
+    const fr=[[bx-bs/2,by-bs/2],[bx+bs/2,by-bs/2],[bx+bs/2,by+bs/2],[bx-bs/2,by+bs/2]],bk=fr.map(([x,y])=>[x+off,y-off]);
+    fillRect(fillB,bx-bs/2,by-bs/2,bx+bs/2,by+bs/2,[.03,.04,.08],.97*bA);
+    for(let i=0;i<4;i++){poly(lineF,[fr[i][0],fr[i][1],fr[(i+1)%4][0],fr[(i+1)%4][1]],2,C.violet,.8*bA);poly(lineF,[bk[i][0],bk[i][1],bk[(i+1)%4][0],bk[(i+1)%4][1]],1.4,C.violet,.4*bA);poly(lineF,[fr[i][0],fr[i][1],bk[i][0],bk[i][1]],1.4,C.violet,.5*bA);}
+    lab('bb','AI model',bx,by,bA,'#c2b4ff','c',fs*1.2);
+    if(land){const u=((t-8.5)*.8)%1;if(t>8.5&&t<10.8)ptsB.p(lerp(ax+aw/2,bx-bs/2,u),ay,16*DPR,C.cyan[0],C.cyan[1],C.cyan[2],bA);arrow(lineF,ax+aw/2+6,ay,bx-bs/2-8,ay,1.6,[.7,.8,1],.5*bA);}
+    const dA=bA*ramp(t,10.8,11.1);if(dA>0){const dx=land?R-pw*.13:cx,dy=land?cy:cy+ph*.72,sc=1+.4*Math.exp(-(t-10.8)*6);rectLine(lineF,dx-pw*.1*sc,dy-fs*1.8*sc,dx+pw*.1*sc,dy+fs*1.8*sc,3,C.red,dA);lab('den','DENIED',dx,dy,dA,redH,'c',fs*2*sc);
+      if(land)arrow(lineF,bx+bs/2+off+6,by,dx-pw*.1-8,dy,1.6,[.7,.8,1],.5*dA);lab('pr',`approval probability ${Math.round(PA*100)}%`,dx,dy+fs*3,dA*.9,dim,'c',fs*.9);}
+    const qa=bA*ramp(t,12.4,13);if(qa>0)[[-1,-1],[1,-.6],[-.7,.8],[.9,.9]].forEach(([u,v],i)=>lab('q'+i,'?',bx+u*bs*.75,by+v*bs*.75,qa*(.6+.4*Math.sin(clock*3+i)),gold,'c',fs*2.2));}
+
+  /* ===== 2. right to reasons ===== */
+  const rA=ramp(t,17.2,18)*(1-ramp(t,29.6,30.4));
+  if(rA>0){const dw=land?Math.min(pw*.42,420):pw*.9,dh=land?ph*.95:ph*.85,dx=land?cx-pw*.2:cx,dy=land?cy:cy-ph*.45;
+    card(dx,dy,dw,dh,C.gold,rA);lab('dt','Notice of adverse action',dx,dy-dh/2+fs*1.6,rA,gold,'c',fs*1.15);poly(lineF,[dx-dw*.4,dy-dh/2+fs*2.8,dx+dw*.4,dy-dh/2+fs*2.8],1,C.gold,.5*rA);
+    lab('dl','Principal reasons for denial:',dx-dw*.42,dy-dh/2+fs*4.2,rA,ice,'l',fs);
+    const rs=['1. ____________','2. ____________','3. ____________'];rs.forEach((s,i)=>lab('dr'+i,s,dx-dw*.38,dy-dh/2+fs*(6+i*1.6),rA*ramp(t,19.4+i*.6,19.7+i*.6),dim,'l',fs));
+    lab('dq','required, even when an algorithm decided',dx,dy+dh/2-fs*1.5,rA*ramp(t,21,21.5),pinkH,'c',fs*.9);
+    const ea=rA*ramp(t,23.6,24.2);if(ea>0){const ex=land?cx+pw*.25:cx,ey=land?cy:cy+ph*.55,ew=land?Math.min(pw*.4,380):pw*.9;
+      card(ex,ey,ew,fs*6,C.cyan,ea);lab('eu1','US: Equal Credit Opportunity Act',ex,ey-fs*1.4,ea,cyanH,'c',fs);lab('eu2','EU: rights around automated decisions (GDPR)',ex,ey+fs*.2,ea,cyanH,'c',fs);lab('eu3','both push for decisions people can understand',ex,ey+fs*1.8,ea*.85,dim,'c',fs*.85);}}
+
+  /* ===== 3. waterfall ===== */
+  const wA=ramp(t,30.2,31)*(1-ramp(t,45.6,46.4));
+  const cfA=ramp(t,46.2,47)*(1-ramp(t,55.6,56.4));
+  if(wA>0||cfA>0){const A2=Math.max(wA,cfA);const lw=land?pw*.24:pw*.36,x0=L+lw+10,x1=R-pw*.05,zmin=-2.4,zmax=1.6,X=z=>lerp(x0,x1,(z-zmin)/(zmax-zmin)),rows=7,rh=Math.min(ph*.13,40),y0=cy-rh*3.6;
+    const dtiNow=cfA>0?lerp(APP[1],DTI_NEED-.3,ease(ramp(t,47.5,52.4))):APP[1];const cd=WT[1]*(dtiNow-MU[1])/SD[1];const con=CON.slice();if(cfA>0)con[1]=cd;
+    const zF=B0+con.reduce((a,b)=>a+b,0),appr=zF>0;
+    dashed(lineF,seg(X(0),y0-rh*.8,X(0),y0+rh*(rows-.3),40),6,5,2,C.gold,A2);lab('thl','approve \u2192',X(0)+6,y0-rh*.9,A2,gold,'l',fs*.9);lab('thr','\u2190 deny',X(0)-6,y0-rh*.9,A2,pinkH,'r',fs*.9);
+    let cum=B0;
+    const draw=(i,label,z0,z1,col,a,bold)=>{const y=y0+i*rh;lab('wl'+i,label,x0-10,y,a,bold?'#ffffff':ice,'r',fs*(bold?1.05:.95));const xa=X(Math.min(z0,z1)),xb=X(Math.max(z0,z1));fillRect(fillB,xa,y-rh*.32,Math.max(xb,xa+2),y+rh*.32,col,.85*a);
+      return y;};
+    {const a=A2*ramp(t,31.4,31.8);draw(0,'Average applicant',zmin,B0,C.gray,a,true);lab('wv0',`${Math.round(sig(B0)*100)}% approval`,X(B0)+8,y0,a,dim,'l',fs*.85);}
+    for(let j=0;j<5;j++){const ts=37+j*.75,a=cfA>0?A2:A2*ramp(t,ts,ts+.4),g=cfA>0?1:ease(ramp(t,ts,ts+.6));const v=con[j]*g,col=v>=0?C.green:C.pink;
+      const y=draw(j+1,ROWTXT[j].replace('41%',Math.round(dtiNow)+'%'),cum,cum+v,j===1&&cfA>0?C.gold:col,a);if(a>.01)poly(lineF,[X(cum),y-rh*.5,X(cum),y+rh*.5],1,[.7,.8,1],.3*a);
+      lab('wv'+(j+1),(v>=0?'+':'')+v.toFixed(2),X(Math.max(cum,cum+v))+8,y,a*g,v>=0?mint:pinkH,'l',fs*.85);cum+=v;}
+    {const a=cfA>0?A2:A2*ramp(t,41,41.4),y=y0+6*rh,col=appr?C.green:C.red;lab('wl6','Final score',x0-10,y,a,'#ffffff','r',fs*1.05);ptsB.p(X(zF),y,30*DPR,col[0],col[1],col[2],a);
+      lab('wf',`${Math.round(sig(zF)*100)}%: ${appr?'APPROVED':'DENIED'}`,X(zF)+(appr?14:-14),y,a,appr?mint:redH,appr?'l':'r',fs*1.15);}
+    lab('wax','decision score (log-odds), exact contributions of a logistic regression',cx,y0+rh*7+fs,A2*.75,dim,'c',fs*.8);
+    const ra=wA*ramp(t,42.2,42.8);if(ra>0&&land){const rx=R-pw*.02,ry=cy-ph*.48;lab('rt','Reasons on the letter:',rx,ry,ra,gold,'r',fs);REASONS.slice(0,3).forEach((j,i)=>lab('rr'+i,`${i+1}. ${FN[j]}`,rx,ry+fs*1.4*(i+1),ra*ramp(t,42.4+i*.3,42.7+i*.3),ice,'r',fs));}
+    if(cfA>0){lab('cft',`debt-to-income: ${Math.round(dtiNow)}%`,X(cd*0+B0+con[0]+con[1])+0,y0+rh*2-rh*.62,cfA*ramp(t,47.5,48),gold,'c',fs);
+      const fa=cfA*ramp(t,52.6,53.2);if(fa>0)lab('cfm',`decision flips at about ${DN}% debt-to-income`,cx,y0-rh*1.6,fa,mint,'c',fs*1.15);}}
+
+  /* ===== 5. global importance ===== */
+  const gA=ramp(t,56.2,57)*(1-ramp(t,63.6,64.4));
+  if(gA>0){const lw=land?pw*.24:pw*.36,x0=L+lw+10,bw=pw*.5,rh=Math.min(ph*.15,44),y0=cy-rh*2.4,mx=Math.max(...IMP);
+    lab('gt','average size of each factor\u2019s contribution, across all 2,000 applicants',cx,y0-rh*1.1,gA,dim,'c',fs*.9);
+    ORDER.forEach((j,i)=>{const a=gA*ramp(t,57.2+i*.4,57.6+i*.4),y=y0+i*rh,g=ease(ramp(t,57.2+i*.4,58+i*.4));lab('gn'+i,FN[j],x0-10,y,a,ice,'r',fs);fillRect(fillB,x0,y-rh*.3,x0+bw*IMP[j]/mx*g,y+rh*.3,mix3(C.cyan,C.violet,i/4),.85*a);lab('gv'+i,IMP[j].toFixed(2),x0+bw*IMP[j]/mx*g+8,y,a,dim,'l',fs*.85);});
+    const la=gA*ramp(t,60.6,61.2);if(la>0)lab('glc',`global: the whole model    local: one applicant    model accuracy on its data: ${Math.round(ACC*100)}%`,cx,y0+rh*5.1,la,gold,'c',fs*.9);}
+
+  /* ===== 6. shortcuts ===== */
+  const hA=ramp(t,64.2,65)*(1-ramp(t,69.6,70.4));
+  if(hA>0){const iw=land?Math.min(pw*.5,ph*1.5):pw,c=iw/HW,ix=land?L+pw*.03:L,iy=land?cy-c*HH/2:cy-c*HH-ph*.1,heat=ramp(t,66.5,67.5);
+    for(let y=0;y<HH;y++)for(let x=0;x<HW;x++){const i=y*HW+x;fillRect(fillB,ix+x*c,iy+y*c,ix+(x+1)*c,iy+(y+1)*c,HP[i],hA);
+      if(HS[i]&&heat>0){const k=.5+.5*Math.sin(x*.7+y*.9);fillRect(lineF,ix+x*c,iy+y*c,ix+(x+1)*c,iy+(y+1)*c,mix3([1,.25,.1],[1,.85,.3],k),.5*heat*hA);}}
+    rectLine(lineF,ix,iy,ix+iw,iy+c*HH,1.4,[.7,.8,1],.5*hA);
+    const px2=land?R-pw*.22:cx,py2=land?cy-ph*.2:iy+c*HH+ph*.25;lab('hp','prediction: wolf',px2,py2,hA*ramp(t,65.4,65.8),pinkH,'c',fs*1.4);lab('ha','actually: a husky',px2,py2+fs*1.8,hA*ramp(t,65.8,66.2),ice,'c',fs);
+    lab('hx','explanation: the snow drove the decision',px2,py2+fs*4,hA*heat,gold,'c',fs*1.05);lab('hs','Ribeiro, Singh and Guestrin, 2016',px2,py2+fs*5.8,hA*heat*.7,dim,'c',fs*.8);}
+  const aA=ramp(t,70.2,71)*(1-ramp(t,75.6,76.4));
+  if(aA>0){const cw2=land?Math.min(pw*.55,520):pw*.95,chh=land?ph*.9:ph*1.1,ccx=cx,ccy=land?cy:cy-ph*.35;card(ccx,ccy,cw2,chh,C.violet,aA);
+    lab('a1','Pneumonia: risk of death',ccx,ccy-chh/2+fs*1.5,aA,'#c2b4ff','c',fs*1.15);const rows=[['age over 75','higher risk',.6,C.red],['chest pain','higher risk',.3,C.red],['has asthma','LOWER risk?!',-.45,C.green]];
+    rows.forEach(([n,d,v,c2],i)=>{const a=aA*ramp(t,70.6+i*.4,71+i*.4),y=ccy-chh*.18+i*fs*2.6,zx=ccx+cw2*.08;lab('ar'+i,n,zx-14,y,a,ice,'r',fs);fillRect(fillB,Math.min(zx,zx+v*cw2*.4),y-fs*.5,Math.max(zx,zx+v*cw2*.4),y+fs*.5,c2,.8*a);
+      if(i===2&&t>71.6){circle(lineF,zx+v*cw2*.2,y,fs*1.6+2*Math.sin(clock*6),2,C.gold,a);}});
+    poly(lineF,[ccx+cw2*.08,ccy-chh*.3,ccx+cw2*.08,ccy+chh*.12],1,[.7,.8,1],.4*aA);
+    lab('a2','asthma patients were sent to intensive care sooner, so they died less often in the data',ccx,ccy+chh*.26,aA*ramp(t,72,72.6),dim,'c',fs*.82);
+    lab('a3','an interpretable model exposed the flaw (Caruana et al., 2015)',ccx,ccy+chh*.4,aA*ramp(t,73.8,74.4),mint,'c',fs*.9);}
+
+  /* ===== 7. toolbox ===== */
+  const tA=ramp(t,76.2,77)*(1-ramp(t,83.4,84.2));
+  if(tA>0){const n=4,tw=land?Math.min(pw*.22,240):pw*.46,th=tw*.8,gap=land?pw*.03:pw*.04;
+    const names=['Feature attributions','Local surrogates','Saliency maps','Counterfactuals'],subs=['e.g. SHAP','e.g. LIME','which pixels mattered','what would change it'];
+    for(let i=0;i<n;i++){const ap=eo(ramp(t,77+i*.45,77.5+i*.45))*tA;if(ap<=0)continue;
+      let x0,y0;if(land){x0=cx-(n*tw+(n-1)*gap)/2+i*(tw+gap);y0=cy-th/2+(1-ap)*20;}else{x0=cx-tw-gap/2+(i%2)*(tw+gap);y0=cy-th-gap/2+Math.floor(i/2)*(th+gap+18)-ph*.1+(1-ap)*20;}
+      fillRect(fillB,x0,y0,x0+tw,y0+th,[.12,.16,.32],.8*ap);rectLine(lineF,x0,y0,x0+tw,y0+th,1.5,[.6,.7,1],.5*ap);
+      const mx=x0+tw/2,my=y0+th*.38,s=th*.28;
+      if(i===0){[.8,-.5,.3,-.9].forEach((v,k)=>fillRect(fillB,Math.min(mx,mx+v*s),my-s*.7+k*s*.45,Math.max(mx,mx+v*s),my-s*.7+k*s*.45+s*.3,v>0?C.green:C.pink,.85*ap));poly(lineF,[mx,my-s*.8,mx,my+s*.9],1,C.white,.5*ap);}
+      else if(i===1){const P=[];for(let q=0;q<=30;q++){const u=q/30;P.push(mx-s*1.2+u*s*2.4,my+Math.sin(u*9)*s*.5);}poly(lineF,P,2,C.violet,ap);poly(lineF,[mx-s*.5,my+s*.5,mx+s*.5,my-s*.5],2.4,C.gold,ap);ptsB.p(mx,my,14*DPR,1,1,1,ap);}
+      else if(i===2){for(let y=0;y<5;y++)for(let x=0;x<7;x++){const v=Math.exp(-((x-4.5)**2+(y-2)**2)/3);fillRect(fillB,mx-s*1.1+x*s*.32,my-s*.8+y*s*.32,mx-s*1.1+(x+1)*s*.32-1,my-s*.8+(y+1)*s*.32-1,mix3([.15,.15,.3],[1,.6,.2],v),ap);}}
+      else{lab('cf1','41%',mx-s*.7,my,ap,pinkH,'c',fs*1.1);arrowHead(lineF,mx-s*.3,my,mx+s*.3,my,C.gold,ap);poly(lineF,[mx-s*.3,my,mx+s*.3,my],2,C.gold,ap);lab('cf2',DN+'%',mx+s*.75,my,ap,mint,'c',fs*1.1);}
+      lab('tn'+i,names[i],x0+tw/2,y0+th-30,ap,ice,'c',15);lab('ts'+i,subs[i],x0+tw/2,y0+th-13,ap*.85,dim,'c',12);}}
+
+  /* ===== draw ===== */
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.disable(gl.BLEND);gl.useProgram(pBg);gl.bindVertexArray(emptyVAO);
+  const tn=tintAt(t);
+  gl.uniform2f(U.bRes,cv.width,cv.height);gl.uniform1f(U.bTime,clock);gl.uniform3f(U.bTint,tn[0],tn[1],tn[2]);gl.uniform1f(U.bFlash,flashAt(t));gl.uniform1f(U.bGrid,1);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.BLEND);
+  drawTris(fillB,false);drawTris(lineF,true);drawPts(ptsB);
+  labEnd();
+  updateText(t);
+}
+
+function frame(){
+  const c=performance.now()/1000;
+  if(playing){let t=nowA()-t0;if(t>=DUR){t=DUR;playing=false;$('end').hidden=false;}filmT=Math.max(0,t);}
+  render(filmT,c);
+  requestAnimationFrame(frame);
+}
+resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+[
+  {
+    "number": 1,
+    "title": "Decision Trees",
+    "slug": "decision-trees",
+    "pages": 85,
+    "pages_with_text": 63,
+    "concepts": [
+      "entropy",
+      "gini",
+      "information-gain",
+      "cart",
+      "random-forest"
+    ],
+    "related": [
+      "feature-engineering",
+      "regression",
+      "explainability"
+    ],
+    "demo": "tree",
+    "source_filename": "[2026] AI_lecture_1_Decision_Trees.pdf"
+  },
+  {
+    "number": 2,
+    "title": "Recommender Systems",
+    "slug": "recommender-systems",
+    "pages": 68,
+    "pages_with_text": 44,
+    "concepts": [
+      "user-item-matrix",
+      "similarity",
+      "collaborative-filtering",
+      "cold-start"
+    ],
+    "related": [
+      "clustering",
+      "feature-engineering",
+      "explainability"
+    ],
+    "demo": "recs",
+    "source_filename": "[2026] AI_lecture_2_Recommender_Systems.pdf"
+  },
+  {
+    "number": 3,
+    "title": "Feature Engineering",
+    "slug": "feature-engineering",
+    "pages": 67,
+    "pages_with_text": 39,
+    "concepts": [
+      "feature-selection",
+      "feature-extraction",
+      "dimensionality",
+      "feature-importance"
+    ],
+    "related": [
+      "decision-trees",
+      "clustering",
+      "explainability"
+    ],
+    "demo": "features",
+    "source_filename": "[2026] AI_lecture_3_Feature_engeneering.pdf"
+  },
+  {
+    "number": 4,
+    "title": "Clustering",
+    "slug": "clustering",
+    "pages": 68,
+    "pages_with_text": 33,
+    "concepts": [
+      "k-means",
+      "distance-metrics",
+      "unsupervised-learning",
+      "dimensionality"
+    ],
+    "related": [
+      "feature-engineering",
+      "recommender-systems"
+    ],
+    "demo": "kmeans",
+    "source_filename": "[2026] AI_lecture_4_Clustering.pdf"
+  },
+  {
+    "number": 5,
+    "title": "Time Series Prediction",
+    "slug": "time-series-prediction",
+    "pages": 70,
+    "pages_with_text": 20,
+    "concepts": [
+      "forecasting",
+      "stationarity",
+      "autocorrelation",
+      "seasonality"
+    ],
+    "related": [
+      "regression",
+      "neural-networks"
+    ],
+    "demo": "timeseries",
+    "source_filename": "[2026] AI_lecture_5_Time_series_prediction.pdf"
+  },
+  {
+    "number": 6,
+    "title": "Regression",
+    "slug": "regression",
+    "pages": 75,
+    "pages_with_text": 28,
+    "concepts": [
+      "linear-regression",
+      "gradient-descent",
+      "loss-functions",
+      "regression-metrics"
+    ],
+    "related": [
+      "decision-trees",
+      "time-series-prediction",
+      "neural-networks"
+    ],
+    "demo": "regression",
+    "source_filename": "[2026] AI_lecture_6_Regression.pdf"
+  },
+  {
+    "number": 7,
+    "title": "Artificial Neural Networks",
+    "slug": "neural-networks",
+    "pages": 65,
+    "pages_with_text": 16,
+    "concepts": [
+      "neuron",
+      "activation",
+      "backpropagation",
+      "rnn",
+      "lstm"
+    ],
+    "related": [
+      "regression",
+      "cnn",
+      "reinforcement-learning"
+    ],
+    "demo": "gradient",
+    "source_filename": "[2026] AI_lecture_7_Neural_Networks.pdf"
+  },
+  {
+    "number": 8,
+    "title": "Reinforcement Learning",
+    "slug": "reinforcement-learning",
+    "pages": 76,
+    "pages_with_text": 45,
+    "concepts": [
+      "agent",
+      "policy",
+      "reward",
+      "q-learning"
+    ],
+    "related": [
+      "decision-trees",
+      "neural-networks"
+    ],
+    "demo": "rl",
+    "source_filename": "[2026] AI_lecture_8_Reinforcement_Learning.pdf"
+  },
+  {
+    "number": 9,
+    "title": "Convolutional Neural Networks",
+    "slug": "cnn",
+    "pages": 75,
+    "pages_with_text": 23,
+    "concepts": [
+      "convolution",
+      "kernel",
+      "feature-map",
+      "pooling"
+    ],
+    "related": [
+      "neural-networks",
+      "image-segmentation"
+    ],
+    "demo": "conv",
+    "source_filename": "[2026] AI_lecture_9_Convolutional_Neural_Networks.pdf"
+  },
+  {
+    "number": 10,
+    "title": "Object Detection & Image Segmentation",
+    "slug": "image-segmentation",
+    "pages": 76,
+    "pages_with_text": 52,
+    "concepts": [
+      "image-segmentation",
+      "iou",
+      "dice",
+      "object-detection"
+    ],
+    "related": [
+      "cnn",
+      "feature-engineering",
+      "explainability"
+    ],
+    "demo": "conv",
+    "source_filename": "[2026] AI_lecture_10_Image_Segmentation.pdf"
+  },
+  {
+    "number": 11,
+    "title": "AI Explainability",
+    "slug": "explainability",
+    "pages": 77,
+    "pages_with_text": 22,
+    "concepts": [
+      "shap",
+      "lime",
+      "grad-cam",
+      "feature-importance",
+      "counterfactual"
+    ],
+    "related": [
+      "decision-trees",
+      "feature-engineering",
+      "cnn"
+    ],
+    "demo": "features",
+    "source_filename": "[2026] AI_lecture_11_Explainability.pdf"
+  }
+]

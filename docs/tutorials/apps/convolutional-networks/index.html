@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convolutional Neural Networks — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on convolutional neural networks for students: pixels, convolution, filters, stride, padding, pooling and a CNN trained in the browser, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Convolutional Neural Networks</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Deep learning basics</div>
+  <h1>Convolutional Neural Networks</h1>
+  <p class="sub">A hands-on introduction to the networks that see: how small sliding filters find edges and shapes in images, and how layers of them learn to recognise what is in a picture.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 30 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>How a computer stores an image as a <b>grid of numbers</b>.</li>
+<li>What a <b>convolution</b> is: sliding a small <b>filter</b> over an image to detect features.</li>
+<li>What <b>stride</b>, <b>padding</b> and <b>pooling</b> do.</li>
+<li>How layers of filters are stacked into a <b>CNN</b> and trained.</li>
+<li>How to watch a trained CNN recognise a shape that <b>you draw</b>.</li>
+</ul>
+<p class="hint">Every figure is live: draw on the grids, choose filters, drag the sliders, and use the ▶ / ⏭ buttons to step through each animation. The network in Sections 7–8 is trained in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>Why images need special networks</h2>
+<p>A small photo of 200 × 200 pixels with three colour channels contains 120,000 numbers. A fully connected neural network (where every input connects to every neuron) would need 120,000 weights for <em>each</em> neuron in its first layer. That is far too many to train well. Worse, such a network would have to learn separately that a cat in the top-left corner and a cat in the bottom-right corner are both cats.</p>
+<p><b>Convolutional neural networks</b> (CNNs) solve both problems with two ideas inspired by how vision works in the brain (Hubel &amp; Wiesel, 1962; Fukushima, 1980):</p>
+<ul>
+<li><b>Local connections</b>: each neuron looks at only a small patch of the image, such as 3 × 3 pixels.</li>
+<li><b>Shared weights</b>: the same small filter is used at every position, so a feature learned in one place is recognised everywhere.</li>
+</ul>
+<p>Yann LeCun and colleagues used this design to read handwritten postcodes in 1989 (LeCun et al., 1989; 1998). In 2012, a much larger CNN called AlexNet won the ImageNet image-recognition competition by a wide margin (Krizhevsky, Sutskever &amp; Hinton, 2012) and started the deep-learning boom.</p>
+
+<h2 id="s2"><span class="n">2</span>An image is a grid of numbers</h2>
+<p>To a computer, a greyscale image is just a grid of brightness values, here from 0 (black) to 1 (white). A colour image has three such grids, one each for red, green and blue, called <b>channels</b>. Draw something in Figure 1 and step through to reveal the numbers underneath.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">Pixels are numbers: draw and look inside</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Picture <select data-p="pic"><option value="smile" selected>Smiley</option><option value="letter">Letter T</option><option value="blank">Blank (draw your own)</option></select></label>
+    <label>Brush <select data-p="brush"><option value="1" selected>paint white (1.0)</option><option value="0.5">paint grey (0.5)</option><option value="0">erase (0)</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">Left: a 10 by 10 pixel picture that you can paint on. Right: the same picture as a grid of brightness numbers.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 1.</b> A 10 × 10 greyscale image. Click or drag on the left grid to paint with the chosen brush. Real photos have hundreds or thousands of pixels in each direction and three colour channels, but the principle is the same.</figcaption>
+</div></figure>
+
+<h2 id="s3"><span class="n">3</span>Convolution: sliding a filter over the image</h2>
+<div class="steps-row"><span><i>1</i>Place the filter on a patch</span><span><i>2</i>Multiply matching numbers</span><span><i>3</i>Add them up</span><span><i>4</i>Write the result, then slide on</span></div>
+<p>A <b>filter</b> (also called a <b>kernel</b>) is a small grid of weights, for example 3 × 3. To <b>convolve</b> an image with a filter, we place the filter over a patch of the image, multiply each image value by the filter weight on top of it, and add up the nine products. That sum becomes one pixel of the output. Then we slide the filter one step to the right, and so on, row by row, until the whole image is covered. The output grid is called a <b>feature map</b>.</p>
+<div class="eq-words">output pixel = sum of ( image patch × filter ), computed at every position</div>
+<p>Different filters respond to different patterns. A filter with negative weights on the left and positive weights on the right gives a large output where the image changes from dark to light, going left to right: it detects <b>vertical edges</b>. Watch it in Figure 2.</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">Convolution step by step</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Input <select data-p="img"><option value="bar" selected>Vertical bar</option><option value="square">Square</option><option value="diag">Diagonal line</option><option value="corner">Corner</option></select></label>
+    <label>Filter <select data-p="ker"><option value="vedge" selected>Vertical edge</option><option value="hedge">Horizontal edge</option><option value="blur">Blur (average)</option><option value="sharp">Sharpen</option><option value="custom">Custom (click to edit)</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">Left: an 8 by 8 input image with a highlighted 3 by 3 window. Middle: the 3 by 3 filter. Right: the 6 by 6 output feature map, filled in one cell at a time.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>positive output</span><span><span class="chip" style="background:var(--c-x)"></span>negative output</span><span>highlighted window = the patch currently under the filter</span></div>
+  <figcaption><b>Figure 2.</b> An 8 × 8 input convolved with a 3 × 3 filter gives a 6 × 6 output, because the filter fits in 6 positions across and 6 down. With “Custom”, click a filter cell to cycle its weight through −1, 0, 1 and 2. Speed up the animation with the speed control, or drag the step slider.</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>Filters find features</h2>
+<p>Each filter is a small <b>feature detector</b>. Applied to a whole image, a vertical-edge filter lights up wherever there are vertical edges, a horizontal-edge filter wherever there are horizontal edges, and so on. A CNN layer applies <b>many filters</b> to the same input and produces one feature map per filter.</p>
+<p>After the convolution, a CNN usually applies the <b>ReLU</b> activation function, which keeps positive values and sets negative values to zero, so that each map keeps only the places where its feature is present. In Figure 3, pick or draw an image and see what four classic filters find.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Four filters, four feature maps</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Image <select data-p="pic"><option value="house" selected>House</option><option value="letter">Letter A</option><option value="circle">Circle</option><option value="blank">Blank (draw your own)</option></select></label>
+    <label><input type="checkbox" data-p="relu" checked> apply ReLU (keep positives only)</label>
+    <button class="btn" type="button" data-act="clear">Clear drawing</button>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 430" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Left: an 18 by 18 input image that can be drawn on. Right: four feature maps produced by a vertical-edge, horizontal-edge, diagonal-edge and blur filter, each shown with its 3 by 3 filter.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 3.</b> Click or drag on the input to draw (white); hold Shift or use the Clear button to erase. Without ReLU, orange means a strong positive response and blue a strong negative one. In a real CNN the filters are not designed by hand: they are <b>learned</b> during training (Section 7).</figcaption>
+</div></figure>
+
+<h2 id="s5"><span class="n">5</span>Stride and padding</h2>
+<p>Two settings control how the filter moves:</p>
+<ul>
+<li><b>Stride</b>: how many pixels the filter jumps each time. Stride 1 visits every position; stride 2 skips every other one, which roughly halves the output's width and height.</li>
+<li><b>Padding</b>: adding a border of zeros around the input, so that the filter can also be centred on the edge pixels. With a 3 × 3 filter, a padding of 1 keeps the output the same size as the input.</li>
+</ul>
+<div class="eq-words">output size = ( input size − filter size + 2 × padding ) ÷ stride + 1</div>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">How stride and padding change the output size</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Input size <input type="range" data-p="n" min="4" max="8" step="1" value="6"><output></output></label>
+    <label>Filter size <select data-p="k"><option>2</option><option selected>3</option></select></label>
+    <label>Stride <select data-p="s"><option selected>1</option><option>2</option></select></label>
+    <label>Padding <select data-p="p"><option selected>0</option><option>1</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Left: the input grid with an optional border of zero padding and the filter window moving across it. Right: the output grid filling up, with the size formula.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 4.</b> Grey cells are zero padding. Each step moves the window by the stride. When the numbers do not divide evenly, the last positions that would stick out are skipped (the division is rounded down).</figcaption>
+</div></figure>
+
+<h2 id="s6"><span class="n">6</span>Pooling: shrinking while keeping what matters</h2>
+<p>A <b>pooling</b> layer shrinks each feature map by summarising small windows. <b>Max pooling</b> keeps only the largest value in each 2 × 2 window; <b>average pooling</b> keeps the mean. A 2 × 2 pool with stride 2 halves the width and height, so later layers need less computation and can look at a larger part of the image. Max pooling also makes the network a little less sensitive to exactly <em>where</em> a feature appears: if an edge moves by one pixel, the maximum in its window often stays the same.</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">Max pooling and average pooling</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Pooling <select data-p="mode"><option value="max" selected>max</option><option value="avg">average</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="3" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 380" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">Left: an 8 by 8 feature map with numbers and a highlighted 2 by 2 window. Right: the 4 by 4 pooled output filling up.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 5.</b> A 2 × 2 window with stride 2 turns an 8 × 8 map into a 4 × 4 map: 75% fewer numbers. The feature map here comes from applying the vertical-edge filter and ReLU to a random image, so most values are zero or small.</figcaption>
+</div></figure>
+
+<h2 id="s7"><span class="n">7</span>Putting it together: training a CNN</h2>
+<p>A typical CNN repeats the pattern <b>convolution → ReLU → pooling</b> a few times. Early layers find simple features such as edges; later layers combine them into more complex parts such as corners, curves and whole shapes (Zeiler &amp; Fergus, 2014). At the end, the feature maps are flattened into one long list of numbers and passed to an ordinary fully connected layer, which outputs a probability for each class.</p>
+<p>Our small CNN has this structure:</p>
+<div class="eq-words">14×14 image → 6 filters 3×3 + ReLU → max pool 2×2 → 8 filters 3×3 + ReLU → fully connected → 4 classes</div>
+<p>All the filter weights start random. They are learned with backpropagation and gradient descent, exactly as in an ordinary neural network. The training images are computer-generated circles, crosses, plus signs and squares, drawn with random size, position and thickness, plus noise. Press ▶ in Figure 6 to watch the network learn, and keep an eye on how the first-layer filters change.</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Training a CNN to recognise shapes, live</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Learning rate <select data-p="lr"><option>0.001</option><option selected>0.003</option><option>0.01</option></select></label>
+    <label>First-layer filters <select data-p="f1"><option>2</option><option>4</option><option selected>6</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+    <span class="status" aria-live="polite"></span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 460" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Top left: the learned 3 by 3 filters of the first layer. Bottom left: test images with the network's predictions. Right: test accuracy during training.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>positive filter weight</span><span><span class="chip" style="background:var(--c-x)"></span>negative filter weight</span><span><span class="chip" style="background:var(--c-y)"></span>correct prediction</span><span><span class="chip" style="background:var(--c-g)"></span>wrong prediction</span></div>
+  <figcaption><b>Figure 6.</b> Each timeline step adds 10 training rounds (batches of 16 new random shapes), for 400 rounds in total. Accuracy is measured on 200 test shapes the network never trains on. With 6 first-layer filters the network has about 1,000 weights; famous CNNs have millions. The same trained network is used in Figure 7.</figcaption>
+</div></figure>
+
+<h2 id="s8"><span class="n">8</span>Draw a shape: what does the CNN see?</h2>
+<p>Now test the trained network yourself. Draw a <b>circle</b>, a <b>cross (×)</b>, a <b>plus (+)</b> or a <b>square</b> on the pad, then step through the layers to see how the image is transformed: feature maps after the first convolution, after pooling, after the second convolution, and finally the class probabilities.</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">Inside the trained CNN: from your drawing to a prediction</span><span class="tools"></span></div>
+  <div class="params">
+    <button class="btn" type="button" data-act="clear">Clear pad</button>
+    <button class="btn" type="button" data-act="s0">Example ○</button>
+    <button class="btn" type="button" data-act="s1">Example ×</button>
+    <button class="btn" type="button" data-act="s2">Example +</button>
+    <button class="btn" type="button" data-act="s3">Example □</button>
+    <span class="status" aria-live="polite"></span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 360" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">From left to right: a 14 by 14 drawing pad, six feature maps from the first convolution, six pooled maps, eight feature maps from the second convolution, and bars with the probability of each class.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 7.</b> Draw with the mouse or your finger (hold Shift to erase). The prediction updates as you draw. Brighter cells in a feature map mean a stronger response. Hand drawings differ from the computer-generated training shapes, so this small network will sometimes be wrong, especially for small or off-centre drawings. Real systems are trained on many examples of real data.</figcaption>
+</div></figure>
+
+<h2 id="s9"><span class="n">9</span>CNNs in the real world</h2>
+<ul>
+<li><b>Image classification</b>: deeper and deeper CNNs such as VGG (Simonyan &amp; Zisserman, 2015) and ResNet (He et al., 2016) learned to recognise thousands of object categories in the ImageNet dataset (Deng et al., 2009).</li>
+<li><b>Object detection</b>: finding and boxing every object in a picture in real time, for example the YOLO family (Redmon et al., 2016), used in self-driving research and video analysis.</li>
+<li><b>Segmentation</b>: labelling every pixel, for example outlining organs or tumours in medical scans with U-Net (Ronneberger, Fischer &amp; Brox, 2015).</li>
+<li><b>Beyond photos</b>: satellite and drone imagery, quality inspection in factories, audio spectrograms, and even board positions in game-playing programs.</li>
+</ul>
+<p>Since about 2020, <b>vision transformers</b> (Dosovitskiy et al., 2021) have become strong competitors to CNNs on large datasets, and many modern systems mix both ideas. Convolutions remain popular because they are efficient and work well even with limited data.</p>
+<table class="cmp" aria-label="Fully connected vs convolutional layers">
+<thead><tr><th></th><th>Fully connected layer</th><th>Convolutional layer</th></tr></thead>
+<tbody>
+<tr><td><b>Connections</b></td><td>Every input to every neuron</td><td>Each output looks at a small patch</td></tr>
+<tr><td><b>Weights</b></td><td>Separate weights everywhere, often millions</td><td>One small filter shared across the image</td></tr>
+<tr><td><b>Position</b></td><td>Must learn each position separately</td><td>A feature is detected wherever it appears</td></tr>
+<tr><td><b>Best for</b></td><td>Tables of numbers, final decisions</td><td>Images, audio, any grid-like data</td></tr>
+</tbody></table>
+
+<h2 id="s10"><span class="n">10</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s11"><span class="n">11</span>Summary</h2>
+<ol>
+<li>An image is a grid (or, for colour, three grids) of numbers.</li>
+<li>A convolution slides a small filter over the image, multiplying and adding at each position, to produce a feature map.</li>
+<li>Each filter detects one kind of feature, such as an edge, wherever it appears in the image.</li>
+<li>Stride sets how far the filter jumps; padding adds a border so the edges are covered.</li>
+<li>Pooling shrinks feature maps while keeping the strongest responses.</li>
+<li>A CNN stacks convolution, ReLU and pooling layers, then a fully connected layer for the final decision. All filters are learned from data.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Pixel</dt><dd>One cell of an image grid, holding a brightness (or colour) value.</dd>
+<dt>Channel</dt><dd>One grid of values; colour images have red, green and blue channels.</dd>
+<dt>Filter (kernel)</dt><dd>A small grid of weights that is slid over the input.</dd>
+<dt>Convolution</dt><dd>Sliding a filter over the input and computing a weighted sum at each position.</dd>
+<dt>Feature map</dt><dd>The output grid of a convolution; it shows where a feature was found.</dd>
+<dt>Stride</dt><dd>How many pixels the filter moves at each step.</dd>
+<dt>Padding</dt><dd>Extra border (usually zeros) added around the input.</dd>
+<dt>ReLU</dt><dd>An activation function that keeps positive values and replaces negative values with 0.</dd>
+<dt>Pooling</dt><dd>Shrinking a feature map by taking the maximum (or average) of small windows.</dd>
+<dt>Flatten</dt><dd>Turning a stack of feature maps into one long list of numbers for a fully connected layer.</dd>
+<dt>Weight sharing</dt><dd>Using the same filter weights at every position of the image.</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Hubel, D. H., &amp; Wiesel, T. N. (1962). Receptive fields, binocular interaction and functional architecture in the cat's visual cortex. <i>Journal of Physiology</i>, 160(1), 106–154.</li>
+<li>Fukushima, K. (1980). Neocognitron: A self-organizing neural network model for a mechanism of pattern recognition unaffected by shift in position. <i>Biological Cybernetics</i>, 36, 193–202.</li>
+<li>LeCun, Y., Boser, B., Denker, J. S., Henderson, D., Howard, R. E., Hubbard, W., &amp; Jackel, L. D. (1989). Backpropagation applied to handwritten zip code recognition. <i>Neural Computation</i>, 1(4), 541–551.</li>
+<li>LeCun, Y., Bottou, L., Bengio, Y., &amp; Haffner, P. (1998). Gradient-based learning applied to document recognition. <i>Proceedings of the IEEE</i>, 86(11), 2278–2324.</li>
+<li>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., &amp; Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. <i>Proceedings of CVPR</i>, 248–255.</li>
+<li>Krizhevsky, A., Sutskever, I., &amp; Hinton, G. E. (2012). ImageNet classification with deep convolutional neural networks. <i>Advances in NeurIPS</i>, 25.</li>
+<li>Zeiler, M. D., &amp; Fergus, R. (2014). Visualizing and understanding convolutional networks. <i>Proceedings of ECCV</i>, 818–833.</li>
+<li>Simonyan, K., &amp; Zisserman, A. (2015). Very deep convolutional networks for large-scale image recognition. <i>ICLR</i>. arXiv:1409.1556.</li>
+<li>Ronneberger, O., Fischer, P., &amp; Brox, T. (2015). U-Net: Convolutional networks for biomedical image segmentation. <i>Proceedings of MICCAI</i>, 234–241.</li>
+<li>He, K., Zhang, X., Ren, S., &amp; Sun, J. (2016). Deep residual learning for image recognition. <i>Proceedings of CVPR</i>, 770–778.</li>
+<li>Redmon, J., Divvala, S., Girshick, R., &amp; Farhadi, A. (2016). You only look once: Unified, real-time object detection. <i>Proceedings of CVPR</i>, 779–788.</li>
+<li>Dumoulin, V., &amp; Visin, F. (2016). A guide to convolution arithmetic for deep learning. arXiv:1603.07285.</li>
+<li>Goodfellow, I., Bengio, Y., &amp; Courville, A. (2016). <i>Deep Learning</i>, Chapter 9: Convolutional networks. MIT Press.</li>
+<li>Dosovitskiy, A., et al. (2021). An image is worth 16x16 words: Transformers for image recognition at scale. <i>ICLR</i>. arXiv:2010.11929.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run in your browser. Figures 1–5 use small hand-made images and classic hand-designed filters; Figures 6 and 7 train and run a real (tiny) CNN on computer-generated shapes. None of them reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Convolutional Neural Networks — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ===================== Tiny CNN: conv3x3 → ReLU → maxpool2 → conv3x3 → ReLU → dense → softmax ===================== */
+const CNN = (() => {
+  const R = (typeof Train !== 'undefined') ? Train : require('../parts/train.js');
+  const N = 14, C1 = 12, P1 = 6, C2 = 4, K = 4;
+  const CLASSES = ['circle', 'cross', 'plus', 'square'];
+  // ---------- synthetic shapes ----------
+  const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+  function shape(cls, rng, opt = {}) {
+    const r = opt.r !== undefined ? opt.r : 3.2 + rng() * 2.3, th = opt.th !== undefined ? opt.th : 0.9 + rng() * 0.7;
+    const cx = opt.cx !== undefined ? opt.cx : r + 1.2 + rng() * (N - 2 * r - 2.4), cy = opt.cy !== undefined ? opt.cy : r + 1.2 + rng() * (N - 2 * r - 2.4);
+    const noise = opt.noise !== undefined ? opt.noise : 0.12, img = new Float64Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const px = x + 0.5, py = y + 0.5; let d;
+      if (cls === 0) d = Math.abs(Math.hypot(px - cx, py - cy) - r);
+      else if (cls === 1) d = Math.min(segDist(px, py, cx - r * 0.8, cy - r * 0.8, cx + r * 0.8, cy + r * 0.8), segDist(px, py, cx - r * 0.8, cy + r * 0.8, cx + r * 0.8, cy - r * 0.8));
+      else if (cls === 2) d = Math.min(segDist(px, py, cx - r, cy, cx + r, cy), segDist(px, py, cx, cy - r, cx, cy + r));
+      else { const s = r * 0.85, dx = Math.abs(px - cx), dy = Math.abs(py - cy); d = (dx <= s && dy <= s) ? Math.min(s - dx, s - dy) : Math.hypot(Math.max(0, dx - s), Math.max(0, dy - s)); }
+      let v = Math.max(0, Math.min(1, 1 - (d - th / 2) / 0.8));
+      v += (rng() - 0.5) * 2 * noise;
+      img[y * N + x] = Math.max(0, Math.min(1, v));
+    }
+    return img;
+  }
+  function batch(rng, n) { const X = [], Y = []; for (let i = 0; i < n; i++) { const c = Math.floor(rng() * K); X.push(shape(c, rng)); Y.push(c); } return { X, Y }; }
+  // ---------- network ----------
+  function create(F1, F2, seed) {
+    const r = R.rngFrom(seed), g = () => R.gauss(r), P = {
+      W1: new Float64Array(F1 * 9), b1: new Float64Array(F1), W2: new Float64Array(F2 * F1 * 9), b2: new Float64Array(F2),
+      Wd: new Float64Array(K * F2 * C2 * C2), bd: new Float64Array(K)
+    };
+    for (let i = 0; i < P.W1.length; i++) P.W1[i] = g() * Math.sqrt(2 / 9);
+    for (let i = 0; i < P.W2.length; i++) P.W2[i] = g() * Math.sqrt(2 / (9 * F1));
+    for (let i = 0; i < P.Wd.length; i++) P.Wd[i] = g() * Math.sqrt(1 / (F2 * C2 * C2));
+    for (let i = 0; i < F1; i++) P.b1[i] = 0.01; for (let i = 0; i < F2; i++) P.b2[i] = 0.01;
+    return { F1, F2, P };
+  }
+  function forward(net, x) {
+    const { F1, F2, P } = net;
+    const z1 = new Float64Array(F1 * C1 * C1), a1 = new Float64Array(F1 * C1 * C1);
+    for (let f = 0; f < F1; f++) for (let i = 0; i < C1; i++) for (let j = 0; j < C1; j++) {
+      let z = P.b1[f]; for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) z += P.W1[f * 9 + u * 3 + v] * x[(i + u) * N + j + v];
+      const q = (f * C1 + i) * C1 + j; z1[q] = z; a1[q] = z > 0 ? z : 0;
+    }
+    const p1 = new Float64Array(F1 * P1 * P1), pidx = new Int32Array(F1 * P1 * P1);
+    for (let f = 0; f < F1; f++) for (let a = 0; a < P1; a++) for (let b = 0; b < P1; b++) {
+      let m = -Infinity, mi = 0;
+      for (let du = 0; du < 2; du++) for (let dv = 0; dv < 2; dv++) { const q = (f * C1 + 2 * a + du) * C1 + 2 * b + dv; if (a1[q] > m) { m = a1[q]; mi = q; } }
+      const o = (f * P1 + a) * P1 + b; p1[o] = m; pidx[o] = mi;
+    }
+    const z2 = new Float64Array(F2 * C2 * C2), a2 = new Float64Array(F2 * C2 * C2);
+    for (let g = 0; g < F2; g++) for (let i = 0; i < C2; i++) for (let j = 0; j < C2; j++) {
+      let z = P.b2[g];
+      for (let f = 0; f < F1; f++) for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) z += P.W2[((g * F1 + f) * 3 + u) * 3 + v] * p1[(f * P1 + i + u) * P1 + j + v];
+      const q = (g * C2 + i) * C2 + j; z2[q] = z; a2[q] = z > 0 ? z : 0;
+    }
+    const H = F2 * C2 * C2, logits = new Float64Array(K);
+    for (let k = 0; k < K; k++) { let s = P.bd[k]; for (let h = 0; h < H; h++) s += P.Wd[k * H + h] * a2[h]; logits[k] = s; }
+    const m = Math.max(...logits), e = Array.from(logits, v => Math.exp(v - m)), se = e.reduce((a, b) => a + b, 0), probs = e.map(v => v / se);
+    return { x, z1, a1, p1, pidx, z2, a2, logits, probs };
+  }
+  function backward(net, c, y, G) {
+    const { F1, F2, P } = net, H = F2 * C2 * C2;
+    const dl = c.probs.slice(); dl[y] -= 1;
+    const da2 = new Float64Array(H);
+    for (let k = 0; k < K; k++) { G.bd[k] += dl[k]; for (let h = 0; h < H; h++) { G.Wd[k * H + h] += dl[k] * c.a2[h]; da2[h] += P.Wd[k * H + h] * dl[k]; } }
+    const dp1 = new Float64Array(F1 * P1 * P1);
+    for (let g = 0; g < F2; g++) for (let i = 0; i < C2; i++) for (let j = 0; j < C2; j++) {
+      const q = (g * C2 + i) * C2 + j, dz = c.z2[q] > 0 ? da2[q] : 0; if (!dz) continue;
+      G.b2[g] += dz;
+      for (let f = 0; f < F1; f++) for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) {
+        const wi = ((g * F1 + f) * 3 + u) * 3 + v, pi = (f * P1 + i + u) * P1 + j + v;
+        G.W2[wi] += dz * c.p1[pi]; dp1[pi] += P.W2[wi] * dz;
+      }
+    }
+    const da1 = new Float64Array(F1 * C1 * C1);
+    for (let o = 0; o < dp1.length; o++) da1[c.pidx[o]] += dp1[o];
+    for (let f = 0; f < F1; f++) for (let i = 0; i < C1; i++) for (let j = 0; j < C1; j++) {
+      const q = (f * C1 + i) * C1 + j, dz = c.z1[q] > 0 ? da1[q] : 0; if (!dz) continue;
+      G.b1[f] += dz;
+      for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) G.W1[f * 9 + u * 3 + v] += dz * c.x[(i + u) * N + j + v];
+    }
+  }
+  function lossGrad(net, X, Y, G) {
+    let L = 0;
+    for (let s = 0; s < X.length; s++) { const c = forward(net, X[s]); L -= Math.log(c.probs[Y[s]] + 1e-12); if (G) backward(net, c, Y[s], G); }
+    if (G) for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= X.length;
+    return L / X.length;
+  }
+  function evaluate(net, X, Y) { let ok = 0, L = 0; for (let s = 0; s < X.length; s++) { const p = forward(net, X[s]).probs; L -= Math.log(p[Y[s]] + 1e-12); let am = 0; for (let k = 1; k < K; k++) if (p[k] > p[am]) am = k; ok += am === Y[s] ? 1 : 0; } return { acc: ok / X.length, loss: L / X.length }; }
+  const snapshot = net => { const P = {}; for (const k in net.P) P[k] = Float64Array.from(net.P[k]); return { F1: net.F1, F2: net.F2, P }; };
+  // ---------- generic helpers for the teaching figures ----------
+  function conv2d(img, n, ker, k, stride = 1, pad = 0) {
+    const m = Math.floor((n - k + 2 * pad) / stride) + 1, out = new Float64Array(m * m);
+    for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { let s = 0; for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) { const y = i * stride + u - pad, x = j * stride + v - pad; if (y >= 0 && x >= 0 && y < n && x < n) s += ker[u * k + v] * img[y * n + x]; } out[i * m + j] = s; }
+    return { out, m };
+  }
+  return { N, C1, P1, C2, K, CLASSES, shape, batch, create, forward, backward, lossGrad, evaluate, snapshot, conv2d, segDist };
+})();
+if (typeof module !== 'undefined') module.exports = CNN;
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display', 'paint-order', 'stroke-linejoin'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ shared pixel-grid helpers ============================ */
+const gray = v => { const g = Math.round(clamp(v, 0, 1) * 255); return `rgb(${g},${g},${g})`; };
+const divFill = (v, scale) => { const a = Math.round(Math.min(1, Math.abs(v) / (scale || 1)) * 80); return `color-mix(in srgb, var(${v >= 0 ? '--c-h' : '--c-x'}) ${a}%, var(--bg))`; };
+function pixelGrid(parent, x0, y0, n, cs, opt = {}) {
+  const g = S(parent, 'g'), cells = [], texts = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    cells.push(S(g, 'rect', { x: x0 + j * cs, y: y0 + i * cs, width: cs, height: cs, class: opt.lines === false ? '' : 'sm', 'stroke-width': opt.lines === false ? 0 : 0.6, 'shape-rendering': 'crispEdges' }));
+    if (opt.text) texts.push(T(g, x0 + (j + 0.5) * cs, y0 + (i + 0.5) * cs + (opt.fs || 12) * 0.36, '', 't mono', { 'text-anchor': 'middle', 'font-size': opt.fs || 12 }));
+  }
+  S(g, 'rect', { x: x0, y: y0, width: n * cs, height: n * cs, class: 'nofill sf', 'stroke-width': 1.4 });
+  return { g, cells, texts, x0, y0, n, cs };
+}
+function painter(svg, grid, onPaint) {
+  const hit = S(grid.g, 'rect', { x: grid.x0, y: grid.y0, width: grid.n * grid.cs, height: grid.n * grid.cs, fill: 'transparent', style: 'cursor:crosshair;touch-action:none' });
+  let down = false;
+  const at = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return [clamp(Math.floor((p.y - grid.y0) / grid.cs), 0, grid.n - 1), clamp(Math.floor((p.x - grid.x0) / grid.cs), 0, grid.n - 1)]; };
+  hit.addEventListener('pointerdown', e => { down = true; hit.setPointerCapture(e.pointerId); onPaint(...at(e), e.shiftKey); e.preventDefault(); });
+  hit.addEventListener('pointermove', e => { if (down) onPaint(...at(e), e.shiftKey); });
+  hit.addEventListener('pointerup', () => (down = false)); hit.addEventListener('pointercancel', () => (down = false));
+  return hit;
+}
+function rasterize(n, segs, circles, th = 1.1) {
+  const img = new Float64Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const px = x + 0.5, py = y + 0.5; let d = Infinity;
+    for (const s of segs) d = Math.min(d, CNN.segDist(px, py, ...s));
+    for (const c of circles) d = Math.min(d, Math.abs(Math.hypot(px - c[0], py - c[1]) - c[2]));
+    img[y * n + x] = clamp(1 - (d - th / 2) / 0.5, 0, 1);
+  }
+  return img;
+}
+/* ============================ Figure 1: pixels are numbers ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const n = 10, CS = 33;
+  const PICS = {
+    smile: ['..........', '..######..', '.#......#.', '#..#..#..#', '#........#', '#.#....#.#', '#..####..#', '.#......#.', '..######..', '..........'],
+    letter: ['..........', '.########.', '.########.', '....##....', '....##....', '....##....', '....##....', '....##....', '....##....', '..........'],
+    blank: Array(10).fill('..........')
+  };
+  let img;
+  const load = () => { img = new Float64Array(n * n); PICS[prm.P.pic].forEach((row, i) => [...row].forEach((c, j) => { img[i * n + j] = c === '#' ? 1 : 0; })); };
+  const prm = bindParams(fig, {}, key => { if (key === 'pic') { load(); st.refresh(0); } });
+  const L = pixelGrid(svg, 40, 40, n, CS, { lines: true });
+  const Rg = pixelGrid(svg, 520, 40, n, CS, { text: true, fs: 11.5 });
+  T(svg, 40 + n * CS / 2, 28, 'what you see', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const rTitle = T(svg, 520 + n * CS / 2, 28, 'what the computer stores', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const rowHl = [S(svg, 'rect', { x: 38, width: n * CS + 4, height: CS + 4, class: 'nofill sh', 'stroke-width': 3, opacity: 0 }), S(svg, 'rect', { x: 518, width: n * CS + 4, height: CS + 4, class: 'nofill sh', 'stroke-width': 3, opacity: 0 })];
+  const arrow = T(svg, 450, 40 + n * CS / 2, '→', 't', { 'text-anchor': 'middle', 'font-size': 34 });
+  const rgb = S(svg, 'g');
+  [['R', '--c-g', 0], ['G', '--c-y', 1], ['B', '--c-x', 2]].forEach(([nm, col, i]) => {
+    const g = S(rgb, 'g'), x = 560 + i * 26, y = 60 + i * 26, sz = 230;
+    const r = S(g, 'rect', { x, y, width: sz, height: sz, rx: 4, 'stroke-width': 2 }); r.style.fill = `color-mix(in srgb, var(${col}) 22%, var(--bg))`; r.style.stroke = `var(${col})`;
+    T(g, x + 10, y + 22, `${nm} channel`, 't', { 'font-weight': 700, 'font-size': 14 });
+  });
+  T(rgb, 560, 360, 'colour image = 3 grids (red, green, blue)', 'tm ts');
+  painter(svg, L, (i, j, erase) => { img[i * n + j] = erase ? 0 : +prm.P.brush; st.refresh(0); });
+  const COUNT = 5;
+  function state(k) { return { lines: k >= 1 ? 1 : 0, nums: k >= 2 && k < 4 ? 1 : 0, row: k === 3 ? 1 : 0, rgb: k === 4 ? 1 : 0 }; }
+  function draw(s, k) {
+    L.cells.forEach((c, q) => { c.style.fill = gray(img[q]); c.setAttribute('stroke-width', 0.8 * s.lines); });
+    Rg.g.setAttribute('opacity', s.nums); rTitle.setAttribute('opacity', Math.max(s.nums, s.rgb)); arrow.setAttribute('opacity', Math.max(s.nums, s.rgb));
+    Rg.cells.forEach((c, q) => { c.style.fill = gray(img[q] * 0.85 + 0.0); });
+    Rg.texts.forEach((t, q) => { t.textContent = img[q] === 0 ? '0' : img[q] === 1 ? '1' : fmt(img[q], 1); t.style.fill = img[q] > 0.5 ? '#000' : '#fff'; });
+    const row = 3; rowHl.forEach(r => { r.setAttribute('y', 40 + row * CS - 2); r.setAttribute('opacity', s.row); });
+    rgb.setAttribute('opacity', s.rgb);
+  }
+  function text(k) {
+    const row = 3, vals = [...img.slice(row * n, row * n + n)].map(v => (v === 0 || v === 1 ? String(v) : fmt(v, 1))).join(' ');
+    switch (k) {
+      case 0: return { h: 'A picture', p: 'To us this is a picture. Click or drag on it to paint; choose the brush above.' };
+      case 1: return { h: 'Made of pixels', p: `Zoom in and the picture is a grid of ${n} × ${n} = ${n * n} small squares called <b>pixels</b>, each with a single brightness.` };
+      case 2: return { h: 'Each pixel is a number', p: 'The computer stores only numbers: 0 for black, 1 for white, and values in between for greys. Paint on the left grid and watch the numbers change.' };
+      case 3: return { h: 'Rows of numbers', p: `For example, row 4 is simply the list <span class="mono">${vals}</span>. A neural network receives all ${n * n} numbers as its input.` };
+      default: return { h: 'Colour images have three channels', p: `A colour pixel is stored as three numbers: how much red, green and blue it contains. So a colour image is three grids stacked together. A 200 × 200 colour photo holds 200 × 200 × 3 = 120,000 numbers.` };
+    }
+  }
+  load();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2400, onReset: () => { prm.reset(); load(); } });
+  return st;
+}
+/* ============================ Figure 2: convolution step by step ============================ */
+const KERNELS = {
+  vedge: [-1, 0, 1, -1, 0, 1, -1, 0, 1], hedge: [-1, -1, -1, 0, 0, 0, 1, 1, 1],
+  blur: [1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9], sharp: [0, -1, 0, -1, 5, -1, 0, -1, 0],
+  diag: [0, 1, 1, -1, 0, 1, -1, -1, 0]
+};
+const kfmt = v => (Math.abs(v - 1 / 9) < 1e-9 ? '1/9' : fmt(v, 0));
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const n = 8, k = 3, m = n - k + 1, CI = 40, CK = 46, CO = 46;
+  let img, ker, out, custom = KERNELS.vedge.slice();
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  function makeImg() {
+    const im = new Float64Array(n * n), w = prm.P.img;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      let v = 0;
+      if (w === 'bar') v = j === 3 || j === 4 ? 1 : 0;
+      else if (w === 'square') v = i >= 2 && i <= 5 && j >= 2 && j <= 5 ? 1 : 0;
+      else if (w === 'diag') v = i === j ? 1 : 0;
+      else v = (j === 2 && i >= 2 && i <= 6) || (i === 6 && j >= 2 && j <= 6) ? 1 : 0;
+      im[i * n + j] = v;
+    }
+    return im;
+  }
+  function compute() { img = makeImg(); ker = prm.P.ker === 'custom' ? custom : KERNELS[prm.P.ker]; out = CNN.conv2d(img, n, ker, k).out; }
+  const IX = 30, IY = 60, KX = 405, KY = 150, OX = 640, OY = 74;
+  T(svg, IX + n * CI / 2, IY - 16, 'input image (8 × 8)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  T(svg, KX + k * CK / 2, KY - 16, 'filter (3 × 3)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  T(svg, OX + m * CO / 2, OY - 16, 'output feature map (6 × 6)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const I = pixelGrid(svg, IX, IY, n, CI, { text: true, fs: 13 });
+  const Kg = pixelGrid(svg, KX, KY, k, CK, { text: true, fs: 14 });
+  const O = pixelGrid(svg, OX, OY, m, CO, { text: true, fs: 12.5 });
+  const win = S(svg, 'rect', { width: k * CI, height: k * CI, class: 'nofill sh', 'stroke-width': 4, rx: 3 });
+  const curO = S(svg, 'rect', { width: CO, height: CO, class: 'nofill sh', 'stroke-width': 4, rx: 3 });
+  const tSum = T(svg, KX + k * CK / 2, KY + k * CK + 34, '', 't mono', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700 });
+  const link1 = S(svg, 'line', { class: 'sh', 'stroke-width': 1.6, 'stroke-dasharray': '4 4' }), link2 = S(svg, 'line', { class: 'sh', 'stroke-width': 1.6, 'stroke-dasharray': '4 4' });
+  Kg.cells.forEach((c, q) => c.addEventListener('click', () => { if (prm.P.ker !== 'custom') { prm.set('ker', 'custom'); custom = ker.map(v => Math.round(v)).slice(); } const cyc = [-1, 0, 1, 2]; custom[q] = cyc[(cyc.indexOf(custom[q]) + 1) % 4]; compute(); st.refresh(0); }));
+  Kg.cells.forEach(c => c.style.cursor = 'pointer'); Kg.texts.forEach(t => t.style.pointerEvents = 'none');
+  const COUNT = m * m + 2;
+  function state(k2) { const p = clamp(k2 - 1, 0, m * m - 1); return { wi: Math.floor(p / m), wj: p % m, shown: k2 === 0 ? 0 : Math.min(k2, m * m) }; }
+  function draw(s, kk) {
+    I.cells.forEach((c, q) => { c.style.fill = gray(img[q] * 0.9 + 0.05); }); I.texts.forEach((t, q) => { t.textContent = fmt(img[q], 0); t.style.fill = img[q] > 0.5 ? '#000' : '#fff'; });
+    Kg.cells.forEach((c, q) => { c.style.fill = divFill(ker[q], Math.max(...ker.map(Math.abs))); }); Kg.texts.forEach((t, q) => { t.textContent = kfmt(ker[q]); });
+    const sc = Math.max(1e-9, ...Array.from(out, Math.abs)), shown = Math.round(s.shown);
+    O.cells.forEach((c, q) => { c.style.fill = q < shown ? divFill(out[q], sc) : 'var(--bg)'; }); O.texts.forEach((t, q) => { t.textContent = q < shown ? fmt(out[q], Math.abs(out[q] - Math.round(out[q])) < 1e-9 ? 0 : 1) : ''; });
+    const act = kk >= 1 && kk <= m * m;
+    win.setAttribute('x', IX + s.wj * CI); win.setAttribute('y', IY + s.wi * CI); win.setAttribute('opacity', act ? 1 : 0);
+    curO.setAttribute('x', OX + Math.round(s.wj) * CO); curO.setAttribute('y', OY + Math.round(s.wi) * CO); curO.setAttribute('opacity', act ? 1 : 0);
+    link1.setAttribute('x1', IX + (s.wj + k) * CI); link1.setAttribute('y1', IY + (s.wi + 1.5) * CI); link1.setAttribute('x2', KX); link1.setAttribute('y2', KY + k * CK / 2);
+    link2.setAttribute('x1', KX + k * CK); link2.setAttribute('y1', KY + k * CK / 2); link2.setAttribute('x2', OX + Math.round(s.wj) * CO); link2.setAttribute('y2', OY + (Math.round(s.wi) + 0.5) * CO);
+    link1.setAttribute('opacity', act ? 1 : 0); link2.setAttribute('opacity', act ? 1 : 0);
+    const p = kk - 1; tSum.textContent = act ? `sum = ${fmt(out[p], 2)}` : '';
+  }
+  function text(kk) {
+    if (kk === 0) return { h: 'Input and filter', p: `The ${prm.P.ker === 'vedge' ? 'vertical-edge filter has −1s on the left and +1s on the right' : 'filter has 9 weights'}. We will slide it over every 3 × 3 patch of the image: ${m} positions across × ${m} down = ${m * m} outputs.` };
+    if (kk === m * m + 1) {
+      const mx = Math.max(...out), mn = Math.min(...out);
+      return { h: 'The finished feature map', p: `All ${m * m} positions are done. The largest response is ${fmt(mx, 2)} and the smallest ${fmt(mn, 2)}. ${prm.P.ker === 'vedge' ? 'The vertical-edge filter responds positively where the image goes from dark to bright (left to right) and negatively where it goes from bright to dark.' : 'Try other inputs and filters, or make your own filter.'}` };
+    }
+    const p = kk - 1, i = Math.floor(p / m), j = p % m, terms = [];
+    for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) { const w = ker[u * 3 + v], x = img[(i + u) * n + j + v]; if (w !== 0) terms.push(`${fmt(x, 0)}×${kfmt(w)}`); }
+    return { h: `Position ${p + 1} of ${m * m} (row ${i + 1}, column ${j + 1})`, p: `Multiply each pixel under the filter by the matching weight and add (zero weights skipped): <span class="mono">${terms.join(' + ')}</span> = <b>${fmt(out[p], 2)}</b>.` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 450, dur: 300, onReset: () => { custom = KERNELS.vedge.slice(); prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 3: four feature maps ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const n = 18, m = n - 2, CI = 18, CM = 9;
+  const FILTERS = [['vertical edges', KERNELS.vedge], ['horizontal edges', KERNELS.hedge], ['diagonal edges', KERNELS.diag], ['blur', KERNELS.blur]];
+  let img;
+  const pics = {
+    house: () => rasterize(n, [[3.5, 8.5, 9, 3], [9, 3, 14.5, 8.5], [4.5, 8.5, 4.5, 15.5], [13.5, 8.5, 13.5, 15.5], [4.5, 15.5, 13.5, 15.5], [3.5, 8.5, 14.5, 8.5], [8, 15.5, 8, 11.5], [8, 11.5, 10.5, 11.5], [10.5, 11.5, 10.5, 15.5]], []),
+    letter: () => rasterize(n, [[4, 15.5, 9, 2.5], [9, 2.5, 14, 15.5], [6, 10.5, 12, 10.5]], [], 1.3),
+    circle: () => rasterize(n, [], [[9, 9, 6]], 1.3),
+    blank: () => new Float64Array(n * n)
+  };
+  const load = () => { img = pics[prm.P.pic](); };
+  const prm = bindParams(fig, {}, key => { if (key === 'pic') load(); st.refresh(0); });
+  fig.querySelector('[data-act="clear"]').addEventListener('click', () => { img = new Float64Array(n * n); st.refresh(0); });
+  const IX = 20, IY = 50;
+  T(svg, IX + n * CI / 2, IY - 16, 'input image — draw here', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const I = pixelGrid(svg, IX, IY, n, CI, { lines: false });
+  painter(svg, I, (i, j, erase) => { img[i * n + j] = erase ? 0 : 1; if (!erase) for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (a >= 0 && b >= 0 && a < n && b < n) img[a * n + b] = Math.max(img[a * n + b], 0.35); st.refresh(0); });
+  const POS = [[410, 50], [650, 50], [410, 260], [650, 260]];
+  const maps = FILTERS.map(([name, ker], f) => {
+    const [x, y] = POS[f], g = S(svg, 'g');
+    const lbl = T(g, x, y - 10, `${f + 1}. ${name}`, 't', { 'font-weight': 700, 'font-size': 14 });
+    const M = pixelGrid(g, x, y, m, CM, { lines: false });
+    const K = pixelGrid(g, x + m * CM + 10, y, 3, 14, { lines: true });
+    K.cells.forEach((c, q) => { c.style.fill = divFill(ker[q], Math.max(...ker.map(Math.abs))); });
+    T(g, x + m * CM + 31, y + 58, 'filter', 'tm ts', { 'text-anchor': 'middle' });
+    const frame = S(g, 'rect', { x: x - 4, y: y - 4, width: m * CM + 8, height: m * CM + 8, class: 'nofill sh', 'stroke-width': 3, opacity: 0, rx: 4 });
+    return { g, M, frame, lbl, ker };
+  });
+  const COUNT = FILTERS.length + 2;
+  function state(k) { return { rev: FILTERS.map((_, f) => (k >= f + 1 ? 1 : 0)) }; }
+  function draw(s, k) {
+    I.cells.forEach((c, q) => { c.style.fill = gray(img[q]); });
+    maps.forEach((mp, f) => {
+      let out = CNN.conv2d(img, n, mp.ker, 3).out; if (prm.P.relu) out = out.map(v => Math.max(0, v));
+      const sc = Math.max(1e-6, ...Array.from(out, Math.abs));
+      mp.M.cells.forEach((c, q) => { c.style.fill = divFill(out[q], sc); });
+      mp.g.setAttribute('opacity', 0.12 + 0.88 * s.rev[f]); mp.frame.setAttribute('opacity', k === f + 1 ? 1 : 0);
+    });
+  }
+  function text(k) {
+    if (k === 0) return { h: 'The input', p: 'An 18 × 18 image. We will slide four different 3 × 3 filters over it. Each 16 × 16 output shows where that filter found its pattern.' };
+    if (k === COUNT - 1) return { h: 'One layer, many feature maps', p: `The four maps together describe the image in terms of simple features. A CNN layer works the same way, but with learned filters, typically 32 to 512 of them, producing that many feature maps. ${prm.P.relu ? 'ReLU has removed all negative responses.' : 'Without ReLU, orange is a positive response and blue a negative one (the opposite edge direction).'}` };
+    const [name] = FILTERS[k - 1];
+    const notes = ['It lights up on the left and right sides of shapes: the walls of the house, the slanted legs of the A.', 'It responds to the tops and bottoms of shapes, such as the floor of the house and the bar of the A.', 'It responds to edges slanting like a backslash (from top-left down to bottom-right), such as the right half of the roof.', 'It averages neighbouring pixels: a softer, blurred copy of the image. Blurring removes fine detail and noise.'];
+    return { h: `Filter ${k}: ${name}`, p: notes[k - 1] + ' Draw on the input to see the map update.' };
+  }
+  load();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2000, onReset: () => { prm.reset(); load(); } });
+  return st;
+}
+/* ============================ Figure 4: stride and padding ============================ */
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const CS = 34, IX = 30, IY = 40;
+  let n, k, s, p, m, vals, out;
+  const prm = bindParams(fig, { n: v => `${v} × ${v}` }, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  const gIn = S(svg, 'g'), gOut = S(svg, 'g');
+  const win = S(svg, 'rect', { class: 'nofill sh', 'stroke-width': 4, rx: 3 });
+  const curO = S(svg, 'rect', { class: 'nofill sh', 'stroke-width': 4, rx: 3 });
+  const tF = T(svg, 560, 330, '', 't mono', { 'font-size': 15, 'font-weight': 700 });
+  const tF2 = T(svg, 560, 352, '', 'tm ts', {});
+  let OXg = 560, OYg = 60, outCells = [], outTxt = [];
+  function compute() {
+    n = prm.P.n; k = +prm.P.k; s = +prm.P.s; p = +prm.P.p; m = Math.floor((n - k + 2 * p) / s) + 1;
+    const r = mulberry(n * 31 + 7); vals = [...Array(n * n)].map(() => Math.floor(r() * 3));
+    const ker = new Array(k * k).fill(1); out = CNN.conv2d(Float64Array.from(vals), n, ker, k, s, p).out;
+    while (gIn.firstChild) gIn.removeChild(gIn.firstChild); while (gOut.firstChild) gOut.removeChild(gOut.firstChild);
+    const N = n + 2 * p;
+    T(gIn, IX + N * CS / 2, IY - 14, `input ${n} × ${n}${p ? ' + padding' : ''}`, 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const pad = i < p || j < p || i >= n + p || j >= n + p;
+      const r2 = S(gIn, 'rect', { x: IX + j * CS, y: IY + i * CS, width: CS, height: CS, class: 'sm', 'stroke-width': 1 });
+      r2.style.fill = pad ? 'color-mix(in srgb, var(--faint) 45%, var(--bg))' : 'var(--bg)';
+      T(gIn, IX + (j + 0.5) * CS, IY + (i + 0.5) * CS + 5, pad ? '0' : String(vals[(i - p) * n + j - p]), pad ? 'tm mono' : 't mono', { 'text-anchor': 'middle', 'font-size': 13 });
+    }
+    S(gIn, 'rect', { x: IX + p * CS, y: IY + p * CS, width: n * CS, height: n * CS, class: 'nofill sf', 'stroke-width': 2 });
+    T(gOut, OXg + m * CS / 2, OYg - 14, `output ${m} × ${m}`, 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+    outCells = []; outTxt = [];
+    for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { outCells.push(S(gOut, 'rect', { x: OXg + j * CS, y: OYg + i * CS, width: CS, height: CS, class: 'sm', 'stroke-width': 1 })); outTxt.push(T(gOut, OXg + (j + 0.5) * CS, OYg + (i + 0.5) * CS + 5, '', 't mono', { 'text-anchor': 'middle', 'font-size': 13 })); }
+    S(gOut, 'rect', { x: OXg, y: OYg, width: m * CS, height: m * CS, class: 'nofill sf', 'stroke-width': 2 });
+    win.setAttribute('width', k * CS); win.setAttribute('height', k * CS); curO.setAttribute('width', CS); curO.setAttribute('height', CS);
+    tF.setAttribute('y', OYg + m * CS + 30); tF2.setAttribute('y', OYg + m * CS + 52); tF.textContent = `(${n} − ${k} + 2 × ${p}) ÷ ${s} + 1 = ${(n - k + 2 * p) / s + 1 === m ? m : `${fmt((n - k + 2 * p) / s + 1, 1)} → ${m}`}`;
+    tF2.textContent = 'output size = (input − filter + 2 × padding) ÷ stride + 1';
+  }
+  const COUNT = () => m * m + 2;
+  function state(kk) { const q = clamp(kk - 1, 0, m * m - 1); return { i: Math.floor(q / m), j: q % m }; }
+  function draw(st_, kk) {
+    const act = kk >= 1 && kk <= m * m, shown = kk === 0 ? 0 : Math.min(kk, m * m);
+    win.setAttribute('x', IX + st_.j * s * CS); win.setAttribute('y', IY + st_.i * s * CS); win.setAttribute('opacity', act ? 1 : 0);
+    curO.setAttribute('x', OXg + Math.round(st_.j) * CS); curO.setAttribute('y', OYg + Math.round(st_.i) * CS); curO.setAttribute('opacity', act ? 1 : 0);
+    outCells.forEach((c, q) => { c.style.fill = q < shown ? 'color-mix(in srgb, var(--c-h) 22%, var(--bg))' : 'var(--bg)'; });
+    outTxt.forEach((t, q) => { t.textContent = q < shown ? fmt(out[q], 0) : ''; });
+  }
+  function text(kk) {
+    if (kk === 0) return { h: 'Set-up', p: `A ${n} × ${n} input, a ${k} × ${k} filter (all weights 1, so each output is the sum of its window), stride ${s}, padding ${p}. The formula predicts a ${m} × ${m} output.` };
+    if (kk === m * m + 1) {
+      const lost = (n - k + 2 * p) % s;
+      return { h: `Done: ${m} × ${m} output`, p: `${p ? 'Padding let the filter sit on the edge pixels. ' : ''}${s > 1 ? `Stride ${s} skipped positions, so the output is much smaller. ` : ''}${lost ? `The division did not come out even, so the last ${lost} column${lost > 1 ? 's' : ''} and row${lost > 1 ? 's' : ''} could not be reached by a full window and were skipped. ` : ''}${p === 1 && k === 3 && s === 1 ? 'With a 3 × 3 filter, padding 1 and stride 1, the output has the same size as the input: a very common choice.' : 'Try padding 1 with a 3 × 3 filter and stride 1: the output keeps the input size.'}` };
+    }
+    const q = kk - 1, i = Math.floor(q / m), j = q % m;
+    return { h: `Window ${q + 1} of ${m * m}`, p: `The window starts at row ${i * s + 1}, column ${j * s + 1} of the ${p ? 'padded ' : ''}grid${s > 1 ? ` (it jumps ${s} cells each time)` : ''}. Sum of the window = <b>${fmt(out[q], 0)}</b>.` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 500, dur: 300, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 5: pooling ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const n = 8, m = 4, CS = 40, IX = 40, IY = 40, OX = 600, OY = 100, CO = 50;
+  let fmap, pooled, arg;
+  const prm = bindParams(fig, {}, () => { compute(); st.refresh(0); });
+  function compute() {
+    const r = mulberry(prm.P.seed * 71 + 5), img = new Float64Array(100);
+    for (let q = 0; q < 100; q++) img[q] = r() < 0.35 ? 1 : 0;
+    fmap = CNN.conv2d(img, 10, KERNELS.vedge, 3).out.map(v => Math.max(0, v));
+    pooled = new Float64Array(m * m); arg = new Int32Array(m * m);
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) {
+      let mx = -Infinity, mi = 0, sum = 0;
+      for (let du = 0; du < 2; du++) for (let dv = 0; dv < 2; dv++) { const q = (2 * a + du) * n + 2 * b + dv; sum += fmap[q]; if (fmap[q] > mx) { mx = fmap[q]; mi = q; } }
+      pooled[a * m + b] = prm.P.mode === 'max' ? mx : sum / 4; arg[a * m + b] = mi;
+    }
+  }
+  T(svg, IX + n * CS / 2, IY - 14, 'feature map (8 × 8)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const I = pixelGrid(svg, IX, IY, n, CS, { text: true, fs: 13 });
+  const oT = T(svg, OX + m * CO / 2, OY - 14, '', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const O = pixelGrid(svg, OX, OY, m, CO, { text: true, fs: 15 });
+  const win = S(svg, 'rect', { width: 2 * CS, height: 2 * CS, class: 'nofill sh', 'stroke-width': 4, rx: 3 });
+  const best = S(svg, 'rect', { width: CS, height: CS, class: 'nofill sy', 'stroke-width': 3.5, rx: 2 });
+  const curO = S(svg, 'rect', { width: CO, height: CO, class: 'nofill sh', 'stroke-width': 4, rx: 3 });
+  const link = S(svg, 'line', { class: 'sh', 'stroke-width': 1.6, 'stroke-dasharray': '4 4' });
+  // window grid lines on input
+  for (let t = 2; t < n; t += 2) { S(svg, 'line', { x1: IX + t * CS, x2: IX + t * CS, y1: IY, y2: IY + n * CS, class: 'sf', 'stroke-width': 1.6 }); S(svg, 'line', { y1: IY + t * CS, y2: IY + t * CS, x1: IX, x2: IX + n * CS, class: 'sf', 'stroke-width': 1.6 }); }
+  const COUNT = m * m + 2;
+  function state(k) { const q = clamp(k - 1, 0, m * m - 1); return { a: Math.floor(q / m), b: q % m }; }
+  function draw(s, k) {
+    const sc = Math.max(1e-6, ...fmap), shown = k === 0 ? 0 : Math.min(k, m * m), act = k >= 1 && k <= m * m;
+    I.cells.forEach((c, q) => { c.style.fill = divFill(fmap[q], sc); }); I.texts.forEach((t, q) => { t.textContent = fmt(fmap[q], 0); });
+    O.cells.forEach((c, q) => { c.style.fill = q < shown ? divFill(pooled[q], sc) : 'var(--bg)'; }); O.texts.forEach((t, q) => { t.textContent = q < shown ? fmt(pooled[q], prm.P.mode === 'max' ? 0 : 2) : ''; });
+    oT.textContent = `${prm.P.mode === 'max' ? 'max' : 'average'}-pooled (4 × 4)`;
+    win.setAttribute('x', IX + 2 * s.b * CS); win.setAttribute('y', IY + 2 * s.a * CS); win.setAttribute('opacity', act ? 1 : 0);
+    const q = Math.round(s.a) * m + Math.round(s.b), bi = arg[q];
+    best.setAttribute('x', IX + (bi % n) * CS); best.setAttribute('y', IY + Math.floor(bi / n) * CS); best.setAttribute('opacity', act && prm.P.mode === 'max' ? 1 : 0);
+    curO.setAttribute('x', OX + Math.round(s.b) * CO); curO.setAttribute('y', OY + Math.round(s.a) * CO); curO.setAttribute('opacity', act ? 1 : 0);
+    link.setAttribute('x1', IX + (2 * s.b + 2) * CS); link.setAttribute('y1', IY + (2 * s.a + 1) * CS); link.setAttribute('x2', OX + Math.round(s.b) * CO); link.setAttribute('y2', OY + (Math.round(s.a) + 0.5) * CO); link.setAttribute('opacity', act ? 1 : 0);
+  }
+  function text(k) {
+    const mode = prm.P.mode;
+    if (k === 0) return { h: 'A feature map to shrink', p: 'The thick lines divide the 8 × 8 map into 16 windows of 2 × 2. Each window will become a single number.' };
+    if (k === m * m + 1) return { h: 'From 64 numbers to 16', p: `${mode === 'max' ? 'Max pooling kept the strongest response in each window: if a feature was present anywhere in the window, the pooled map still shows it.' : 'Average pooling smooths the map: strong but isolated responses get diluted.'} The next layer now has four times less to process. Switch between max and average to compare.` };
+    const q = k - 1, a = Math.floor(q / m), b = q % m, w = [];
+    for (let du = 0; du < 2; du++) for (let dv = 0; dv < 2; dv++) w.push(fmt(fmap[(2 * a + du) * n + 2 * b + dv], 0));
+    return { h: `Window ${q + 1} of ${m * m}`, p: mode === 'max' ? `The window holds ${w.join(', ')}. The maximum is <b>${fmt(pooled[q], 0)}</b> (outlined in green).` : `The window holds ${w.join(', ')}. Their average is (${w.join(' + ')}) ÷ 4 = <b>${fmt(pooled[q], 2)}</b>.` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 900, dur: 400, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ shared trainer for Figures 6 and 7 ============================ */
+const CT = (() => {
+  const NCK = 40, PER = 10, B = 16, F2 = 8;
+  let sess = null, timer = null; const listeners = [];
+  function start(lr, f1, seed) {
+    const net = CNN.create(f1, F2, seed);
+    sess = { net, opt: new Train.Adam(net.P, lr, 5), data: Train.rngFrom(seed * 97 + 11), test: CNN.batch(Train.rngFrom(seed * 13 + 12345), 200), snaps: [], evals: [], lr, f1, seed };
+    record(); schedule();
+  }
+  function record() { sess.snaps.push(CNN.snapshot(sess.net)); sess.evals.push(CNN.evaluate(sess.net, sess.test.X, sess.test.Y)); }
+  function advance() { for (let i = 0; i < PER; i++) { const b = CNN.batch(sess.data, B); const G = Train.zerosLike(sess.net.P); CNN.lossGrad(sess.net, b.X, b.Y, G); sess.opt.step(sess.net.P, G); } record(); listeners.forEach(f => f()); }
+  function ensure(k) { while (sess.snaps.length <= k) advance(); }
+  function schedule() { clearTimeout(timer); const s0 = sess; const tick = () => { if (sess !== s0) return; if (sess.snaps.length <= NCK) { advance(); timer = setTimeout(tick, 20); } }; timer = setTimeout(tick, 150); }
+  return { NCK, PER, start, ensure, get sess() { return sess; }, onUpdate: f => listeners.push(f), done: () => sess.snaps.length > NCK };
+})();
+/* ============================ Figure 6: training ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg'), status = fig.querySelector('.status');
+  const NCK = CT.NCK, PER = CT.PER, N = CNN.N;
+  const prm = bindParams(fig, {}, () => { CT.start(+prm.P.lr, +prm.P.f1, prm.P.seed); build(); st.k = 0; st.pause(); st.goTo(0, { animate: false }); });
+  CT.onUpdate(() => { status.textContent = CT.done() ? 'training finished (400 rounds)' : `training in the background: ${(CT.sess.snaps.length - 1) * PER} / ${NCK * PER} rounds`; });
+  // filters
+  T(svg, 30, 30, 'First-layer filters (learned 3 × 3 weights)', 't', { 'font-weight': 700, 'font-size': 14 });
+  const gF = S(svg, 'g'); let fGrids = [];
+  // sample predictions
+  T(svg, 30, 168, 'Test shapes and the network’s guesses', 't', { 'font-weight': 700, 'font-size': 14 });
+  const samples = [];
+  for (let i = 0; i < 8; i++) {
+    const x = 30 + (i % 4) * 116, y = 182 + Math.floor(i / 4) * 134;
+    const G = pixelGrid(svg, x, y, N, 6, { lines: false });
+    const lab = T(svg, x + 42, y + 104, '', 'ts', { 'text-anchor': 'middle', 'font-weight': 700 });
+    samples.push({ G, lab });
+  }
+  function build() {
+    while (gF.firstChild) gF.removeChild(gF.firstChild);
+    const f1 = CT.sess.f1; fGrids = [];
+    for (let f = 0; f < f1; f++) { const x = 30 + f * 74; fGrids.push(pixelGrid(gF, x, 44, 3, 18, { lines: true })); T(gF, x + 27, 112, `filter ${f + 1}`, 'tm ts', { 'text-anchor': 'middle' }); }
+    samples.forEach((sm, i) => { const img = CT.sess.test.X[i]; sm.G.cells.forEach((c, q) => { c.style.fill = gray(img[q]); }); });
+  }
+  // chart
+  const C = { x0: 540, x1: 930, y0: 40, y1: 400 }, cx = k => C.x0 + k / NCK * (C.x1 - C.x0), cy = a => C.y1 - a * (C.y1 - C.y0);
+  T(svg, C.x0, C.y0 - 14, 'Test accuracy (200 unseen shapes)', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  for (const a of [0, 0.25, 0.5, 0.75, 1]) { S(svg, 'line', { x1: C.x0, x2: C.x1, y1: cy(a), y2: cy(a), class: 'grid' }); T(svg, C.x0 - 6, cy(a) + 4, Math.round(a * 100) + '%', 'tm ts', { 'text-anchor': 'end' }); }
+  S(svg, 'line', { x1: C.x0, x2: C.x1, y1: cy(0.25), y2: cy(0.25), class: 'sf', 'stroke-dasharray': '5 4', opacity: 0.6 }); T(svg, C.x1 - 4, cy(0.25) - 6, 'guessing: 25%', 'tm ts', { 'text-anchor': 'end' });
+  for (let k = 0; k <= NCK; k += 10) T(svg, cx(k), C.y1 + 16, String(k * PER), 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, C.x1, C.y1 + 34, 'training rounds →', 'tm ts', { 'text-anchor': 'end' });
+  const line = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6 }), dot = S(svg, 'circle', { r: 5.5, class: 'fh' });
+  const COUNT = NCK + 1;
+  function state(k) { CT.ensure(k); const P = CT.sess.snaps[k].P; return { W1: Array.from(P.W1) }; }
+  function draw(s, k) {
+    const W = s.W1, sc = Math.max(0.3, ...W.map(Math.abs));
+    fGrids.forEach((G, f) => G.cells.forEach((c, q) => { c.style.fill = divFill(W[f * 9 + q], sc); }));
+    const net = CT.sess.snaps[k];
+    samples.forEach((sm, i) => {
+      const p = CNN.forward(net, CT.sess.test.X[i]).probs; let am = 0; for (let j = 1; j < 4; j++) if (p[j] > p[am]) am = j;
+      const ok = am === CT.sess.test.Y[i]; sm.lab.textContent = `${CNN.CLASSES[am]} ${Math.round(p[am] * 100)}%`; sm.lab.setAttribute('class', ok ? 'ts fy' : 'ts fg');
+    });
+    const E = CT.sess.evals; line.setAttribute('points', E.slice(0, k + 1).map((e, i) => cx(i) + ',' + cy(e.acc)).join(' '));
+    dot.setAttribute('cx', cx(k)); dot.setAttribute('cy', cy(E[k].acc));
+  }
+  function text(k) {
+    const e = CT.sess.evals[k];
+    if (k === 0) return { h: 'Random start', p: `All filters are random and the network guesses: test accuracy ${Math.round(e.acc * 100)}%. Each training round shows the network 16 new random shapes and adjusts every weight a little with backpropagation.` };
+    const ok = samples.filter((_, i) => { const p = CNN.forward(CT.sess.snaps[k], CT.sess.test.X[i]).probs; return p.indexOf(Math.max(...p)) === CT.sess.test.Y[i]; }).length;
+    return { h: `After ${k * PER} training rounds`, p: `Test accuracy <b>${Math.round(e.acc * 100)}%</b>; ${ok} of the 8 example shapes are classified correctly. ${k >= 15 ? 'The first-layer filters have turned from random noise into structured patterns that respond to strokes and edges: no human designed them.' : 'Watch the filters at the top: they slowly change from random noise into useful patterns.'}` };
+  }
+  CSV.fig6 = () => { let s = `# tiny CNN: lr=${CT.sess.lr},first_layer_filters=${CT.sess.f1},second_layer_filters=8,seed=${CT.sess.seed},batch=16\ncheckpoint,training_rounds,test_accuracy,test_loss\n`; CT.sess.evals.forEach((e, i) => { s += `${i},${i * PER},${e.acc},${e.loss}\n`; }); return s; };
+  CT.start(+prm.P.lr, +prm.P.f1, prm.P.seed); build();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 450, dur: 350, onReset: () => { prm.reset(); CT.start(+prm.P.lr, +prm.P.f1, prm.P.seed); build(); } });
+  return st;
+}
+/* ============================ Figure 7: draw and classify ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg'), status = fig.querySelector('.status');
+  const N = CNN.N, SYM = ['○', '×', '+', '□'];
+  let img = CNN.shape(0, mulberry(77), { noise: 0 }), cache = null, exCount = 0;
+  const net = () => { const s = CT.sess; return s.snaps[s.snaps.length - 1]; };
+  function run() { cache = CNN.forward(net(), img); }
+  const PX = 20, PY = 40, PC = 20;
+  T(svg, PX + N * PC / 2, PY - 14, 'your drawing (14 × 14)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const pad = pixelGrid(svg, PX, PY, N, PC, { lines: true });
+  painter(svg, pad, (i, j, erase) => {
+    if (erase) { img[i * N + j] = 0; } else { img[i * N + j] = 1; for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (a >= 0 && b >= 0 && a < N && b < N) img[a * N + b] = Math.max(img[a * N + b], 0.45); }
+    run(); st.refresh(0);
+  });
+  fig.querySelector('[data-act="clear"]').addEventListener('click', () => { img = new Float64Array(N * N); run(); st.refresh(0); });
+  [0, 1, 2, 3].forEach(c => fig.querySelector(`[data-act="s${c}"]`).addEventListener('click', () => { img = CNN.shape(c, mulberry(500 + c * 31 + exCount++ * 7)); run(); st.refresh(0); }));
+  // stages
+  const stage = (x, title) => T(svg, x, 30, title, 't', { 'font-weight': 700, 'font-size': 13 });
+  const lab = [stage(330, 'conv 1 + ReLU'), stage(486, 'max pool'), stage(612, 'conv 2 + ReLU'), stage(744, 'output: class probabilities')];
+  const sub = [T(svg, 330, 46, '6 maps, 12 × 12', 'tm ts'), T(svg, 486, 46, '6 maps, 6 × 6', 'tm ts'), T(svg, 612, 46, '8 maps, 4 × 4', 'tm ts')];
+  const groups = [S(svg, 'g'), S(svg, 'g'), S(svg, 'g'), S(svg, 'g')];
+  let c1 = [], p1 = [], c2 = [];
+  function buildMaps() {
+    for (let i = 0; i < 3; i++) while (groups[i].firstChild) groups[i].removeChild(groups[i].firstChild);
+    const F1 = net().F1;
+    c1 = [...Array(F1)].map((_, f) => pixelGrid(groups[0], 330 + (f % 2) * 70, 58 + Math.floor(f / 2) * 70, CNN.C1, 5, { lines: false }));
+    p1 = [...Array(F1)].map((_, f) => pixelGrid(groups[1], 486 + (f % 2) * 56, 58 + Math.floor(f / 2) * 70, CNN.P1, 8, { lines: false }));
+    c2 = [...Array(8)].map((_, g) => pixelGrid(groups[2], 612 + (g % 2) * 52, 58 + Math.floor(g / 2) * 54, CNN.C2, 10, { lines: false }));
+  }
+  const bars = CNN.CLASSES.map((nm, i) => {
+    const y = 66 + i * 58;
+    T(groups[3], 744, y + 14, `${SYM[i]} ${nm}`, 't', { 'font-size': 14, 'font-weight': 600 });
+    S(groups[3], 'rect', { x: 744, y: y + 22, width: 180, height: 16, rx: 3, class: 'fp' });
+    return { bar: S(groups[3], 'rect', { x: 744, y: y + 22, width: 0, height: 16, rx: 3, class: 'fw' }), pct: T(groups[3], 930, y + 14, '', 't mono', { 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700 }) };
+  });
+  const tPred = T(svg, 744, 316, '', 't', { 'font-size': 17, 'font-weight': 700 });
+  const arrows = [[305, 318], [470, 482], [598, 608], [722, 738]].map(([a, b]) => T(svg, (a + b) / 2, 150, '→', 'tm', { 'text-anchor': 'middle', 'font-size': 20 }));
+  const COUNT = 5;
+  function state(k) { return { op: [k >= 1 ? 1 : 0.1, k >= 2 ? 1 : 0.1, k >= 3 ? 1 : 0.1, k >= 4 ? 1 : 0.1] }; }
+  function draw(s, k) {
+    if (!c1.length || c1.length !== net().F1) buildMaps();
+    pad.cells.forEach((c, q) => { c.style.fill = gray(img[q]); });
+    const { a1, p1: P1v, a2, probs } = cache, F1 = net().F1;
+    const s1 = Math.max(1e-6, ...a1), s2 = Math.max(1e-6, ...P1v), s3 = Math.max(1e-6, ...a2);
+    c1.forEach((G, f) => G.cells.forEach((c, q) => { c.style.fill = divFill(a1[f * 144 + q], s1); }));
+    p1.forEach((G, f) => G.cells.forEach((c, q) => { c.style.fill = divFill(P1v[f * 36 + q], s2); }));
+    c2.forEach((G, g) => G.cells.forEach((c, q) => { c.style.fill = divFill(a2[g * 16 + q], s3); }));
+    groups.forEach((g, i) => g.setAttribute('opacity', s.op[i]));
+    lab.forEach((l, i) => l.setAttribute('class', k === i + 1 ? 'fh' : 't')); sub.forEach((l, i) => l.setAttribute('opacity', s.op[i]));
+    arrows.forEach((a, i) => a.setAttribute('opacity', s.op[i]));
+    const best = probs.indexOf(Math.max(...probs));
+    bars.forEach((b, i) => { b.bar.setAttribute('width', Math.max(0.5, probs[i] * 180)); b.bar.setAttribute('class', i === best ? 'fh' : 'fw'); b.pct.textContent = Math.round(probs[i] * 100) + '%'; });
+    tPred.textContent = k >= 4 ? `Prediction: ${SYM[best]} ${CNN.CLASSES[best]}` : '';
+    status.textContent = CT.done() ? 'using the fully trained network from Figure 6' : `network still training: ${(CT.sess.snaps.length - 1) * CT.PER} / ${CT.NCK * CT.PER} rounds done`;
+  }
+  function text(k) {
+    const { probs } = cache, best = probs.indexOf(Math.max(...probs)), ink = img.reduce((a, b) => a + b, 0);
+    if (ink < 3) return { h: 'The pad is (almost) empty', p: 'Draw a circle, a cross (×), a plus (+) or a square on the pad, or press one of the example buttons.' };
+    switch (k) {
+      case 0: return { h: 'Your drawing', p: 'The 196 pixel values are the input. Step through to follow them through the network.' };
+      case 1: return { h: 'First convolution + ReLU', p: `Each of the ${net().F1} learned filters slides over your drawing. Bright cells show where a filter found its pattern, for example a horizontal, vertical or diagonal stroke.` };
+      case 2: return { h: 'Max pooling', p: 'Each map is shrunk to half its width and height by keeping the strongest value in every 2 × 2 window. The features are still there, in a coarser grid.' };
+      case 3: return { h: 'Second convolution + ReLU', p: 'These 8 filters each look at all the pooled maps at once, combining simple strokes into larger parts, such as “two crossing diagonals” or “a corner”.' };
+      default: return { h: `Prediction: ${CNN.CLASSES[best]} (${Math.round(probs[best] * 100)}%)`, p: `The last layer weighs all 128 numbers from the second convolution and turns them into probabilities. ${probs[best] < 0.6 ? 'The network is not very sure: your drawing may look like a mix of shapes to it.' : 'Try drawing a different shape, or deliberately draw something ambiguous.'}` };
+    }
+  }
+  CT.onUpdate(() => { if (CT.done()) { run(); st.refresh(0); } });
+  run();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 1800, onReset: () => { img = CNN.shape(0, mulberry(77), { noise: 0 }); run(); } });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'How does a computer store a greyscale image?', o: ['As a list of words', 'As a grid of numbers, one brightness value per pixel', 'As a single number', 'As a set of colours without positions'], a: 1, e: 'Each pixel holds a number, for example from 0 (black) to 1 (white). Colour images have three such grids.' },
+    { q: 'What happens at one position during a convolution?', o: ['The image is rotated', 'Each pixel under the filter is multiplied by the matching filter weight, and the products are added up', 'The largest pixel is kept', 'The filter is replaced by the image'], a: 1, e: 'Multiply-and-add gives one output number; then the filter slides to the next position (Figure 2).' },
+    { q: 'A filter has −1s in its left column, 0s in the middle and +1s on the right. What does it detect?', o: ['Horizontal edges', 'Vertical edges (dark-to-bright changes from left to right)', 'Colours', 'Corners only'], a: 1, e: 'It compares the right side of each patch with the left side, so it responds to left-to-right brightness changes.' },
+    { q: 'Why are the same filter weights used at every position of the image?', o: ['To make the image smaller', 'So that a feature is detected wherever it appears, using far fewer weights', 'Because computers cannot store more weights', 'To add colour'], a: 1, e: 'Weight sharing gives position independence and massively reduces the number of weights compared with a fully connected layer.' },
+    { q: 'A 7 × 7 input is convolved with a 3 × 3 filter, stride 1, no padding. How big is the output?', o: ['7 × 7', '5 × 5', '3 × 3', '9 × 9'], a: 1, e: '(7 − 3 + 0) ÷ 1 + 1 = 5. The filter fits in 5 positions in each direction.' },
+    { q: 'What is padding used for?', o: ['To make the network deeper', 'To add a border (usually zeros) so the filter can also cover the edge pixels and the output size can be kept', 'To add noise', 'To speed up training'], a: 1, e: 'With a 3 × 3 filter, padding 1 and stride 1, the output has the same size as the input (Figure 4).' },
+    { q: 'What does 2 × 2 max pooling with stride 2 do to an 8 × 8 feature map?', o: ['Makes it 16 × 16', 'Makes it 4 × 4, keeping the largest value of each 2 × 2 window', 'Makes it 6 × 6', 'Leaves it unchanged'], a: 1, e: 'Each 2 × 2 window becomes one number, halving the width and height (Figure 5).' },
+    { q: 'What does ReLU do to a feature map?', o: ['Doubles every value', 'Keeps positive values and sets negative values to 0', 'Sorts the values', 'Averages neighbouring values'], a: 1, e: 'ReLU keeps only the places where the filter found its pattern (positive responses).' },
+    { q: 'In a trained CNN, where do the filter weights come from?', o: ['They are typed in by programmers', 'They are learned from training examples with backpropagation', 'They are random and never change', 'They are copied from the input image'], a: 1, e: 'In Figure 6 the filters start random and turn into edge and line detectors during training.' },
+    { q: 'What do the early and later layers of a CNN typically detect?', o: ['Early: whole objects; later: edges', 'Early: simple features such as edges; later: more complex parts and shapes', 'All layers detect the same thing', 'Only colours'], a: 1, e: 'Features become more complex and cover a larger area of the image as you go deeper (Zeiler & Fergus, 2014).' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

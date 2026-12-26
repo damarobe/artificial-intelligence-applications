@@ -1,0 +1,617 @@
+{
+  "course": "Artificial Intelligence Applications",
+  "count": 20,
+  "hosting": "Self-contained HTML/WebGL2 with synthesized browser audio; served as original, unmodified standalone files",
+  "animations": [
+    {
+      "slug": "backpropagation",
+      "title": "Backpropagation",
+      "source_filename": "Backpropagation.html",
+      "primary_lecture": 7,
+      "related_lectures": [
+        6,
+        9
+      ],
+      "concepts": [
+        "backpropagation",
+        "gradient-descent"
+      ],
+      "tutorials": [
+        "neural-networks"
+      ],
+      "description": "Follow how errors propagate backward through a network to update its weights.",
+      "reflection_question": "Watch how a loss signal is attributed to earlier layers.",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 46112,
+      "sha256": "16b3c79b2ad35e76ef4121a8bb34ff7a42dc29702d7e0a1ab2e7a35b7626773d",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "neural-networks",
+          "slide": 26
+        }
+      ]
+    },
+    {
+      "slug": "clustering",
+      "title": "Clustering",
+      "source_filename": "Clustering.html",
+      "primary_lecture": 4,
+      "related_lectures": [
+        3
+      ],
+      "concepts": [
+        "k-means",
+        "distance-metrics",
+        "unsupervised-learning"
+      ],
+      "tutorials": [
+        "clustering"
+      ],
+      "description": "See how unlabeled points can be organized into groups based on similarity.",
+      "reflection_question": "What makes a useful cluster, and how might scaling change the groups?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 46275,
+      "sha256": "28dff474cc71a442e3d2f64112ab4b358bbfb3b284733606187ee521b8e7bac9",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "clustering",
+          "slide": 6
+        }
+      ]
+    },
+    {
+      "slug": "computer-vision",
+      "title": "Computer Vision: How AI Sees an Image",
+      "source_filename": "Computer Vision_ How AI Sees an Image.html",
+      "primary_lecture": 10,
+      "related_lectures": [
+        9
+      ],
+      "concepts": [
+        "image-segmentation",
+        "object-detection",
+        "feature-map"
+      ],
+      "tutorials": [
+        "image-segmentation",
+        "convolutional-networks"
+      ],
+      "description": "Explore the progression from pixels to visual features and scene interpretation.",
+      "reflection_question": "Distinguish image classification from detection and pixel-level segmentation.",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 45544,
+      "sha256": "d62ce37c3571c0d4d31076adae0bbc305ec9d73494e7b83de437751582f55b8f",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "image-segmentation",
+          "slide": 3
+        }
+      ]
+    },
+    {
+      "slug": "decision-trees",
+      "title": "Decision Trees",
+      "source_filename": "Decision Trees.html",
+      "primary_lecture": 1,
+      "related_lectures": [],
+      "concepts": [
+        "cart",
+        "entropy",
+        "gini",
+        "information-gain"
+      ],
+      "tutorials": [
+        "decision-trees"
+      ],
+      "description": "Visualize how data is partitioned by a sequence of questions.",
+      "reflection_question": "How does each split change the class composition of the leaves?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 46476,
+      "sha256": "3194cd9998817d8614404082067fe711697d4a8fd09fc91506b165139e949bfd",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "decision-trees",
+          "slide": 7
+        }
+      ]
+    },
+    {
+      "slug": "deep-learning",
+      "title": "Deep Learning",
+      "source_filename": "Deep Learning.html",
+      "primary_lecture": 7,
+      "related_lectures": [
+        9
+      ],
+      "concepts": [
+        "neuron",
+        "activation"
+      ],
+      "tutorials": [
+        "neural-networks"
+      ],
+      "description": "Follow how successive network layers create increasingly useful representations.",
+      "reflection_question": "Which representations are learned at different depths?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 47585,
+      "sha256": "959e0ea61a593a82538b8b430a26f859363a389750c136c5ba96c287fa373427",
+      "supplementary": false,
+      "slide_links": []
+    },
+    {
+      "slug": "explainable-ai",
+      "title": "Explainable AI: Why Did the AI Decide That?",
+      "source_filename": "Explainable AI_ Why Did the AI Decide That_.html",
+      "primary_lecture": 11,
+      "related_lectures": [
+        3
+      ],
+      "concepts": [
+        "lime",
+        "shap",
+        "feature-importance",
+        "counterfactual"
+      ],
+      "tutorials": [
+        "ai-explainability"
+      ],
+      "description": "See how model decisions can be interpreted and scrutinized.",
+      "reflection_question": "What can an explanation reveal, and what cannot it establish?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 43848,
+      "sha256": "76d3dd569ecaf40735ebb8c596c16384fae3f2605003a5815561b5e8adba43ce",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "explainability",
+          "slide": 6
+        }
+      ]
+    },
+    {
+      "slug": "large-language-models",
+      "title": "How Large Language Models Work",
+      "source_filename": "How Large Language Models Work.html",
+      "primary_lecture": 7,
+      "related_lectures": [],
+      "concepts": [],
+      "tutorials": [
+        "recurrent-networks-advanced"
+      ],
+      "description": "Supplementary extension: a conceptual view of token-by-token language generation.",
+      "reflection_question": "How does predicting the next token differ from recurrent sequence modeling?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 46189,
+      "sha256": "f91ca5089645459eaf4a5257d747d63f609e9bfa8c1d46accfa84571f781b3e1",
+      "supplementary": true,
+      "slide_links": []
+    },
+    {
+      "slug": "model-training",
+      "title": "How to Train an AI Model",
+      "source_filename": "How to Train an AI Model.html",
+      "primary_lecture": 3,
+      "related_lectures": [
+        6,
+        7
+      ],
+      "concepts": [
+        "feature-selection",
+        "feature-extraction",
+        "gradient-descent"
+      ],
+      "tutorials": [
+        "regression",
+        "neural-networks"
+      ],
+      "description": "Review the model-development loop: data preparation, training, loss and evaluation.",
+      "reflection_question": "Where should data splitting and feature preparation occur to avoid leakage?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 49742,
+      "sha256": "858b223250c4fdc8e7aa5e04cd55f29d4bb2c464403fc2a0c201aecde054de97",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "feature-engineering",
+          "slide": 6
+        },
+        {
+          "lecture_slug": "neural-networks",
+          "slide": 24
+        }
+      ]
+    },
+    {
+      "slug": "inside-cnn",
+      "title": "Inside a Convolutional Neural Network",
+      "source_filename": "Inside a Convolutional Neural Network.html",
+      "primary_lecture": 9,
+      "related_lectures": [
+        10
+      ],
+      "concepts": [
+        "convolution",
+        "kernel",
+        "feature-map",
+        "pooling"
+      ],
+      "tutorials": [
+        "convolutional-networks"
+      ],
+      "description": "Trace local filters and feature maps through a convolutional network.",
+      "reflection_question": "Why can shared filters recognize a feature in different image regions?",
+      "approx_duration_seconds": 120,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 54298,
+      "sha256": "38f4652c1986a6a2179f2c9b71b2862337b0007bfa747f14bafca7a17512448d",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "cnn",
+          "slide": 4
+        }
+      ]
+    },
+    {
+      "slug": "inside-neural-network",
+      "title": "Inside a Neural Network",
+      "source_filename": "Inside a Neural Network.html",
+      "primary_lecture": 7,
+      "related_lectures": [
+        6
+      ],
+      "concepts": [
+        "neuron",
+        "activation",
+        "backpropagation"
+      ],
+      "tutorials": [
+        "neural-networks"
+      ],
+      "description": "Look inside layers of weighted connections and see how a network learns.",
+      "reflection_question": "What changes during training: topology, weights or the input data?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 48676,
+      "sha256": "b6379145d232ae4c695057b563f4f8bd9abbb1ac83fa445ef65d380f5126f76e",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "neural-networks",
+          "slide": 5
+        }
+      ]
+    },
+    {
+      "slug": "knn",
+      "title": "K-Nearest Neighbors",
+      "source_filename": "K-Nearest Neighbors.html",
+      "primary_lecture": 2,
+      "related_lectures": [
+        4
+      ],
+      "concepts": [
+        "similarity",
+        "distance-metrics"
+      ],
+      "tutorials": [
+        "recommender-systems",
+        "clustering"
+      ],
+      "description": "Illustrate how nearby examples can vote on a prediction.",
+      "reflection_question": "What happens if k or the distance metric is changed?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 44428,
+      "sha256": "2fb04556c1cbf7a47bf8561402613baa6b0697cd147aa9e90928bc747d1e4c05",
+      "supplementary": true,
+      "slide_links": [
+        {
+          "lecture_slug": "recommender-systems",
+          "slide": 5
+        }
+      ]
+    },
+    {
+      "slug": "loss-functions",
+      "title": "Loss Functions in Neural Networks",
+      "source_filename": "Loss Functions in Neural Networks.html",
+      "primary_lecture": 6,
+      "related_lectures": [
+        7
+      ],
+      "concepts": [
+        "loss-functions",
+        "regression-metrics"
+      ],
+      "tutorials": [
+        "regression",
+        "neural-networks"
+      ],
+      "description": "Discover how loss functions turn prediction errors into learning signals.",
+      "reflection_question": "Why do different loss functions favor different types of errors?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 43257,
+      "sha256": "1cb109d9d42e8e8a141cb38cdcf983a64a7952aef77f43a689f666cf6c9e5099",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "regression",
+          "slide": 20
+        },
+        {
+          "lecture_slug": "neural-networks",
+          "slide": 31
+        }
+      ]
+    },
+    {
+      "slug": "ml-vs-dl",
+      "title": "Machine Learning vs Deep Learning",
+      "source_filename": "Machine Learning vs Deep Learning.html",
+      "primary_lecture": 7,
+      "related_lectures": [
+        1,
+        3
+      ],
+      "concepts": [
+        "neuron",
+        "feature-extraction"
+      ],
+      "tutorials": [
+        "neural-networks"
+      ],
+      "description": "Compare conventional feature-driven machine learning and deep representation learning.",
+      "reflection_question": "When is a simpler model likely to be preferable?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 45245,
+      "sha256": "783c4dafe26e1ef9eea7e2f53e7cf6c2bbcbb9d8f664cec265615618672960c8",
+      "supplementary": false,
+      "slide_links": []
+    },
+    {
+      "slug": "overfitting",
+      "title": "Overfitting: When AI Memorizes",
+      "source_filename": "Overfitting_ When AI Memorizes.html",
+      "primary_lecture": 1,
+      "related_lectures": [
+        6,
+        7
+      ],
+      "concepts": [
+        "cart",
+        "random-forest",
+        "regression-metrics"
+      ],
+      "tutorials": [
+        "decision-trees",
+        "regression",
+        "neural-networks"
+      ],
+      "description": "Visualize the difference between learning a pattern and memorizing training examples.",
+      "reflection_question": "How can validation data expose an overly complex model?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 42698,
+      "sha256": "0c022be6a2772454445bb157e5764ae4bd7e03feeeb80737f7b8f4d78c222dc9",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "decision-trees",
+          "slide": 38
+        }
+      ]
+    },
+    {
+      "slug": "random-forests",
+      "title": "Random Forests",
+      "source_filename": "Random Forests.html",
+      "primary_lecture": 1,
+      "related_lectures": [],
+      "concepts": [
+        "random-forest",
+        "cart"
+      ],
+      "tutorials": [
+        "decision-trees"
+      ],
+      "description": "Watch how multiple randomized decision trees combine their predictions.",
+      "reflection_question": "Why can a collection of varied trees outperform one large tree?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 45473,
+      "sha256": "898ae63f458c68a8fbc21709993c17d165b90cc86e93c3bc0ade761d0a438dfd",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "decision-trees",
+          "slide": 67
+        }
+      ]
+    },
+    {
+      "slug": "recurrent-neural-networks",
+      "title": "Recurrent Neural Networks",
+      "source_filename": "Recurrent Neural Networks.html",
+      "primary_lecture": 7,
+      "related_lectures": [
+        5
+      ],
+      "concepts": [
+        "rnn",
+        "lstm"
+      ],
+      "tutorials": [
+        "recurrent-networks",
+        "recurrent-networks-advanced",
+        "time-series"
+      ],
+      "description": "See how a recurrent state transports information through a sequence.",
+      "reflection_question": "What happens to information from early time steps?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 46985,
+      "sha256": "23d47dc51aed0c6341c553b15b27503c678f34eed6b2826f8e098435a309653d",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "time-series-prediction",
+          "slide": 46
+        },
+        {
+          "lecture_slug": "neural-networks",
+          "slide": 47
+        }
+      ]
+    },
+    {
+      "slug": "reinforcement-learning",
+      "title": "Reinforcement Learning",
+      "source_filename": "Reinforcement Learning.html",
+      "primary_lecture": 8,
+      "related_lectures": [],
+      "concepts": [
+        "agent",
+        "policy",
+        "reward",
+        "q-learning"
+      ],
+      "tutorials": [
+        "reinforcement-learning"
+      ],
+      "description": "Watch the agent–environment feedback loop and learning from rewards.",
+      "reflection_question": "How do immediate and delayed rewards influence behavior?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 52641,
+      "sha256": "def2a51999590b2447be6f90e6a367c7cd9302690c28d86cd86dd017f22cca00",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "reinforcement-learning",
+          "slide": 3
+        }
+      ]
+    },
+    {
+      "slug": "supervised-learning",
+      "title": "Supervised Learning",
+      "source_filename": "Supervised Learning.html",
+      "primary_lecture": 1,
+      "related_lectures": [
+        3,
+        6
+      ],
+      "concepts": [
+        "cart",
+        "linear-regression"
+      ],
+      "tutorials": [
+        "decision-trees",
+        "regression"
+      ],
+      "description": "Introduce learning from labeled input–output examples.",
+      "reflection_question": "What information is available during training but not during prediction?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 46839,
+      "sha256": "85deb29c2e2855912b6b6f82d3d8d788fa687267c6079f49ca66bf59b1619d1e",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "decision-trees",
+          "slide": 3
+        }
+      ]
+    },
+    {
+      "slug": "symbolic-ai",
+      "title": "Symbolic Artificial Intelligence",
+      "source_filename": "Symbolic Artificial Intelligence.html",
+      "primary_lecture": 1,
+      "related_lectures": [],
+      "concepts": [
+        "cart"
+      ],
+      "tutorials": [
+        "decision-trees"
+      ],
+      "description": "Supplementary extension: transparent, rule-based knowledge representation and reasoning.",
+      "reflection_question": "How do explicit logic rules differ from patterns learned from examples?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 49772,
+      "sha256": "f14da5202f8d08a81b295854c97d83cf711f25905826446e5d1fa90ce258d32c",
+      "supplementary": true,
+      "slide_links": [
+        {
+          "lecture_slug": "decision-trees",
+          "slide": 16
+        }
+      ]
+    },
+    {
+      "slug": "unsupervised-learning",
+      "title": "Unsupervised Learning",
+      "source_filename": "Unsupervised Learning.html",
+      "primary_lecture": 4,
+      "related_lectures": [
+        3
+      ],
+      "concepts": [
+        "unsupervised-learning",
+        "k-means"
+      ],
+      "tutorials": [
+        "clustering"
+      ],
+      "description": "Examine how models discover patterns without labeled training targets.",
+      "reflection_question": "Which structures can be identified without ground-truth labels?",
+      "approx_duration_seconds": 90,
+      "requires_webgl2": true,
+      "uses_browser_audio": true,
+      "size_bytes": 49760,
+      "sha256": "3d39e70cd739f24cd8d90d5ed1bc5afafc343e1ef6db15b203bb4f109247926c",
+      "supplementary": false,
+      "slide_links": [
+        {
+          "lecture_slug": "clustering",
+          "slide": 6
+        }
+      ]
+    }
+  ]
+}

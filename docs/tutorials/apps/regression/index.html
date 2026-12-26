@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regression — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on regression for students: fitting lines, squared and absolute errors, gradient descent, multiple and polynomial regression, overfitting, logistic regression and residual plots, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+@media (max-width:560px){table.cmp{font-size:13px}table.cmp th,table.cmp td{padding:6px 4px}table.cmp th{font-size:11px;letter-spacing:0}}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Regression</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Machine learning basics</div>
+  <h1>Regression</h1>
+  <p class="sub">A hands-on introduction to predicting numbers from data: drawing the best line, measuring errors, letting the computer learn by gradient descent, avoiding overfitting, and predicting yes/no answers.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 30 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>What <b>regression</b> is: predicting a number from one or more inputs.</li>
+<li>How to judge a line with <b>errors</b> (residuals), and why we usually <b>square</b> them.</li>
+<li>How a computer finds the best line by <b>gradient descent</b>, and what the <b>learning rate</b> does.</li>
+<li>How to use <b>several features</b> at once, and how to fit <b>curves</b> without <b>overfitting</b>.</li>
+<li><b>Logistic regression</b> for yes/no questions, and why you should <b>always plot your data</b>.</li>
+</ul>
+<p class="hint">Every figure is live. Drag the line in Figure 1, drag points in Figure 2, click the map in Figure 3. Use the ▶ / ⏭ buttons to step through each animation; every number is computed in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>What is regression?</h2>
+<p><b>Regression</b> means predicting a <b>number</b> from other information. How much will this house sell for? How warm will it be tomorrow? What exam score can a student expect after 6 hours of study? The information we use is called the <b>features</b> (or inputs), and the number we want to predict is the <b>target</b> (or output).</p>
+<p>Regression is a kind of <b>supervised learning</b>: we learn from examples where we already know the answer (houses that have been sold, with their prices) and then predict the answer for new cases. When the answer is a <b>category</b> instead of a number (spam or not spam, pass or fail), the task is called <b>classification</b>. Section 7 shows that regression ideas work there too.</p>
+<p>The method is old. Adrien-Marie Legendre published the <b>method of least squares</b> in 1805 to work out the orbits of comets, and Carl Friedrich Gauss described it in 1809, saying he had used it since 1795 (Stigler, 1981). The word “regression” comes from Francis Galton (1886), who noticed that children of very tall parents tend to be tall, but less extremely so: their heights “regress” towards the average.</p>
+
+<h2 id="s2"><span class="n">2</span>Drawing the best line</h2>
+<p>The simplest regression model is a straight line. It is described by just two numbers:</p>
+<div class="eq-words">prediction = intercept + slope × feature</div>
+<p>The <b>slope</b> says how much the prediction goes up when the feature goes up by one (for example, euros per extra square metre). The <b>intercept</b> is where the line starts. Learning means choosing these two numbers so that the line follows the data. Try it yourself first.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">Fit a line by hand</span><span class="tools"></span></div>
+  <div class="params">
+    <button type="button" class="btn" data-act="resetline">Reset my line</button>
+    <label>New house size (step 6) <input type="range" data-p="newx" min="40" max="150" step="1" value="100"><output></output></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">Scatter plot of 12 houses, size against price, with a line you can adjust by dragging two handles. The errors of each house are drawn as vertical lines, and your average squared error is compared with the best possible line.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>your line</span><span><span class="chip" style="background:var(--c-y)"></span>best (least-squares) line</span><span><span class="chip" style="background:var(--c-x)"></span>houses</span></div>
+  <figcaption><b>Figure 1.</b> Twelve invented houses. Drag the orange handles to move your line. The “average squared error” (MSE) is the average of the squared vertical gaps between the dots and the line; the least-squares line is the one with the smallest possible MSE.</figcaption>
+</div></figure>
+
+<h2 id="s3"><span class="n">3</span>Measuring errors</h2>
+<p>For each example, the <b>error</b> (or <b>residual</b>) is the actual value minus the predicted value. To turn many errors into one score we need to stop positive and negative errors from cancelling out. There are two common choices:</p>
+<ul>
+<li><b>Mean squared error (MSE)</b>: square each error, then average. Its square root, the <b>RMSE</b>, is in the same units as the target (for example, thousand euros) and is a “typical error”.</li>
+<li><b>Mean absolute error (MAE)</b>: average the sizes of the errors, ignoring their signs.</li>
+</ul>
+<p>Least squares (minimising the MSE) is by far the most common, because it is easy to compute and has nice mathematical properties. But squaring has a side effect: big errors count a lot. Figure 2 shows what that means.</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">Squared errors, absolute errors and outliers</span><span class="tools"></span></div>
+  <div class="params">
+    <label><input type="checkbox" data-p="outlier"> add an outlier</label>
+    <button type="button" class="btn" data-act="resetpts">Reset points</button>
+    <span class="hint" style="margin:0">Drag any dot.</span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">The houses from Figure 1 with draggable points. The squared error of each point is drawn as a square. A least-squares line and a least-absolute-errors line are compared, with and without an outlier.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>least squares (minimises MSE)</span><span><span class="chip" style="background:var(--c-x)"></span>least absolute errors (minimises MAE)</span><span><span class="chip" style="background:var(--c-g)"></span>outlier</span></div>
+  <figcaption><b>Figure 2.</b> The orange line is recomputed with the least-squares formula every time you move a dot; the blue line is found by trying every line through two of the points and keeping the one with the smallest MAE (for a small data set this finds the exact best line).</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>How the computer finds the line: gradient descent</h2>
+<p>For a straight line there is a direct formula for the least-squares answer. But most models in machine learning, including neural networks, have no such formula. Instead they are trained with <b>gradient descent</b>, an idea that goes back to Augustin-Louis Cauchy (1847):</p>
+<ol>
+<li>Start with any line (for example, slope 0 and intercept 0).</li>
+<li>Work out in which direction to change the slope and the intercept to make the error smaller. This direction is given by the <b>gradient</b>.</li>
+<li>Take a small step in that direction. The size of the step is set by the <b>learning rate</b>.</li>
+<li>Repeat until the error stops improving.</li>
+</ol>
+<p>Picture all possible lines as a landscape, where the height is the error. Gradient descent is like walking downhill in fog: you cannot see the lowest point, but you can feel which way the ground slopes under your feet.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Gradient descent walks down the error landscape</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Learning rate <select data-p="lr"><option value="0.002">0.002</option><option value="0.01">0.01</option><option value="0.02" selected>0.02</option><option value="0.03">0.03</option><option value="0.035">0.035</option></select></label>
+    <label><input type="checkbox" data-p="centre"> centre the hours (subtract the average)</label>
+    <span class="hint" style="margin:0">Click the map to choose a starting line.</span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Left: 15 students' study hours and exam scores with the current line. Middle: a shaded map of the error for every slope and intercept, with the path taken by gradient descent. Right: the error over the iterations.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 3.</b> Each step of the animation is 10 iterations of gradient descent on the mean squared error (400 in total). The map is shaded on a logarithmic scale: each darker band means a much larger error. With “centre the hours” ticked, hours are measured from the class average, so the intercept becomes the predicted score of an average student.</figcaption>
+</div></figure>
+
+<p>Three lessons from Figure 3 carry over to all of machine learning. A learning rate that is <b>too small</b> wastes time; one that is <b>too large</b> makes training unstable or makes it blow up. And <b>preparing the data</b> (here, centring the feature; often also scaling features to similar ranges) can make training much faster.</p>
+
+<h2 id="s5"><span class="n">5</span>More than one feature</h2>
+<p>The price of a house depends on more than its size. <b>Multiple regression</b> uses several features at once, each with its own <b>coefficient</b>:</p>
+<div class="eq-words">price = start + c₁ × size + c₂ × bedrooms + c₃ × distance + c₄ × age</div>
+<p>Each coefficient tells how much the prediction changes when that feature goes up by one unit <b>while the other features stay the same</b>. To check whether more features really help, we measure the error on <b>test data</b>: houses that were not used for learning.</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">Adding features one at a time</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Size <input type="range" data-p="size" min="40" max="160" step="5" value="90"><output></output></label>
+    <label>Bedrooms <input type="range" data-p="rooms" min="1" max="6" step="1" value="3"><output></output></label>
+    <label>Distance <input type="range" data-p="dist" min="1" max="25" step="1" value="8"><output></output></label>
+    <label>Age <input type="range" data-p="age" min="0" max="80" step="5" value="20"><output></output></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Left: prediction error on new houses for models with one to four features, and the learned equation. Right: a waterfall chart showing how the predicted price of your house is built up from the starting value and each feature's contribution.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-y)"></span>raises the price</span><span><span class="chip" style="background:var(--c-g)"></span>lowers the price</span><span><span class="chip" style="background:var(--c-h)"></span>prediction</span></div>
+  <figcaption><b>Figure 4.</b> 240 synthetic houses generated from known “true” coefficients plus random noise; 180 are used for learning (least squares) and 60 for testing. The sliders describe one new house; its predicted price is built up bar by bar.</figcaption>
+</div></figure>
+
+<p>Two warnings. First, coefficients depend on <b>units</b>: measuring size in square feet instead of square metres changes its coefficient without changing anything real. Second, when features go together (big houses have more bedrooms), the model has trouble telling their effects apart, so their individual coefficients become unreliable even if the predictions are good.</p>
+
+<h2 id="s6"><span class="n">6</span>Curves and overfitting</h2>
+<p>Not every relationship is a straight line. A simple trick lets linear regression fit curves: add x², x³, … as extra features. This is <b>polynomial regression</b>, and the highest power is its <b>degree</b>. A higher degree makes the curve more flexible, but flexibility is dangerous:</p>
+<ul>
+<li><b>Underfitting</b>: the model is too simple to capture the pattern. Errors are high on both training and test data.</li>
+<li><b>Overfitting</b>: the model is so flexible that it also learns the random noise in the training data. The training error is tiny, but predictions for new data are poor.</li>
+</ul>
+<p>One cure is <b>regularisation</b>: add a penalty for large coefficients to the error, so that the model prefers smoother curves. This is called <b>ridge regression</b> (Hoerl &amp; Kennard, 1970); a close relative, the <b>lasso</b>, can switch useless features off completely (Tibshirani, 1996). More training data also helps.</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">From underfitting to overfitting</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Training points <select data-p="n"><option selected>10</option><option>15</option><option>30</option></select></label>
+    <label>Regularisation <select data-p="lam"><option selected>0</option><option>0.0001</option><option>0.001</option><option>0.01</option><option>0.1</option><option>1</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="3" min="1" max="9999"></label>
+    <label><input type="checkbox" data-p="truth" checked> true curve</label>
+    <label><input type="checkbox" data-p="showtest" checked> test points</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">Left: noisy training points from a wave, the true wave and a fitted polynomial of the current degree. Right: training and test error for degrees 0 to 9.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--fg)"></span>training points</span><span><span class="chip" style="background:var(--c-x)"></span>test points / test error</span><span><span class="chip" style="background:var(--c-h)"></span>fitted curve / training error</span><span><span class="chip" style="background:var(--c-y)"></span>true curve</span></div>
+  <figcaption><b>Figure 5.</b> Data from y = sin(2πx) plus random noise, similar to the classic example in Bishop (2006). Each step increases the degree by one; the last step shows the degree with the lowest test error (200 test points). Errors above 1.2 are drawn at the top of the chart.</figcaption>
+</div></figure>
+
+<p>The same picture appears everywhere in machine learning: <b>training error</b> keeps falling as models get more complex, while <b>test error</b> falls and then rises again. That is why models are always judged on data they have not seen.</p>
+
+<h2 id="s7"><span class="n">7</span>Yes or no? Logistic regression</h2>
+<p>Many questions have a yes/no answer: will a student pass, will a customer buy, is this e-mail spam? <b>Logistic regression</b> (Cox, 1958) predicts the <b>probability</b> of “yes”. It computes a straight-line score as before and then passes it through the S-shaped <b>sigmoid</b> function, which squeezes any number into the range 0 to 1:</p>
+<div class="eq-words">chance of “yes” = sigmoid(intercept + slope × feature) &nbsp;·&nbsp; sigmoid(z) = 1 / (1 + e<sup>−z</sup>)</div>
+<p>Instead of the squared error, it is trained by minimising the <b>log-loss</b>, which punishes a confident wrong answer (99% sure, but wrong) far more than a hesitant one.</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Logistic regression: predicting pass or fail</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Threshold <input type="range" data-p="thr" min="0.1" max="0.9" step="0.05" value="0.5"><output></output></label>
+    <label><input type="checkbox" data-p="lin"> show straight-line fit</label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Left: 40 students' study hours with pass (top) or fail (bottom), the fitted S-shaped curve, the threshold and the decision boundary. Right: a table of correct and wrong predictions, accuracy and the log-loss during training.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-y)"></span>passed</span><span><span class="chip" style="background:var(--c-g)"></span>failed</span><span><span class="chip" style="background:var(--c-h)"></span>predicted chance of passing</span><span>thick ring = wrong prediction</span></div>
+  <figcaption><b>Figure 6.</b> 40 invented students. Dots are spread slightly up and down so that they do not overlap. Each training step is 10 iterations of gradient descent on the log-loss (learning rate 0.3). The table counts the predictions at the chosen threshold.</figcaption>
+</div></figure>
+
+<h2 id="s8"><span class="n">8</span>Check your model: always plot your data</h2>
+<p>Numbers such as the MSE or <b>R²</b> (the share of the variation in the target that the model explains, from 0 to 1) are useful, but they do not tell the whole story. A <b>residual plot</b>, which shows the error of every point, quickly reveals curves, outliers and other problems that the summary numbers hide.</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">Anscombe's quartet: same numbers, different data</span><span class="tools"></span></div>
+  <div class="params">
+    <label><input type="checkbox" data-p="res" checked> show errors in the scatter plots</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 410" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">A table showing that four data sets have the same summary statistics and regression line, followed by each data set's scatter plot and residual plot, and finally all four side by side.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 7.</b> The four data sets published by Anscombe (1973). The statistics in the first step are computed in your browser from his numbers.</figcaption>
+</div></figure>
+
+<p>Other common traps:</p>
+<ul>
+<li><b>Correlation is not causation.</b> Ice-cream sales and drownings rise and fall together, but ice cream does not cause drowning: hot weather drives both. A regression shows that things go together, not why.</li>
+<li><b>Extrapolation.</b> A model is only trustworthy within the range of the data it learned from.</li>
+<li><b>Testing on training data.</b> A model always looks better on the data it was fitted to. Keep test data aside (Figure 5).</li>
+</ul>
+
+<table class="cmp" aria-label="Comparison of regression methods">
+<thead><tr><th>Method</th><th>Predicts</th><th>Good for</th><th>Watch out for</th></tr></thead>
+<tbody>
+<tr><td><b>Linear regression</b></td><td>A number</td><td>Simple, fast, easy to explain</td><td>Only straight-line patterns; outliers</td></tr>
+<tr><td><b>Multiple regression</b></td><td>A number</td><td>Several features at once</td><td>Units; features that go together</td></tr>
+<tr><td><b>Polynomial regression</b></td><td>A number</td><td>Curved patterns</td><td>Overfitting; wild extrapolation</td></tr>
+<tr><td><b>Ridge / lasso</b></td><td>A number</td><td>Many features, little data</td><td>Choosing the penalty strength</td></tr>
+<tr><td><b>Logistic regression</b></td><td>A probability (yes/no)</td><td>Classification you can explain</td><td>Straight-line decision boundary; choice of threshold</td></tr>
+</tbody></table>
+
+<h2 id="s9"><span class="n">9</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s10"><span class="n">10</span>Summary</h2>
+<ol>
+<li>Regression predicts a number (the target) from one or more features, learning from examples with known answers.</li>
+<li>A straight line has an intercept and a slope; its errors (residuals) are the vertical gaps between data and line.</li>
+<li>Least squares picks the line with the smallest mean squared error. Squaring makes big errors, and outliers, very influential.</li>
+<li>Gradient descent finds good parameters step by step; the learning rate must be neither too small nor too large.</li>
+<li>Multiple regression uses several features, each with its own coefficient; judge it on test data.</li>
+<li>Flexible models can overfit: low training error, high test error. Regularisation and more data help.</li>
+<li>Logistic regression predicts probabilities for yes/no questions; a threshold turns them into decisions.</li>
+<li>Always plot the data and the residuals: summary numbers can hide very different situations.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Feature / target</dt><dd>The inputs used for predicting / the number (or category) to be predicted.</dd>
+<dt>Slope and intercept</dt><dd>How steep a line is (change in prediction per unit of the feature) / the line's value when the feature is 0.</dd>
+<dt>Residual (error)</dt><dd>Actual value minus predicted value.</dd>
+<dt>MSE, RMSE, MAE</dt><dd>Mean squared error, its square root (a typical error in the target's units), and mean absolute error.</dd>
+<dt>Least squares</dt><dd>Choosing the model that minimises the sum (or mean) of squared errors.</dd>
+<dt>Outlier</dt><dd>A data point far away from the pattern of the others.</dd>
+<dt>Gradient descent</dt><dd>Improving the parameters step by step in the direction that reduces the error most.</dd>
+<dt>Learning rate</dt><dd>The size of each gradient-descent step.</dd>
+<dt>Coefficient</dt><dd>The number multiplying a feature: its effect on the prediction when the other features stay the same.</dd>
+<dt>Overfitting / underfitting</dt><dd>A model that learns the noise in the training data / a model too simple to capture the pattern.</dd>
+<dt>Regularisation</dt><dd>A penalty on large coefficients that keeps the model simpler (ridge, lasso).</dd>
+<dt>Logistic regression, sigmoid</dt><dd>A model for yes/no outcomes / the S-shaped function that turns any number into a value between 0 and 1.</dd>
+<dt>Threshold</dt><dd>The probability above which the answer “yes” is predicted.</dd>
+<dt>R²</dt><dd>The share of the variation in the target explained by the model (1 = perfect, 0 = no better than the average).</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Legendre, A.-M. (1805). <i>Nouvelles méthodes pour la détermination des orbites des comètes</i>. Paris: Firmin Didot.</li>
+<li>Gauss, C. F. (1809). <i>Theoria motus corporum coelestium in sectionibus conicis solem ambientium</i>. Hamburg: Perthes &amp; Besser.</li>
+<li>Cauchy, A. (1847). Méthode générale pour la résolution des systèmes d'équations simultanées. <i>Comptes Rendus de l'Académie des Sciences</i>, 25, 536–538.</li>
+<li>Galton, F. (1886). Regression towards mediocrity in hereditary stature. <i>Journal of the Anthropological Institute of Great Britain and Ireland</i>, 15, 246–263.</li>
+<li>Cox, D. R. (1958). The regression analysis of binary sequences. <i>Journal of the Royal Statistical Society: Series B</i>, 20(2), 215–242.</li>
+<li>Huber, P. J. (1964). Robust estimation of a location parameter. <i>The Annals of Mathematical Statistics</i>, 35(1), 73–101.</li>
+<li>Hoerl, A. E., &amp; Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. <i>Technometrics</i>, 12(1), 55–67.</li>
+<li>Anscombe, F. J. (1973). Graphs in statistical analysis. <i>The American Statistician</i>, 27(1), 17–21.</li>
+<li>Stigler, S. M. (1981). Gauss and the invention of least squares. <i>The Annals of Statistics</i>, 9(3), 465–474.</li>
+<li>Tibshirani, R. (1996). Regression shrinkage and selection via the lasso. <i>Journal of the Royal Statistical Society: Series B</i>, 58(1), 267–288.</li>
+<li>Bishop, C. M. (2006). <i>Pattern Recognition and Machine Learning</i>. Springer.</li>
+<li>Hastie, T., Tibshirani, R., &amp; Friedman, J. (2009). <i>The Elements of Statistical Learning</i> (2nd ed.). Springer.</li>
+<li>Matejka, J., &amp; Fitzmaurice, G. (2017). Same stats, different graphs: Generating datasets with varied appearance and identical statistics through simulated annealing. <i>Proceedings of ACM CHI</i>, 1290–1294.</li>
+<li>James, G., Witten, D., Hastie, T., &amp; Tibshirani, R. (2021). <i>An Introduction to Statistical Learning</i> (2nd ed.). Springer.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run in your browser. The houses, students and curve data are invented (synthetic), so that we know the “true” answers; Figure 7 uses Anscombe's published data. None of the demos reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Regression — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ============================ Regression helpers (REG) ============================ */
+const REG = (() => {
+  const R = Train;
+  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  // ordinary least squares for one feature
+  function fitLine(xs, ys) {
+    const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0;
+    for (let i = 0; i < xs.length; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
+    const b = sxx > 0 ? sxy / sxx : 0; return { b, a: my - b * mx };
+  }
+  const mse = (xs, ys, a, b) => mean(xs.map((x, i) => (ys[i] - (a + b * x)) ** 2));
+  const mae = (xs, ys, a, b) => mean(xs.map((x, i) => Math.abs(ys[i] - (a + b * x))));
+  function r2(xs, ys, a, b) { const my = mean(ys), ss = ys.reduce((s, y) => s + (y - my) ** 2, 0); return 1 - xs.reduce((s, x, i) => s + (ys[i] - a - b * x) ** 2, 0) / ss; }
+  function corr(xs, ys) { const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0, syy = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; syy += (ys[i] - my) ** 2; }); return sxy / Math.sqrt(sxx * syy); }
+  // least absolute deviations: an optimal line passes through two data points, so try every pair (exact for small n)
+  function fitLAD(xs, ys) {
+    let best = null;
+    for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) {
+      if (xs[i] === xs[j]) continue;
+      const b = (ys[j] - ys[i]) / (xs[j] - xs[i]), a = ys[i] - b * xs[i], e = mae(xs, ys, a, b);
+      if (!best || e < best.e - 1e-12) best = { a, b, e };
+    }
+    return best || fitLine(xs, ys);
+  }
+  // linear least squares with optional ridge penalty (not applied to column 0), via QR (modified Gram-Schmidt)
+  function lstsq(X, y, lam = 0) {
+    const n = X.length, p = X[0].length, A = X.map(r => r.slice()), yy = y.slice();
+    if (lam > 0) for (let j = 1; j < p; j++) { const row = new Array(p).fill(0); row[j] = Math.sqrt(lam * n); A.push(row); yy.push(0); }
+    const m = A.length, Q = [...Array(p)].map((_, j) => A.map(r => r[j])), Rm = [...Array(p)].map(() => new Array(p).fill(0));
+    for (let j = 0; j < p; j++) {
+      for (let i = 0; i < j; i++) { let d = 0; for (let k = 0; k < m; k++) d += Q[i][k] * Q[j][k]; Rm[i][j] = d; for (let k = 0; k < m; k++) Q[j][k] -= d * Q[i][k]; }
+      let nr = 0; for (let k = 0; k < m; k++) nr += Q[j][k] ** 2; nr = Math.sqrt(nr); Rm[j][j] = nr;
+      if (nr > 1e-12) for (let k = 0; k < m; k++) Q[j][k] /= nr;
+    }
+    const qty = Q.map(q => q.reduce((s, v, k) => s + v * yy[k], 0)), w = new Array(p).fill(0);
+    for (let j = p - 1; j >= 0; j--) { let s = qty[j]; for (let i = j + 1; i < p; i++) s -= Rm[j][i] * w[i]; w[j] = Math.abs(Rm[j][j]) > 1e-12 ? s / Rm[j][j] : 0; }
+    return w;
+  }
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const sigmoid = z => 1 / (1 + Math.exp(-z));
+
+  // ---------- Figure 1/2 data: house size (m²) → price (thousand €) ----------
+  function houses(seed = 4) {
+    const r = R.rngFrom(seed), xs = [45, 52, 60, 66, 74, 81, 88, 97, 105, 118, 130, 146];
+    const ys = xs.map(x => Math.round(40 + 2.2 * x + 18 * R.gauss(r)));
+    return { xs, ys };
+  }
+  // ---------- Figure 3 data: hours studied → exam score ----------
+  function study(seed = 7) {
+    const r = R.rngFrom(seed), xs = [], ys = [];
+    for (let i = 0; i < 15; i++) { const x = Math.round((0.5 + 9 * (i + r()) / 15) * 10) / 10; xs.push(x); ys.push(Math.round(clampN(35 + 6 * x + 6 * R.gauss(r), 0, 100))); }
+    return { xs, ys };
+  }
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  function gd(xs, ys, lr, iters, centre) {
+    const mx = centre ? mean(xs) : 0, X = xs.map(x => x - mx), n = xs.length; let w = 0, b = 0; const path = [{ w, b, loss: mse(X, ys, b, w) }];
+    for (let t = 1; t <= iters; t++) {
+      let gw = 0, gb = 0; for (let i = 0; i < n; i++) { const e = b + w * X[i] - ys[i]; gw += 2 * e * X[i] / n; gb += 2 * e / n; }
+      w -= lr * gw; b -= lr * gb; const L = mse(X, ys, b, w); path.push({ w, b, loss: L, gw, gb });
+      if (!isFinite(L) || Math.abs(w) > 1e6) break;
+    }
+    return { path, mx };
+  }
+  // ---------- Figure 4 data: houses with four features ----------
+  const FEATS = [
+    { key: 'size', name: 'Size', unit: 'm²', lo: 40, hi: 160, true: 2.4 },
+    { key: 'rooms', name: 'Bedrooms', unit: '', lo: 1, hi: 6, true: 8 },
+    { key: 'dist', name: 'Distance to centre', unit: 'km', lo: 1, hi: 25, true: -3.2 },
+    { key: 'age', name: 'Age', unit: 'years', lo: 0, hi: 80, true: -0.5 }];
+  const TRUE_B = 30, NOISE4 = 20;
+  function city(seed = 1, n = 240) {
+    const r = R.rngFrom(seed), rows = [];
+    for (let i = 0; i < n; i++) {
+      const size = Math.round(40 + 120 * r()), rooms = clampN(Math.round(size / 28 + 0.9 * R.gauss(r)), 1, 6), dist = Math.round((1 + 24 * r()) * 10) / 10, age = Math.round(80 * r());
+      const x = [size, rooms, dist, age], price = TRUE_B + FEATS.reduce((s, f, j) => s + f.true * x[j], 0) + NOISE4 * R.gauss(r);
+      rows.push({ x, y: Math.round(price) });
+    }
+    return { train: rows.slice(0, 180), test: rows.slice(180) };
+  }
+  function fitMulti(rows, use) { const X = rows.map(r => [1, ...use.map(j => r.x[j])]); const w = lstsq(X, rows.map(r => r.y)); return { w, use, pred: x => w[0] + use.reduce((s, j, q) => s + w[q + 1] * x[j], 0) }; }
+  const rmseRows = (rows, m) => Math.sqrt(mean(rows.map(r => (r.y - m.pred(r.x)) ** 2)));
+  // ---------- Figure 5 data: noisy curve, polynomial fits ----------
+  const truthF = x => Math.sin(2 * Math.PI * x);
+  function curveData(seed = 3, n = 10, noise = 0.25) {
+    const r = R.rngFrom(seed), tr = [], te = [];
+    for (let i = 0; i < n; i++) { const x = (i + 0.15 + 0.7 * r()) / n; tr.push([x, truthF(x) + noise * R.gauss(r)]); }
+    for (let i = 0; i < 200; i++) { const x = r(); te.push([x, truthF(x) + noise * R.gauss(r)]); }
+    return { tr, te };
+  }
+  // Legendre polynomials on t = 2x-1 keep the fit well conditioned
+  function basis(x, d) { const t = 2 * x - 1, P = [1, t]; for (let k = 2; k <= d; k++) P.push(((2 * k - 1) * t * P[k - 1] - (k - 1) * P[k - 2]) / k); return P.slice(0, d + 1); }
+  function fitPoly(pts, d, lam) { const w = lstsq(pts.map(p => basis(p[0], d)), pts.map(p => p[1]), lam); return { w, d, f: x => dot(basis(x, d), w) }; }
+  const rmsePts = (pts, m) => Math.sqrt(mean(pts.map(p => (p[1] - m.f(p[0])) ** 2)));
+  // ---------- Figure 6 data: hours studied → pass / fail ----------
+  function passFail(seed = 1, n = 40) {
+    const r = R.rngFrom(seed), pts = [];
+    for (let i = 0; i < n; i++) { const x = Math.round(10 * r() * 10) / 10; pts.push({ x, y: r() < sigmoid(0.9 * (x - 5)) ? 1 : 0, j: r() }); }
+    return pts;
+  }
+  function logisticGD(pts, lr, iters) {
+    let w = 0, b = 0; const n = pts.length, path = [{ w, b, loss: logLoss(pts, w, b) }];
+    for (let t = 1; t <= iters; t++) { let gw = 0, gb = 0; for (const p of pts) { const e = sigmoid(w * p.x + b) - p.y; gw += e * p.x / n; gb += e / n; } w -= lr * gw; b -= lr * gb; path.push({ w, b, loss: logLoss(pts, w, b) }); }
+    return path;
+  }
+  function logLoss(pts, w, b) { return mean(pts.map(p => { const q = clampN(sigmoid(w * p.x + b), 1e-12, 1 - 1e-12); return -(p.y * Math.log(q) + (1 - p.y) * Math.log(1 - q)); })); }
+  // ---------- Figure 7: Anscombe's quartet (Anscombe, 1973) ----------
+  const X123 = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5];
+  const ANSCOMBE = [
+    { x: X123, y: [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68] },
+    { x: X123, y: [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74] },
+    { x: X123, y: [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73] },
+    { x: [8, 8, 8, 8, 8, 8, 8, 19, 8, 8, 8], y: [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89] }];
+  return { mean, fitLine, mse, mae, r2, corr, fitLAD, lstsq, sigmoid, houses, study, gd, FEATS, TRUE_B, NOISE4, city, fitMulti, rmseRows, truthF, curveData, basis, fitPoly, rmsePts, passFail, logisticGD, logLoss, ANSCOMBE };
+})();
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display', 'paint-order', 'stroke-linejoin'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ Plot helpers ============================ */
+let CLIPN = 0;
+function plotAxes(g, o) {
+  const px = v => o.x0 + (v - o.xr[0]) / (o.xr[1] - o.xr[0]) * o.w, py = v => o.y0 + o.h - (v - o.yr[0]) / (o.yr[1] - o.yr[0]) * o.h;
+  (o.xt || []).forEach(v => { S(g, 'line', { x1: px(v), x2: px(v), y1: o.y0, y2: o.y0 + o.h, class: 'grid' }); T(g, px(v), o.y0 + o.h + 17, (o.xf || String)(v), 'tm ts', { 'text-anchor': 'middle' }); });
+  (o.yt || []).forEach(v => { S(g, 'line', { x1: o.x0, x2: o.x0 + o.w, y1: py(v), y2: py(v), class: 'grid' }); T(g, o.x0 - 7, py(v) + 4, (o.yf || String)(v), 'tm ts', { 'text-anchor': 'end' }); });
+  S(g, 'rect', { x: o.x0, y: o.y0, width: o.w, height: o.h, class: 'nofill sm' });
+  if (o.xl) T(g, o.x0 + o.w, o.y0 + o.h + 36, o.xl, 'tm ts', { 'text-anchor': 'end' });
+  if (o.yl) T(g, o.x0, o.y0 - 10, o.yl, 'tm ts');
+  const id = 'clp' + (++CLIPN), defs = S(g, 'defs'), cp = S(defs, 'clipPath', { id }); S(cp, 'rect', { x: o.x0, y: o.y0, width: o.w, height: o.h });
+  return { px, py, clip: `url(#${id})`, inv: (X, Y) => [o.xr[0] + (X - o.x0) / o.w * (o.xr[1] - o.xr[0]), o.yr[0] + (o.y0 + o.h - Y) / o.h * (o.yr[1] - o.yr[0])], o };
+}
+function svgPt(svg, e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function curvePath(f, px, py, x0, x1, n = 160) { let d = ''; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? 'L' : 'M') + px(x).toFixed(1) + ',' + clamp(py(y), -4000, 4000).toFixed(1); } return d; }
+function clearG(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+function dragify(el, svg, onMove, onEnd) {
+  el.style.cursor = 'grab'; el.style.touchAction = 'none';
+  let on = false;
+  el.addEventListener('pointerdown', e => { on = true; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (!on) return; const p = svgPt(svg, e); onMove(p.x, p.y); });
+  const end = () => { if (on && onEnd) onEnd(); on = false; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+/* ============================ Figure 1: fit a line by hand ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const D = REG.houses(), best = REG.fitLine(D.xs, D.ys);
+  const HX = [50, 140], H0 = [150, 250];
+  let hy = H0.slice();
+  const prm = bindParams(fig, { newx: v => v + ' m²' }, () => st.refresh(0));
+  fig.querySelector('[data-act="resetline"]').addEventListener('click', () => { hy = H0.slice(); st.refresh(300); });
+  const A = plotAxes(svg, { x0: 70, y0: 30, w: 520, h: 340, xr: [40, 150], yr: [100, 400], xt: [40, 60, 80, 100, 120, 140], yt: [100, 150, 200, 250, 300, 350, 400], xl: 'size of the house (m²) →', yl: '↑ price (thousand €)' });
+  const { px, py } = A;
+  const lineOf = () => { const b = (hy[1] - hy[0]) / (HX[1] - HX[0]); return { b, a: hy[0] - b * HX[0] }; };
+  const gRes = S(svg, 'g', { 'clip-path': A.clip });
+  const lBest = S(svg, 'line', { class: 'sy', 'stroke-width': 3, 'stroke-dasharray': '8 5', 'clip-path': A.clip });
+  const lYou = S(svg, 'line', { class: 'sh', 'stroke-width': 3.5, 'clip-path': A.clip });
+  const dots = D.xs.map((x, i) => S(svg, 'circle', { cx: px(x), cy: py(D.ys[i]), r: 6.5, class: 'fx', stroke: 'var(--bg)', 'stroke-width': 1.5 }));
+  const gNew = S(svg, 'g');
+  const handles = HX.map((x, j) => {
+    const c = S(svg, 'circle', { cx: px(x), r: 11, class: 'fh', stroke: 'var(--bg)', 'stroke-width': 2.5 });
+    dragify(c, svg, (X, Y) => { hy[j] = clamp(Math.round(A.inv(X, Y)[1]), 100, 400); st.refresh(0); });
+    c.setAttribute('aria-label', 'Drag to move your line'); return c;
+  });
+  const tHint = T(svg, px(95), py(385), 'drag the orange handles', 'ts fh halo', { 'text-anchor': 'middle', 'font-weight': 700 });
+  // right panel
+  const RX = 640;
+  const tl = [0, 1, 2, 3, 4, 5, 6].map(i => T(svg, RX, 54 + i * 30, '', 't', { 'font-size': 14.5 }));
+  const BX = RX, BW = 190, BY = 300;
+  T(svg, BX, BY - 12, 'average squared error (smaller is better)', 'tm ts');
+  const bYou = S(svg, 'rect', { x: BX, y: BY, height: 22, rx: 3, class: 'fh' }), bBest = S(svg, 'rect', { x: BX, y: BY + 34, height: 22, rx: 3, class: 'fy' });
+  const tYou = T(svg, 0, BY + 16, '', 'ts mono', { 'font-weight': 700 }), tBest = T(svg, 0, BY + 50, '', 'ts mono', { 'font-weight': 700 });
+  const COUNT = 6;
+  function state(k) { return { k, h0: hy[0], h1: hy[1] }; }
+  function draw(s, k) {
+    const L = lineOf(), f = x => L.a + L.b * x, mY = REG.mse(D.xs, D.ys, L.a, L.b), mB = REG.mse(D.xs, D.ys, best.a, best.b), aY = REG.mae(D.xs, D.ys, L.a, L.b);
+    const showLine = k >= 1;
+    lYou.setAttribute('x1', px(40)); lYou.setAttribute('x2', px(150)); lYou.setAttribute('y1', py(f(40))); lYou.setAttribute('y2', py(f(150))); lYou.setAttribute('opacity', showLine ? 1 : 0);
+    handles.forEach((c, j) => { c.setAttribute('cy', py(hy[j])); c.setAttribute('display', showLine ? null : 'none'); });
+    tHint.setAttribute('opacity', k === 1 ? 1 : 0);
+    lBest.setAttribute('x1', px(40)); lBest.setAttribute('x2', px(150)); lBest.setAttribute('y1', py(best.a + best.b * 40)); lBest.setAttribute('y2', py(best.a + best.b * 150)); lBest.setAttribute('opacity', k >= 4 ? 1 : 0);
+    clearG(gRes);
+    if (k >= 2) D.xs.forEach((x, i) => { const y = D.ys[i], yh = f(x); S(gRes, 'line', { x1: px(x), x2: px(x), y1: py(y), y2: py(yh), class: y > yh ? 'sy' : 'sg', 'stroke-width': 2.5 }); });
+    clearG(gNew);
+    if (k >= 5) {
+      const nx = prm.P.newx, yB = best.a + best.b * nx, yY = f(nx);
+      S(gNew, 'line', { x1: px(nx), x2: px(nx), y1: py(100), y2: py(400), class: 'sf', 'stroke-dasharray': '3 4' });
+      S(gNew, 'circle', { cx: px(nx), cy: py(yB), r: 7, class: 'fy', stroke: 'var(--bg)', 'stroke-width': 2 });
+      S(gNew, 'circle', { cx: px(nx), cy: py(yY), r: 7, class: 'fh', stroke: 'var(--bg)', 'stroke-width': 2 });
+      T(gNew, px(nx) + 10, py(yB) + (yB >= yY ? -8 : 18), `€${Math.round(yB)}k`, 'ts fy halo', { 'font-weight': 700 });
+    }
+    const sgn = v => (v < 0 ? '− ' : '+ ') + fmt(Math.abs(v), 2);
+    const lines = [
+      k >= 1 ? ['Your line:', 'fh'] : ['12 houses: size and price', 't'],
+      k >= 1 ? [`price = ${fmt(L.a, 1)} ${sgn(L.b)} × size`, 'mono'] : ['', 't'],
+      k >= 2 ? [`errors: ${D.xs.filter((x, i) => D.ys[i] > f(x)).length} dots above, ${D.xs.filter((x, i) => D.ys[i] < f(x)).length} below the line`, 't'] : ['', 't'],
+      k >= 3 ? [`average |error| = ${fmt(aY, 1)} k€`, 'mono'] : ['', 't'],
+      k >= 4 ? ['Best (least squares) line:', 'fy'] : ['', 't'],
+      k >= 4 ? [`price = ${fmt(best.a, 1)} ${sgn(best.b)} × size`, 'mono'] : ['', 't'],
+      k >= 5 ? [`A ${prm.P.newx} m² house: €${Math.round(best.a + best.b * prm.P.newx)}k (yours: €${Math.round(f(prm.P.newx))}k)`, 't'] : ['', 't']];
+    lines.forEach(([t, c], i) => { tl[i].textContent = t; tl[i].setAttribute('class', (c === 'mono' ? 't mono' : c === 't' ? 't' : 't ' + c)); tl[i].setAttribute('font-weight', c === 'fh' || c === 'fy' ? 700 : 400); });
+    const mx = Math.max(mY, mB, 1), sc = v => Math.min(BW, v / mx * BW);
+    const show = k >= 3;
+    bYou.setAttribute('width', show ? Math.max(1, sc(mY)) : 0); tYou.setAttribute('x', BX + (show ? sc(mY) : 0) + 6); tYou.textContent = show ? `you: ${fmt(mY, 0)}` : '';
+    bBest.setAttribute('width', k >= 4 ? Math.max(1, sc(mB)) : 0); tBest.setAttribute('x', BX + (k >= 4 ? sc(mB) : 0) + 6); tBest.textContent = k >= 4 ? `best: ${fmt(mB, 0)}` : '';
+  }
+  function text(k) {
+    const L = lineOf(), mY = REG.mse(D.xs, D.ys, L.a, L.b), mB = REG.mse(D.xs, D.ys, best.a, best.b);
+    switch (k) {
+      case 0: return { h: 'The data', p: 'Each dot is a house: its size (across) and its selling price (up). Bigger houses tend to cost more, but not exactly: other things matter too. Regression draws the line that best follows this trend.' };
+      case 1: return { h: 'Your turn: draw a line', p: 'Drag the two orange handles until the line follows the dots as well as you can. The line is described by two numbers: where it starts (the <b>intercept</b>) and how steep it is (the <b>slope</b>, extra euros per extra m²).' };
+      case 2: return { h: 'Errors (residuals)', p: 'The vertical gap between each dot and the line is that house’s <b>error</b>, also called a <b>residual</b>. Green gaps: the house cost more than the line predicts; red gaps: less. A good line keeps all gaps small.' };
+      case 3: return { h: 'One number for “how good”', p: `Square every error (so negatives count too and big errors count extra), then take the average: the <b>mean squared error</b> (MSE). Yours is ${fmt(mY, 0)}. Move the handles and watch it change.` };
+      case 4: return { h: 'The best line', p: `The dashed green line has the smallest possible MSE (${fmt(mB, 0)}): the <b>least-squares</b> line. A computer finds it in a fraction of a second. ${mY < mB * 1.05 ? 'Your line is almost as good. Well done!' : `Yours is ${fmt(mY / mB, 1)} times worse. Try to get closer!`}` };
+      default: return { h: 'Using the line to predict', p: 'The point of the line: predict the price of a house that is not in the data. Move the “New house size” slider. Predictions inside the range of the data (45–146 m²) are fairly safe; far outside it, say for a 400 m² mansion, the line would only be guessing (<b>extrapolation</b>).' };
+    }
+  }
+  CSV.fig1 = () => { const L = lineOf(); let s = `# houses: size_m2, price_kEUR; your line a=${L.a},b=${L.b}; least squares a=${best.a},b=${best.b}\nsize_m2,price_kEUR,your_prediction,best_prediction\n`; D.xs.forEach((x, i) => { s += `${x},${D.ys[i]},${L.a + L.b * x},${best.a + best.b * x}\n`; }); return s; };
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2600, onReset: () => { hy = H0.slice(); prm.reset(); } });
+  return st;
+}
+/* ============================ Figure 2: squared vs absolute errors, outliers ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const D0 = REG.houses(), OUT = [140, 130];
+  let xs = D0.xs.slice(), ys = D0.ys.slice(), out = OUT.slice();
+  const prm = bindParams(fig, {}, () => st.refresh(300));
+  fig.querySelector('[data-act="resetpts"]').addEventListener('click', () => { xs = D0.xs.slice(); ys = D0.ys.slice(); out = OUT.slice(); st.refresh(300); });
+  const A = plotAxes(svg, { x0: 70, y0: 30, w: 520, h: 340, xr: [40, 150], yr: [100, 400], xt: [40, 60, 80, 100, 120, 140], yt: [100, 150, 200, 250, 300, 350, 400], xl: 'size (m²) →', yl: '↑ price (thousand €)' });
+  const { px, py } = A;
+  const gSq = S(svg, 'g', { 'clip-path': A.clip }), gRes = S(svg, 'g', { 'clip-path': A.clip });
+  const ghostO = S(svg, 'line', { class: 'sh', 'stroke-width': 2, 'stroke-dasharray': '3 5', opacity: 0, 'clip-path': A.clip });
+  const ghostL = S(svg, 'line', { class: 'sx', 'stroke-width': 2, 'stroke-dasharray': '3 5', opacity: 0, 'clip-path': A.clip });
+  const lO = S(svg, 'line', { class: 'sh', 'stroke-width': 3.5, 'clip-path': A.clip }), lL = S(svg, 'line', { class: 'sx', 'stroke-width': 3.5, 'clip-path': A.clip });
+  const toData = (X, Y) => { const p = A.inv(X, Y); return [clamp(Math.round(p[0]), 40, 150), clamp(Math.round(p[1]), 100, 400)]; };
+  const dots = xs.map((_, i) => { const c = S(svg, 'circle', { r: 7, class: 'ff', stroke: 'var(--bg)', 'stroke-width': 1.5 }); dragify(c, svg, (X, Y) => { [xs[i], ys[i]] = toData(X, Y); st.refresh(0); }); return c; });
+  const dOut = S(svg, 'circle', { r: 8, class: 'fg', stroke: 'var(--bg)', 'stroke-width': 2 });
+  dragify(dOut, svg, (X, Y) => { out = toData(X, Y); st.refresh(0); });
+  const tOut = T(svg, 0, 0, 'outlier', 'ts fg halo', { 'font-weight': 700 });
+  const RX = 640;
+  const tl = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => T(svg, RX, 50 + i * 28, '', 't', { 'font-size': 14 }));
+  const useOut = k => prm.P.outlier || k >= 4;
+  const data = k => useOut(k) ? { X: xs.concat([out[0]]), Y: ys.concat([out[1]]) } : { X: xs, Y: ys };
+  const COUNT = 6;
+  function state(k) { return { k }; }
+  const setL = (el, f, show) => { el.setAttribute('x1', px(40)); el.setAttribute('x2', px(150)); el.setAttribute('y1', py(f.a + f.b * 40)); el.setAttribute('y2', py(f.a + f.b * 150)); el.setAttribute('opacity', show ? 1 : 0); };
+  function fits(k) { const d = data(k); return { d, ols: REG.fitLine(d.X, d.Y), lad: REG.fitLAD(d.X, d.Y), ols0: REG.fitLine(xs, ys), lad0: REG.fitLAD(xs, ys) }; }
+  function draw(s, k) {
+    const F = fits(k), { d, ols, lad } = F;
+    dots.forEach((c, i) => { c.setAttribute('cx', px(xs[i])); c.setAttribute('cy', py(ys[i])); });
+    const uo = useOut(k);
+    dOut.setAttribute('display', uo ? null : 'none'); dOut.setAttribute('cx', px(out[0])); dOut.setAttribute('cy', py(out[1]));
+    tOut.setAttribute('display', uo ? null : 'none'); tOut.setAttribute('x', px(out[0]) - 60); tOut.setAttribute('y', py(out[1]) + 5);
+    const showO = k !== 3, showL = k >= 3;
+    setL(lO, ols, showO); setL(lL, lad, showL);
+    setL(ghostO, F.ols0, uo && k >= 4); setL(ghostL, F.lad0, uo && k >= 4);
+    clearG(gSq); clearG(gRes);
+    const ref = k === 3 ? lad : ols;
+    d.X.forEach((x, i) => {
+      const y = d.Y[i], yh = ref.a + ref.b * x, top = Math.min(py(y), py(yh)), side = Math.abs(py(y) - py(yh));
+      if ((k === 1 || k === 2) && side > 0.5) S(gSq, 'rect', { x: px(x), y: top, width: side, height: side, class: 'fh', 'fill-opacity': 0.22, stroke: 'var(--c-h)', 'stroke-width': 1 });
+      if (k !== 2) S(gRes, 'line', { x1: px(x), x2: px(x), y1: py(y), y2: py(yh), class: k === 3 ? 'sx' : 'sh', 'stroke-width': 2.5 });
+    });
+    const sgn = v => (v < 0 ? '− ' : '+ ') + fmt(Math.abs(v), 2);
+    const L = [];
+    L.push([`Least squares (orange):`, 'fh', 700]); L.push([`price = ${fmt(ols.a, 1)} ${sgn(ols.b)} × size`, 'mono']);
+    L.push([`MSE = ${fmt(REG.mse(d.X, d.Y, ols.a, ols.b), 0)}   MAE = ${fmt(REG.mae(d.X, d.Y, ols.a, ols.b), 1)}`, 'mono']);
+    if (k >= 3) { L.push([`Least absolute errors (blue):`, 'fx', 700]); L.push([`price = ${fmt(lad.a, 1)} ${sgn(lad.b)} × size`, 'mono']); L.push([`MSE = ${fmt(REG.mse(d.X, d.Y, lad.a, lad.b), 0)}   MAE = ${fmt(REG.mae(d.X, d.Y, lad.a, lad.b), 1)}`, 'mono']); }
+    if (uo && k >= 4) { L.push(['Slope change caused by the outlier:', 't', 700]); L.push([`orange ${sgn(ols.b - F.ols0.b)}   blue ${sgn(lad.b - F.lad0.b)}`, 'mono']); L.push(['(dotted lines: without the outlier)', 'tm']); }
+    tl.forEach((t, i) => { const l = L[i] || ['', 't']; t.textContent = l[0]; t.setAttribute('class', l[1] === 'mono' ? 't mono' : l[1] === 'tm' ? 'tm' : l[1] === 't' ? 't' : 't ' + l[1]); t.setAttribute('font-weight', l[2] || 400); t.setAttribute('font-size', l[1] === 'mono' ? 13.5 : 14); });
+  }
+  function text(k) {
+    const F = fits(k);
+    switch (k) {
+      case 0: return { h: 'Errors from the best line', p: 'The orange line is the least-squares line from Figure 1, with each house’s error drawn in. <b>Every dot can be dragged</b>: move one and watch the line follow.' };
+      case 1: return { h: 'Why “squared”? Look at the squares', p: 'Each error is drawn as a square whose side is the error. Its area is the <b>squared error</b>. Least squares chooses the line that makes the total area of all squares as small as possible. Notice that one big error makes a much bigger square than two small ones.' };
+      case 2: return { h: 'Big errors dominate', p: 'An error of 20 gives a square of area 400, while two errors of 10 give only 200 in total. So least squares works very hard to avoid a few large errors, even if many points become slightly worse.' };
+      case 3: return { h: 'An alternative: absolute errors', p: 'Instead of squares we can add up the plain sizes of the errors (the <b>mean absolute error</b>, MAE). The blue line minimises the MAE. On clean data the two lines are similar.' };
+      case 4: return { h: 'Add an outlier', p: `A red dot has appeared: a large house sold very cheaply (perhaps a data-entry mistake). The orange line tilts towards it; its slope changed by ${fmt(F.ols.b - F.ols0.b, 2)}, the blue one by ${fmt(F.lad.b - F.lad0.b, 2)}. Drag the red dot around to explore.` };
+      default: return { h: 'Lesson: outliers', p: 'Least squares is sensitive to outliers because squaring makes their errors huge. Absolute-error (robust) regression is less affected (Huber, 1964). Always look at your data first: an outlier may be an error to fix, or the most interesting point in the data set.' };
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2800, onReset: () => { xs = D0.xs.slice(); ys = D0.ys.slice(); out = OUT.slice(); prm.reset(); } });
+  return st;
+}
+/* ============================ Figure 3: gradient descent on the error landscape ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const D = REG.study(), IPS = 10, NST = 40;
+  let start = [0, 0], run;
+  const prm = bindParams(fig, {}, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  // data plot
+  const A = plotAxes(svg, { x0: 55, y0: 34, w: 330, h: 300, xr: [0, 10], yr: [0, 110], xt: [0, 2, 4, 6, 8, 10], yt: [0, 20, 40, 60, 80, 100], xl: 'hours studied →', yl: '↑ exam score' });
+  const lineEl = S(svg, 'line', { class: 'sh', 'stroke-width': 3.5, 'clip-path': A.clip });
+  D.xs.forEach((x, i) => S(svg, 'circle', { cx: A.px(x), cy: A.py(D.ys[i]), r: 5.5, class: 'fx', stroke: 'var(--bg)', 'stroke-width': 1.2 }));
+  // landscape
+  const WR = [-2, 14], BR = [-10, 80];
+  const gHeat = S(svg, 'g');
+  const M = plotAxes(svg, { x0: 450, y0: 34, w: 300, h: 300, xr: WR, yr: BR, xt: [0, 4, 8, 12], yt: [0, 20, 40, 60, 80], xl: 'slope (points per hour) →', yl: '↑ intercept' });
+  gHeat.setAttribute('clip-path', M.clip);
+  const gPath = S(svg, 'g', { 'clip-path': M.clip });
+  const star = T(svg, 0, 0, '★', 'fy', { 'font-size': 22, 'text-anchor': 'middle' });
+  const ball = S(svg, 'circle', { r: 7, class: 'fh', stroke: 'var(--bg)', 'stroke-width': 2 });
+  const hitMap = S(svg, 'rect', { x: 450, y: 34, width: 300, height: 300, fill: 'transparent', class: 'hit' });
+  hitMap.addEventListener('click', e => { const p = svgPt(svg, e), v = M.inv(p.x, p.y); start = [Math.round(v[0] * 2) / 2, Math.round(v[1])]; compute(); st.pause(); st.goTo(0, { animate: false }); });
+  // loss curve
+  const LC = { x0: 800, y0: 50, w: 140, h: 120 };
+  T(svg, LC.x0, LC.y0 - 14, 'error (MSE) vs. iteration', 'tm ts');
+  S(svg, 'rect', { x: LC.x0, y: LC.y0, width: LC.w, height: LC.h, class: 'nofill sm' });
+  const lcPath = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 2 }), lcMin = S(svg, 'line', { class: 'sy', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 });
+  const tLc = [T(svg, LC.x0 - 4, LC.y0 + 8, '', 'tm ts', { 'text-anchor': 'end' }), T(svg, LC.x0 - 4, LC.y0 + LC.h, '', 'tm ts', { 'text-anchor': 'end' })];
+  const info = [0, 1, 2, 3, 4, 5].map(i => T(svg, 790, 210 + i * 24, '', 't', { 'font-size': 13.5 }));
+  let heatFor = null, opt;
+  function heat() {
+    const c = prm.P.centre, key = String(c); if (heatFor === key) return; heatFor = key; clearG(gHeat);
+    const mx = c ? REG.mean(D.xs) : 0, X = D.xs.map(x => x - mx), NX = 48, NY = 48, vals = [];
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const w = WR[0] + (i + 0.5) / NX * (WR[1] - WR[0]), b = BR[0] + (j + 0.5) / NY * (BR[1] - BR[0]); vals.push([i, j, REG.mse(X, D.ys, b, w)]); }
+    const f = REG.fitLine(X, D.ys), mn = REG.mse(X, D.ys, f.a, f.b); opt = { w: f.b, b: f.a, mn };
+    const lv = v => Math.log10(v / mn), mxl = Math.max(...vals.map(v => lv(v[2])));
+    const cw = 300 / NX, ch = 300 / NY;
+    vals.forEach(([i, j, v]) => { const band = Math.floor(lv(v) / mxl * 12) / 12; S(gHeat, 'rect', { x: 450 + i * cw, y: 34 + 300 - (j + 1) * ch, width: cw + 0.6, height: ch + 0.6, style: `fill:color-mix(in srgb, var(--c-w) ${Math.round(6 + band * 64)}%, var(--bg))` }); });
+  }
+  function compute() { heat(); const g = gdFrom(); run = g; }
+  function gdFrom() {
+    const c = prm.P.centre, mx = c ? REG.mean(D.xs) : 0, X = D.xs.map(x => x - mx), n = X.length, lr = +prm.P.lr;
+    let w = start[0], b = start[1]; const path = [{ w, b, loss: REG.mse(X, D.ys, b, w) }]; let div = false;
+    for (let t = 1; t <= IPS * NST; t++) {
+      let gw = 0, gb = 0; for (let i = 0; i < n; i++) { const e = b + w * X[i] - D.ys[i]; gw += 2 * e * X[i] / n; gb += 2 * e / n; }
+      w -= lr * gw; b -= lr * gb; const L = REG.mse(X, D.ys, b, w);
+      if (!isFinite(L) || Math.abs(w) > 1e5) { div = true; break; }
+      path.push({ w, b, loss: L });
+    }
+    return { path, mx, div };
+  }
+  const COUNT = () => NST + 1;
+  function state(k) { return { k }; }
+  function draw(s, k) {
+    const P = run.path, it = Math.min(k * IPS, P.length - 1), cur = P[it], mx = run.mx;
+    star.setAttribute('x', M.px(opt.w)); star.setAttribute('y', M.py(opt.b) + 7);
+    clearG(gPath);
+    let d = ''; for (let i = 0; i <= it; i++) d += (i ? 'L' : 'M') + clamp(M.px(P[i].w), -2000, 3000).toFixed(1) + ',' + clamp(M.py(P[i].b), -2000, 3000).toFixed(1);
+    S(gPath, 'path', { d, class: 'nofill sh', 'stroke-width': 2 });
+    for (let i = 0; i <= it; i += IPS) S(gPath, 'circle', { cx: M.px(P[i].w), cy: M.py(P[i].b), r: 2.6, class: 'fh' });
+    ball.setAttribute('cx', clamp(M.px(cur.w), 440, 760)); ball.setAttribute('cy', clamp(M.py(cur.b), 24, 344));
+    const f = x => cur.b + cur.w * (x - mx);
+    lineEl.setAttribute('x1', A.px(0)); lineEl.setAttribute('x2', A.px(10)); lineEl.setAttribute('y1', clamp(A.py(f(0)), -3000, 3000)); lineEl.setAttribute('y2', clamp(A.py(f(10)), -3000, 3000));
+    // loss curve (log scale)
+    const L0 = Math.max(...P.slice(0, it + 1).map(p => p.loss), opt.mn * 1.5), lo = Math.log10(opt.mn * 0.8), hi = Math.log10(L0);
+    const ly = v => LC.y0 + LC.h - (Math.log10(v) - lo) / (hi - lo) * LC.h;
+    let dl = ''; for (let i = 0; i <= it; i++) dl += (i ? 'L' : 'M') + (LC.x0 + i / (IPS * NST) * LC.w).toFixed(1) + ',' + clamp(ly(P[i].loss), LC.y0, LC.y0 + LC.h).toFixed(1);
+    lcPath.setAttribute('d', dl); lcMin.setAttribute('x1', LC.x0); lcMin.setAttribute('x2', LC.x0 + LC.w); lcMin.setAttribute('y1', ly(opt.mn)); lcMin.setAttribute('y2', ly(opt.mn));
+    tLc[0].textContent = fmt(L0, 0); tLc[1].textContent = fmt(opt.mn * 0.8, 0);
+    const done = run.div && k * IPS >= P.length - 1;
+    const L = [[`iteration ${it}${done ? ' (stopped)' : ''}`, 700], [`slope = ${fmt(cur.w, 2)}`, 400], [`intercept = ${fmt(cur.b, 1)}`, 400], [`error (MSE) = ${cur.loss > 1e5 ? cur.loss.toExponential(1) : fmt(cur.loss, 1)}`, 400], [`best = ${fmt(opt.mn, 1)} (★)`, 400], [prm.P.centre ? `hours − ${fmt(mx, 2)}` : '', 400]];
+    info.forEach((t, i) => { t.textContent = L[i][0]; t.setAttribute('font-weight', L[i][1]); t.setAttribute('class', i === 0 ? 't fh' : 't mono'); });
+  }
+  function text(k) {
+    const P = run.path, it = Math.min(k * IPS, P.length - 1), cur = P[it], lr = +prm.P.lr;
+    if (k === 0) return { h: 'The error landscape', p: 'Every possible line is one point on the purple map: its slope across, its intercept up. The shading shows the error of that line (lighter = smaller); the ★ marks the best line. Gradient descent starts somewhere (orange dot; click the map to choose) and walks downhill.' };
+    if (run.div && it >= P.length - 1) return { h: 'It blew up!', p: `With learning rate ${lr} each step overshoots the valley and lands higher up on the other side, so the steps get bigger and bigger and the error explodes. The learning rate is too large: choose a smaller one.` };
+    const gap = cur.loss - opt.mn;
+    if (k < COUNT() - 1) return { h: `Walking downhill: iteration ${it}`, p: `At each iteration the computer works out which direction is downhill (the <b>gradient</b>) and takes a small step that way. The step size is the <b>learning rate</b> (${lr}). ${lr <= 0.002 ? 'Such tiny steps make progress very slow.' : lr >= 0.03 ? 'Watch the zig-zag: the steps are so big that they jump across the narrow valley.' : ''}` };
+    const close = gap < 0.02 * opt.mn;
+    return { h: close ? 'Arrived at the best line' : 'Not there yet', p: close ? `After ${it} iterations the error is ${fmt(cur.loss, 1)}, essentially the best possible (${fmt(opt.mn, 1)}). ${prm.P.centre ? 'Centring the hours turned the narrow valley into a round bowl, so the walk was direct and fast.' : 'Notice the long, narrow valley: the path first rushes down its steep sides, then crawls along the bottom. Tick “centre the hours” to see how preparing the data helps.'}` : `After ${it} iterations the error is ${fmt(cur.loss, 1)}, still above the best possible ${fmt(opt.mn, 1)}. ${lr <= 0.002 ? 'The learning rate is too small: training would need many more steps.' : 'The walk along the flat bottom of the narrow valley is slow. Try a larger learning rate, or tick “centre the hours”.'}` };
+  }
+  CSV.fig3 = () => { let s = `# gradient descent on MSE, lr=${prm.P.lr}, centred=${prm.P.centre}, start=(${start})\niteration,slope,intercept,mse\n`; run.path.forEach((p, i) => { s += `${i},${p.w},${p.b},${p.loss}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 450, dur: 200, onReset: () => { start = [0, 0]; prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 4: several features ============================ */
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const F = REG.FEATS, C = REG.city(1), SETS = [[0], [0, 1], [0, 1, 2], [0, 1, 2, 3]];
+  const models = SETS.map(u => REG.fitMulti(C.train, u)), errs = models.map(m => REG.rmseRows(C.test, m));
+  const avg = REG.mean(C.train.map(r => r.y)), errAvg = REG.rmseRows(C.test, { pred: () => avg });
+  const prm = bindParams(fig, { size: v => v + ' m²', rooms: v => String(v), dist: v => v + ' km', age: v => v + ' y' }, () => st.refresh(0));
+  // left: test error bars
+  const LX = 30, LW = 300;
+  T(svg, LX, 30, 'Prediction error on 60 new houses (RMSE, k€)', 't', { 'font-weight': 700, 'font-size': 14 });
+  const labs = ['always the average', 'size', '+ bedrooms', '+ distance', '+ age'], vals = [errAvg, ...errs];
+  const mxE = Math.max(...vals);
+  const bars = vals.map((v, i) => { const y = 50 + i * 40; T(svg, LX, y + 17, labs[i], 't', { 'font-size': 13.5 }); const b = S(svg, 'rect', { x: LX + 140, y: y + 3, height: 22, rx: 3 }); const t = T(svg, 0, y + 19, '', 'ts mono', { 'font-weight': 700 }); return { b, t, v }; });
+  const eqT = [0, 1, 2, 3, 4, 5].map(i => T(svg, LX, 280 + i * 24, '', 't mono', { 'font-size': 13 }));
+  // right: waterfall for your house
+  const RX = 520, RW = 400, VR = [-100, 500], vx = v => RX + (v - VR[0]) / (VR[1] - VR[0]) * RW;
+  T(svg, RX, 30, 'Your house: how the prediction is built', 't', { 'font-weight': 700, 'font-size': 14 });
+  for (let v = -100; v <= 500; v += 100) { S(svg, 'line', { x1: vx(v), x2: vx(v), y1: 46, y2: 352, class: v === 0 ? 'lnm' : 'grid' }); T(svg, vx(v), 370, v, 'tm ts', { 'text-anchor': 'middle' }); }
+  T(svg, RX + RW, 390, 'thousand € →', 'tm ts', { 'text-anchor': 'end' });
+  const rowNames = ['starting value', ...F.map(f => f.name), 'prediction'];
+  const wf = rowNames.map((nm, i) => { const y = 54 + i * 48; const l = T(svg, RX - 8, y + 20, nm, 't', { 'text-anchor': 'end', 'font-size': 13 }); const b = S(svg, 'rect', { y: y + 4, height: 26, rx: 3 }); const t = T(svg, 0, y + 22, '', 'ts mono halo', { 'font-weight': 700 }); const c = S(svg, 'line', { y1: y + 30, y2: y + 52, class: 'lnm', 'stroke-dasharray': '2 3' }); return { l, b, t, c }; });
+  const COUNT = 5;
+  function state(k) { return { k }; }
+  const xNow = () => [prm.P.size, prm.P.rooms, prm.P.dist, prm.P.age];
+  function draw(s, k) {
+    const mi = Math.min(k, 3), m = models[mi], x = xNow();
+    bars.forEach((o, i) => { const w = o.v / mxE * LW * 0.62; o.b.setAttribute('x', LX + 140); o.b.setAttribute('width', w); o.b.setAttribute('class', i === mi + 1 ? 'fh' : i === 0 ? 'fp' : 'fw'); o.b.setAttribute('opacity', i <= mi + 1 ? 1 : 0.25); o.t.setAttribute('x', LX + 146 + w); o.t.textContent = i <= mi + 1 ? fmt(o.v, 1) : ''; });
+    const sg = v => (v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v), 2);
+    let eq;
+    if (k < 4) { eq = ['price =', `   ${fmt(m.w[0], 1)}`]; m.use.forEach((j, q) => eq.push(`  ${sg(m.w[q + 1])} × ${F[j].key}`)); }
+    else { eq = ['learned vs true numbers:', `start   ${fmt(m.w[0], 1).padStart(6)}  (true ${REG.TRUE_B})`]; F.forEach((f, j) => eq.push(`${f.key.padEnd(6)}  ${fmt(m.w[j + 1], 2).padStart(6)}  (true ${f.true})`)); }
+    eqT.forEach((t, i) => { t.textContent = eq[i] || ''; t.setAttribute('font-weight', i === 0 ? 700 : 400); });
+    // waterfall
+    let cum = m.w[0];
+    const steps = [{ from: 0, to: cum, lab: fmt(cum, 0), on: true }];
+    F.forEach((f, j) => { const q = m.use.indexOf(j); if (q < 0) { steps.push({ on: false }); return; } const c = m.w[q + 1] * x[j]; steps.push({ from: cum, to: cum + c, lab: `${c >= 0 ? '+' : '−'}${fmt(Math.abs(c), 0)}`, on: true, pos: c >= 0 }); cum += c; });
+    steps.push({ from: 0, to: cum, lab: `€${fmt(cum, 0)}k`, on: true, fin: true });
+    wf.forEach((o, i) => {
+      const s2 = steps[i], nameExtra = i >= 1 && i <= 4 ? ` (${x[i - 1]}${F[i - 1].unit ? ' ' + F[i - 1].unit : ''})` : '';
+      o.l.textContent = rowNames[i] + nameExtra; o.l.setAttribute('class', s2.on ? 't' : 'tm');
+      if (!s2.on) { o.b.setAttribute('width', 0); o.t.textContent = 'not used yet'; o.t.setAttribute('x', vx(0) + 6); o.t.setAttribute('class', 'tm ts'); o.c.setAttribute('opacity', 0); return; }
+      const a = Math.min(s2.from, s2.to), b = Math.max(s2.from, s2.to);
+      o.b.setAttribute('x', vx(a)); o.b.setAttribute('width', Math.max(1, vx(b) - vx(a)));
+      o.b.setAttribute('class', s2.fin ? 'fh' : i === 0 ? 'fw' : s2.pos ? 'fy' : 'fg');
+      o.t.textContent = s2.lab; o.t.setAttribute('class', 'ts mono halo'); o.t.setAttribute('x', vx(b) + 6);
+      o.c.setAttribute('x1', vx(s2.to)); o.c.setAttribute('x2', vx(s2.to)); o.c.setAttribute('opacity', s2.fin ? 0 : 1);
+    });
+  }
+  function text(k) {
+    const pct = (a, b) => Math.round((1 - b / a) * 100);
+    switch (k) {
+      case 0: return { h: 'One feature: size', p: `Using size alone, predictions for new houses are off by about €${fmt(errs[0], 0)}k (RMSE), much better than always guessing the average price (€${fmt(errAvg, 0)}k). Move the sliders to describe a house; the bars on the right show how its price is predicted.` };
+      case 1: return { h: 'Adding bedrooms', p: `Each feature gets its own number (its <b>coefficient</b>): how much the price changes when that feature goes up by one, with the others kept the same. Bedrooms help only a little (error €${fmt(errs[1], 0)}k), because bigger houses already have more bedrooms: size had captured most of that information.` };
+      case 2: return { h: 'Adding distance to the centre', p: `Distance has a <b>negative</b> coefficient: every extra kilometre lowers the predicted price. It carries new information that size did not, so the error drops by ${pct(errs[1], errs[2])}% to €${fmt(errs[2], 0)}k.` };
+      case 3: return { h: 'All four features', p: `With age added the error is €${fmt(errs[3], 0)}k. It cannot reach zero: the prices contain random variation (here about €${REG.NOISE4}k) that no feature explains. Notice the units: a coefficient of −3 per km and −0.5 per year are not directly comparable.` };
+      default: return { h: 'Did it find the truth?', p: 'We generated these houses ourselves with known “true” numbers, so we can check. The learned coefficients for size, distance and age are close; the one for bedrooms is less accurate, because bedrooms and size go together and the model cannot fully separate their effects. With real data we never know the true numbers.' };
+    }
+  }
+  CSV.fig4 = () => { let s = '# synthetic houses (training set); test RMSE: ' + errs.map((e, i) => `${SETS[i].length} features ${e.toFixed(2)}`).join(', ') + '\nsize_m2,bedrooms,distance_km,age_years,price_kEUR\n'; C.train.forEach(r => { s += r.x.join(',') + ',' + r.y + '\n'; }); return s; };
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3200, onReset: () => prm.reset() });
+  return st;
+}
+/* ============================ Figure 5: polynomial regression and overfitting ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const MAXD = 9;
+  let D, fitsD, errs;
+  const prm = bindParams(fig, {}, key => { if (key === 'truth' || key === 'showtest') { st.refresh(0); return; } compute(); st.refresh(0); });
+  function compute() {
+    D = REG.curveData(prm.P.seed, +prm.P.n);
+    fitsD = []; errs = [];
+    for (let d = 0; d <= MAXD; d++) { const m = REG.fitPoly(D.tr, d, +prm.P.lam); fitsD.push(m); errs.push({ tr: REG.rmsePts(D.tr, m), te: REG.rmsePts(D.te, m) }); }
+  }
+  const A = plotAxes(svg, { x0: 55, y0: 34, w: 470, h: 330, xr: [0, 1], yr: [-1.8, 1.8], xt: [0, 0.2, 0.4, 0.6, 0.8, 1], yt: [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], xf: v => fmt(v, 1), yf: v => fmt(v, 1), xl: 'input x →', yl: '↑ output y' });
+  const gTest = S(svg, 'g', { 'clip-path': A.clip });
+  const pTruth = S(svg, 'path', { class: 'nofill sy', 'stroke-width': 2.5, 'stroke-dasharray': '7 5', 'clip-path': A.clip });
+  const pFit = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 3.5, 'clip-path': A.clip });
+  const gTr = S(svg, 'g');
+  const tDeg = T(svg, A.px(0.02), A.py(1.62), '', 't fh halo', { 'font-weight': 700, 'font-size': 16 });
+  // error chart
+  const E = plotAxes(svg, { x0: 620, y0: 34, w: 310, h: 230, xr: [-0.5, MAXD + 0.5], yr: [0, 1.2], xt: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], yt: [0, 0.3, 0.6, 0.9, 1.2], yf: v => fmt(v, 1), xl: 'polynomial degree (wiggliness) →', yl: '↑ error (RMSE)' });
+  const eTr = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 2.5, 'clip-path': E.clip }), eTe = S(svg, 'path', { class: 'nofill sx', 'stroke-width': 2.5, 'stroke-dasharray': '6 4', 'clip-path': E.clip });
+  const gE = S(svg, 'g', { 'clip-path': E.clip });
+  const cur = S(svg, 'line', { y1: 34, y2: 264, class: 'sf', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' });
+  T(svg, 620, 326, '● training error', 'ts fh', { 'font-weight': 700 }); T(svg, 770, 326, '● test error', 'ts fx', { 'font-weight': 700 });
+  const tInfo = [0, 1, 2].map(i => T(svg, 620, 356 + i * 22, '', 't mono', { 'font-size': 13.5 }));
+  const COUNT = () => MAXD + 2;
+  function state(k) { return { k }; }
+  const best = () => errs.reduce((bi, e, i) => (e.te < errs[bi].te ? i : bi), 0);
+  function draw(s, k) {
+    const d = k <= MAXD ? k : best(), m = fitsD[d];
+    clearG(gTest); clearG(gTr); clearG(gE);
+    if (prm.P.showtest) D.te.forEach(p => S(gTest, 'circle', { cx: A.px(p[0]), cy: A.py(p[1]), r: 2.6, class: 'nofill sx', 'stroke-width': 1.1, opacity: 0.55 }));
+    D.tr.forEach(p => S(gTr, 'circle', { cx: A.px(p[0]), cy: A.py(p[1]), r: 6.5, class: 'ff', stroke: 'var(--bg)', 'stroke-width': 1.5 }));
+    pTruth.setAttribute('d', prm.P.truth ? curvePath(REG.truthF, A.px, A.py, 0, 1) : '');
+    pFit.setAttribute('d', curvePath(m.f, A.px, A.py, 0, 1, 300));
+    tDeg.textContent = `degree ${d}`;
+    const cl = v => Math.min(v, 1.2);
+    const upto = k <= MAXD ? k : MAXD;
+    let a = '', b = ''; for (let i = 0; i <= upto; i++) { a += (i ? 'L' : 'M') + E.px(i) + ',' + E.py(cl(errs[i].tr)); b += (i ? 'L' : 'M') + E.px(i) + ',' + E.py(cl(errs[i].te)); }
+    eTr.setAttribute('d', a); eTe.setAttribute('d', b);
+    for (let i = 0; i <= upto; i++) { S(gE, 'circle', { cx: E.px(i), cy: E.py(cl(errs[i].tr)), r: 3.5, class: 'fh' }); S(gE, 'circle', { cx: E.px(i), cy: E.py(cl(errs[i].te)), r: 3.5, class: 'fx' }); }
+    cur.setAttribute('x1', E.px(d)); cur.setAttribute('x2', E.px(d));
+    tInfo[0].textContent = `degree ${d}: ${d + 1} numbers to learn`; tInfo[1].textContent = `training error ${fmt(errs[d].tr, 2)}`; tInfo[2].textContent = `test error     ${errs[d].te > 9.99 ? '>10' : fmt(errs[d].te, 2)}`;
+  }
+  function text(k) {
+    const n = +prm.P.n, lam = +prm.P.lam;
+    if (k > MAXD) { const b = best(); return { h: `Best: degree ${b}`, p: `The degree with the lowest <b>test</b> error is ${b} (test error ${fmt(errs[b].te, 2)}). The training error keeps going down as the curve gets wigglier, so it cannot be used to choose: we need data the model has not seen. Try 30 training points, or a regularisation strength of 0.001–0.01, and step through the degrees again.` }; }
+    const e = errs[k], b = best();
+    if (k === 0) return { h: 'Degree 0: a flat line', p: 'The data (black dots) come from a smooth wave plus noise. A degree-0 polynomial is a constant: it predicts the same y for every x. Far too simple: this is <b>underfitting</b>.' };
+    if (k === 1) return { h: 'Degree 1: a straight line', p: 'Still too simple to follow a wave. Both errors are high. Polynomial regression is still <i>linear</i> regression: it just uses x, x², x³, … as extra features.' };
+    if (e.tr < 0.02 && e.te > 3 * errs[b].te) return { h: `Degree ${k}: memorising`, p: `The curve passes (almost) exactly through all ${n} training points, so the training error is about zero, but it swings wildly between them: test error ${e.te > 9.99 ? 'over 10' : fmt(e.te, 2)}. This is <b>overfitting</b>: learning the noise instead of the pattern.${lam === 0 ? ' Increase “regularisation” to tame the wiggles.' : ''}` };
+    if (k === b) return { h: `Degree ${k}: about right`, p: `Training error ${fmt(e.tr, 2)}, test error ${fmt(e.te, 2)}: the lowest test error of all degrees. The curve follows the wave without chasing individual noisy points.` };
+    return { h: `Degree ${k}`, p: `Training error ${fmt(e.tr, 2)}, test error ${fmt(e.te, 2)}. ${k > b ? (e.te > errs[b].te * 1.1 ? 'The training error keeps falling, but the test error is now higher than at degree ' + b + ': the curve is beginning to follow the noise.' : 'The test error is no longer improving: extra wiggliness does not help.') : 'Both errors are falling: the curve is becoming flexible enough to follow the wave.'}` };
+  }
+  CSV.fig5 = () => { let s = `# polynomial regression: n_train=${prm.P.n}, lambda=${prm.P.lam}, seed=${prm.P.seed}\ndegree,train_rmse,test_rmse\n`; errs.forEach((e, d) => { s += `${d},${e.tr},${e.te}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 2400, dur: 300, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 6: logistic regression ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg');
+  const IPS = 10, NST = 30, LR = 0.3;
+  let P, path, lin;
+  const prm = bindParams(fig, { thr: v => fmt(v, 2) }, key => { if (key === 'seed') compute(); st.refresh(0); });
+  function compute() { P = REG.passFail(prm.P.seed); path = REG.logisticGD(P, LR, IPS * NST); lin = REG.fitLine(P.map(p => p.x), P.map(p => p.y)); }
+  const A = plotAxes(svg, { x0: 60, y0: 34, w: 500, h: 330, xr: [0, 10], yr: [-0.3, 1.3], xt: [0, 2, 4, 6, 8, 10], yt: [0, 0.25, 0.5, 0.75, 1], yf: v => fmt(v, 2), xl: 'hours studied →', yl: '↑ chance of passing' });
+  T(svg, A.px(10) + 6, A.py(1) + 4, 'passed', 'tm ts'); T(svg, A.px(10) + 6, A.py(0) + 4, 'failed', 'tm ts');
+  const shade = S(svg, 'rect', { y: 34, height: 330, class: 'fy', opacity: 0.08 });
+  const pLin = S(svg, 'path', { class: 'nofill sg', 'stroke-width': 2.5, 'stroke-dasharray': '7 5', 'clip-path': A.clip });
+  const pSig = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 3.5, 'clip-path': A.clip });
+  const thrL = S(svg, 'line', { x1: A.px(0), x2: A.px(10), class: 'sw', 'stroke-width': 1.6, 'stroke-dasharray': '4 4' });
+  const bndL = S(svg, 'line', { y1: 34, y2: 364, class: 'sw', 'stroke-width': 2 });
+  const tBnd = T(svg, 0, 30, '', 'ts fw halo', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const gPts = S(svg, 'g');
+  const tLin = T(svg, 0, 0, '', 'ts fg halo', { 'font-weight': 700 });
+  // right panel: confusion table
+  const RX = 620;
+  T(svg, RX, 40, 'Predictions vs. reality', 't', { 'font-weight': 700, 'font-size': 14 });
+  const CX = RX + 110, CW = 100, CH = 44, CY = 86;
+  T(svg, CX + CW, CY - 26, 'actually…', 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, CX + CW / 2, CY - 8, 'passed', 'tm ts', { 'text-anchor': 'middle' }); T(svg, CX + 1.5 * CW, CY - 8, 'failed', 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, CX - 10, CY + CH / 2 + 5, 'predict pass', 'tm ts', { 'text-anchor': 'end' }); T(svg, CX - 10, CY + 1.5 * CH + 5, 'predict fail', 'tm ts', { 'text-anchor': 'end' });
+  const cells = [0, 1, 2, 3].map(q => { const r = q >> 1, c = q & 1; const b = S(svg, 'rect', { x: CX + c * CW, y: CY + r * CH, width: CW, height: CH, class: 'sm', 'stroke-width': 1 }); const t = T(svg, CX + c * CW + CW / 2, CY + r * CH + 28, '', 't mono', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 17 }); return { b, t }; });
+  const info = [0, 1, 2, 3].map(i => T(svg, RX, 210 + i * 26, '', 't', { 'font-size': 14 }));
+  const LC = { x0: RX + 10, y0: 320, w: 290, h: 60 };
+  T(svg, RX, LC.y0 - 8, 'log-loss during training', 'tm ts');
+  S(svg, 'rect', { x: LC.x0, y: LC.y0, width: LC.w, height: LC.h, class: 'nofill sm' });
+  const lcP = S(svg, 'path', { class: 'nofill sh', 'stroke-width': 2 });
+  const COUNT = () => NST + 3;
+  function state(k) { return { k }; }
+  const cur = k => path[Math.min(Math.max(0, k - 2) * IPS, path.length - 1)];
+  function draw(s, k) {
+    const c = cur(k), f = x => REG.sigmoid(c.w * x + c.b), thr = prm.P.thr, trained = k >= 2;
+    clearG(gPts);
+    P.forEach(p => { const jy = (p.j - 0.5) * 0.09; const pr = trained ? f(p.x) >= thr : null, ok = pr === null ? true : pr === (p.y === 1); S(gPts, 'circle', { cx: A.px(p.x), cy: A.py(p.y + jy), r: 6, class: p.y ? 'fy' : 'fg', stroke: ok ? 'var(--bg)' : 'var(--fg)', 'stroke-width': ok ? 1.2 : 2.6, opacity: 0.9 }); });
+    const showLin = k === 1 || prm.P.lin;
+    pLin.setAttribute('d', showLin ? curvePath(x => lin.a + lin.b * x, A.px, A.py, 0, 10, 2) : '');
+    tLin.textContent = showLin ? `straight line: ${fmt(lin.a, 2)} at 0 h, ${fmt(lin.a + 10 * lin.b, 2)} at 10 h` : ''; tLin.setAttribute('x', A.px(0.3)); tLin.setAttribute('y', A.py(1.2));
+    pSig.setAttribute('d', trained ? curvePath(f, A.px, A.py, 0, 10) : '');
+    const show = trained && Math.abs(c.w) > 1e-6, xb = show ? (Math.log(thr / (1 - thr)) - c.b) / c.w : 0, inR = show && xb >= 0 && xb <= 10;
+    thrL.setAttribute('y1', A.py(thr)); thrL.setAttribute('y2', A.py(thr)); thrL.setAttribute('opacity', trained ? 1 : 0);
+    bndL.setAttribute('x1', A.px(xb)); bndL.setAttribute('x2', A.px(xb)); bndL.setAttribute('opacity', inR ? 1 : 0);
+    tBnd.setAttribute('x', A.px(clamp(xb, 0.6, 9.4))); tBnd.textContent = inR ? `pass predicted above ${fmt(xb, 1)} h` : '';
+    shade.setAttribute('x', A.px(clamp(xb, 0, 10))); shade.setAttribute('width', inR ? A.px(10) - A.px(xb) : 0);
+    let tp = 0, fp = 0, fn = 0, tn = 0; P.forEach(p => { const pr = f(p.x) >= thr; if (pr && p.y) tp++; else if (pr) fp++; else if (p.y) fn++; else tn++; });
+    const vals = [tp, fp, fn, tn];
+    cells.forEach((o, q) => { o.t.textContent = trained ? vals[q] : ''; o.b.style.fill = trained ? `color-mix(in srgb, var(${q === 0 || q === 3 ? '--c-y' : '--c-g'}) ${Math.round(8 + vals[q] / P.length * 70)}%, var(--bg))` : 'var(--bg)'; });
+    const L = trained ? [`accuracy: ${tp + tn} of ${P.length} correct (${Math.round((tp + tn) / P.length * 100)}%)`, `false alarms (predicted pass, failed): ${fp}`, `missed (predicted fail, passed): ${fn}`, `sigmoid(${fmt(c.w, 2)} × h ${c.b < 0 ? '−' : '+'} ${fmt(Math.abs(c.b), 2)}), iteration ${Math.min((k - 2) * IPS, IPS * NST)}`] : [`${P.length} students: ${P.filter(p => p.y).length} passed, ${P.filter(p => !p.y).length} failed`, '', '', ''];
+    info.forEach((t, i) => { t.textContent = L[i]; t.setAttribute('class', i === 3 ? 'tm ts mono' : 't'); });
+    const it = trained ? Math.min((k - 2) * IPS, path.length - 1) : 0, mx = path[0].loss, mn = path[path.length - 1].loss * 0.9;
+    let d = ''; for (let i = 0; i <= it; i++) d += (i ? 'L' : 'M') + (LC.x0 + i / (IPS * NST) * LC.w).toFixed(1) + ',' + (LC.y0 + LC.h - (path[i].loss - mn) / (mx - mn) * LC.h).toFixed(1);
+    lcP.setAttribute('d', d);
+  }
+  function text(k) {
+    const c = cur(k), f = x => REG.sigmoid(c.w * x + c.b), thr = prm.P.thr;
+    if (k === 0) return { h: 'A yes/no question', p: 'Each dot is a student: hours studied (across) and whether they passed (top row) or failed (bottom row). Can we predict pass/fail from hours? The answer is a category, not a number, so this is <b>classification</b>.' };
+    if (k === 1) { const y0 = lin.a, y10 = lin.a + 10 * lin.b, bad = []; if (y0 < 0) bad.push(`below 0 for little study (${fmt(y0, 2)} at 0 h)`); if (y10 > 1) bad.push(`above 1 for lots of study (${fmt(y10, 2)} at 10 h)`); return { h: 'Why not a straight line?', p: `Fitting an ordinary straight line to the 0/1 answers ${bad.length ? 'gives “chances” ' + bad.join(' and ') + '.' : 'happens to stay between 0 and 1 here, but it keeps rising forever: with more extreme data it would give impossible “chances”.'} Probabilities must stay between 0 and 1, and a straight line cannot level off.` }; }
+    if (k < COUNT() - 1) { const it = Math.min((k - 2) * IPS, IPS * NST); return { h: `Training the S-curve: iteration ${it}`, p: `<b>Logistic regression</b> squeezes a straight line through the S-shaped <b>sigmoid</b> function, so its output is always between 0 and 1. Gradient descent (Section 4) adjusts it to reduce the <b>log-loss</b>, which punishes confident wrong answers heavily. Log-loss now: ${fmt(c.loss, 3)}.` }; }
+    let tp = 0, fp = 0, fn = 0, tn = 0; P.forEach(p => { const pr = f(p.x) >= thr; if (pr && p.y) tp++; else if (pr) fp++; else if (p.y) fn++; else tn++; });
+    return { h: 'Turning chances into decisions', p: `To make a yes/no decision we pick a <b>threshold</b> (now ${fmt(thr, 2)}): predict “pass” when the chance is above it. Dots with a thick ring are predicted wrongly. Move the threshold: a lower one catches more of the students who will pass but gives more false alarms (now ${fp} false alarms, ${fn} missed). Which mistake is worse depends on the situation.` };
+  }
+  CSV.fig6 = () => { let s = `# logistic regression, lr=${LR}, seed=${prm.P.seed}\nhours,passed\n`; P.forEach(p => { s += `${p.x},${p.y}\n`; }); s += '\niteration,w,b,log_loss\n'; path.forEach((q, i) => { s += `${i},${q.w},${q.b},${q.loss}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 500, dur: 200, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 7: Anscombe's quartet and residual plots ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const Q = REG.ANSCOMBE, NAMES = ['I', 'II', 'III', 'IV'];
+  const stats = Q.map(d => { const f = REG.fitLine(d.x, d.y); return { f, mx: REG.mean(d.x), my: REG.mean(d.y), r: REG.corr(d.x, d.y), r2: REG.r2(d.x, d.y, f.a, f.b) }; });
+  const prm = bindParams(fig, {}, () => st.refresh(0));
+  const g = S(svg, 'g');
+  const COUNT = 6;
+  function state(k) { return { k }; }
+  function scatter(gg, d, o, opt = {}) {
+    const A = plotAxes(gg, Object.assign({ xr: [2, 20], yr: [2, 14] }, o));
+    const f = REG.fitLine(d.x, d.y);
+    if (opt.res) d.x.forEach((x, i) => S(gg, 'line', { x1: A.px(x), x2: A.px(x), y1: A.py(d.y[i]), y2: A.py(f.a + f.b * x), class: d.y[i] > f.a + f.b * x ? 'sy' : 'sg', 'stroke-width': 2 }));
+    S(gg, 'line', { x1: A.px(2), x2: A.px(20), y1: A.py(f.a + f.b * 2), y2: A.py(f.a + f.b * 20), class: 'sh', 'stroke-width': 3, 'clip-path': A.clip });
+    d.x.forEach((x, i) => S(gg, 'circle', { cx: A.px(x), cy: A.py(d.y[i]), r: opt.r || 6, class: 'fx', stroke: 'var(--bg)', 'stroke-width': 1.3 }));
+    return A;
+  }
+  function draw(s, k) {
+    clearG(g);
+    if (k === 0) {
+      T(g, 30, 34, 'Four data sets, 11 points each. Their summary numbers:', 't', { 'font-weight': 700, 'font-size': 15 });
+      const cols = ['', 'average x', 'average y', 'correlation r', 'best line', 'R²'];
+      const cx = [30, 200, 320, 440, 590, 800];
+      cols.forEach((c, i) => T(g, cx[i], 80, c, 'tm', { 'font-weight': 700 }));
+      stats.forEach((st2, j) => {
+        const y = 120 + j * 44;
+        S(g, 'line', { x1: 30, x2: 900, y1: y - 28, y2: y - 28, class: 'lnm' });
+        [`Data set ${NAMES[j]}`, fmt(st2.mx, 2), fmt(st2.my, 2), fmt(st2.r, 3), `y = ${fmt(st2.f.a, 2)} + ${fmt(st2.f.b, 3)}x`, fmt(st2.r2, 2)].forEach((t, i) => T(g, cx[i], y, t, i ? 't mono' : 't', { 'font-weight': i ? 400 : 700 }));
+      });
+      T(g, 30, 330, 'Same averages, same correlation, same regression line, same R². Are these four data sets alike?', 't', { 'font-size': 15 });
+      T(g, 30, 360, 'Press ▶ to look at them.', 'tm');
+      return;
+    }
+    if (k <= 4) {
+      const d = Q[k - 1], st2 = stats[k - 1];
+      T(g, 60, 22, `Data set ${NAMES[k - 1]}`, 't fh', { 'font-weight': 700, 'font-size': 16 });
+      scatter(g, d, { x0: 60, y0: 40, w: 400, h: 300, xt: [4, 8, 12, 16, 20], yt: [4, 6, 8, 10, 12, 14], xl: 'x →', yl: '' }, { res: prm.P.res });
+      // residual plot
+      const R = plotAxes(g, { x0: 560, y0: 40, w: 360, h: 300, xr: [2, 20], yr: [-4, 4], xt: [4, 8, 12, 16, 20], yt: [-4, -2, 0, 2, 4], xl: 'x →', yl: '' });
+      T(g, 560, 22, 'Residual plot: error of each point', 't', { 'font-weight': 700, 'font-size': 14 });
+      S(g, 'line', { x1: R.px(2), x2: R.px(20), y1: R.py(0), y2: R.py(0), class: 'sh', 'stroke-width': 2 });
+      d.x.forEach((x, i) => { const e = d.y[i] - (st2.f.a + st2.f.b * x); S(g, 'line', { x1: R.px(x), x2: R.px(x), y1: R.py(0), y2: R.py(e), class: e > 0 ? 'sy' : 'sg', 'stroke-width': 2 }); S(g, 'circle', { cx: R.px(x), cy: R.py(e), r: 5.5, class: 'fx', stroke: 'var(--bg)', 'stroke-width': 1.2 }); });
+      T(g, 60, 392, `y = ${fmt(st2.f.a, 2)} + ${fmt(st2.f.b, 3)}x    R² = ${fmt(st2.r2, 2)}`, 't mono', { 'font-size': 13.5 });
+      return;
+    }
+    Q.forEach((d, j) => { const x0 = 40 + j * 230; T(g, x0, 22, `Data set ${NAMES[j]}`, 't', { 'font-weight': 700, 'font-size': 14 }); scatter(g, d, { x0, y0: 40, w: 190, h: 190, xt: [5, 10, 15, 20], yt: [4, 8, 12] }, { r: 4.5, res: prm.P.res }); });
+    T(g, 40, 300, 'Identical numbers, four completely different stories. Only a picture tells them apart.', 't', { 'font-size': 15, 'font-weight': 700 });
+    T(g, 40, 330, 'I: a fair straight-line trend.   II: a curve.   III: an almost perfect line spoiled by one outlier.', 'tm');
+    T(g, 40, 354, 'IV: no trend at all; one single extreme point decides the whole line.', 'tm');
+  }
+  const TX = [
+    ['Same numbers…', 'In 1973 the statistician Francis Anscombe published four small data sets with nearly identical summary statistics and the same regression line, y ≈ 3 + 0.5x (Anscombe, 1973). <b>R²</b> (between 0 and 1) is the share of the variation in y that the line explains: 0.67 for all four.'],
+    ['Data set I: a good fit', 'The points scatter around the line, and the residual plot shows no pattern, just random noise on both sides of zero. This is what a straight-line model should look like.'],
+    ['Data set II: a curve', 'The residuals form an arch: negative at both ends, positive in the middle. A pattern in the residuals means the model is missing something; here the relationship is curved, so a curve (Section 6) would fit far better.'],
+    ['Data set III: one outlier', 'Ten points lie almost exactly on a line, but one outlier pulls the regression line towards it (Section 3). The residual plot makes the odd point obvious.'],
+    ['Data set IV: one point decides everything', 'All x values are 8 except one. Without that single point the slope could not even be computed. A point that has such a strong influence on the fit deserves a careful look.'],
+    ['Lesson: always plot your data', 'Summary numbers, including R², can hide very different situations. Plot the data and the residuals before trusting a regression line. Modern versions of the same idea include the “Datasaurus Dozen” (Matejka &amp; Fitzmaurice, 2017).']];
+  function text(k) { return { h: TX[k][0], p: TX[k][1] }; }
+  CSV.fig7 = () => { let s = '# Anscombe (1973) quartet\nset,x,y\n'; Q.forEach((d, j) => d.x.forEach((x, i) => { s += `${NAMES[j]},${x},${d.y[i]}\n`; })); return s; };
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 3800, dur: 0, onReset: () => prm.reset() });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'Which of these is a regression task?', o: ['Deciding whether an e-mail is spam', 'Predicting tomorrow’s temperature in °C', 'Sorting photos into “cat” and “dog”', 'Grouping customers without any labels'], a: 1, e: 'Regression predicts a number. Spam and cat/dog are classification (categories); grouping without labels is clustering.' },
+    { q: 'A line predicts price = 40 + 2 × size (thousand €, m²). What does the slope 2 mean?', o: ['Every house costs €2k', 'Each extra m² adds about €2k to the predicted price', 'The line crosses zero at 2 m²', 'Prices double every year'], a: 1, e: 'The slope is the change in the prediction per unit of the feature: +€2k per extra square metre.' },
+    { q: 'What is a residual?', o: ['The slope of the line', 'The average of the target', 'The actual value minus the predicted value for one example', 'A feature that was left out'], a: 2, e: 'Residuals are the vertical gaps between the data points and the line (Figure 1).' },
+    { q: 'Why does least squares react strongly to an outlier?', o: ['Because squaring makes large errors much larger, so the line moves to reduce them', 'Because it ignores the outlier completely', 'Because outliers are always removed first', 'It does not: least squares is robust'], a: 0, e: 'An error of 20 counts as 400. Minimising absolute errors (MAE) is less affected (Figure 2).' },
+    { q: 'In gradient descent, what happens if the learning rate is far too large?', o: ['Training becomes very slow but safe', 'Nothing changes', 'The model becomes more accurate', 'Steps overshoot the minimum and the error can grow instead of shrink'], a: 3, e: 'Too-large steps jump across the valley and can blow up (Figure 3 with learning rate 0.035).' },
+    { q: 'In a multiple regression for house prices, the coefficient for “distance to centre” is −3 (k€ per km). What does it mean?', o: ['Houses farther away are always cheaper', 'With the other features unchanged, each extra km lowers the predicted price by about €3k', 'Distance is the most important feature', 'The model is wrong, because coefficients cannot be negative'], a: 1, e: 'A coefficient is the effect of one feature while the others stay the same. Negative means the prediction goes down.' },
+    { q: 'A polynomial of degree 9 fits 10 training points almost perfectly, but its test error is large. This is…', o: ['underfitting', 'overfitting', 'regularisation', 'extrapolation'], a: 1, e: 'It has memorised the noise in the training data (Figure 5). A lower degree, regularisation or more data would help.' },
+    { q: 'Which data should you use to choose between models of different complexity?', o: ['The training data', 'Test (or validation) data that the models were not fitted to', 'The model with the most features', 'The data with the outliers removed only'], a: 1, e: 'Training error always favours the most complex model. Only unseen data reveals overfitting.' },
+    { q: 'What does logistic regression output?', o: ['A probability between 0 and 1', 'Any number, including negative ones', 'Always exactly 0 or 1', 'The slope of a line'], a: 0, e: 'The sigmoid squeezes the score into 0–1. A threshold then turns the probability into a yes/no decision (Figure 6).' },
+    { q: 'Four data sets have the same average, correlation, regression line and R². What can you conclude?', o: ['They look the same when plotted', 'The straight-line model fits all four equally well', 'Nothing certain: you need to plot them, as Anscombe’s quartet shows', 'One of them must contain an error'], a: 2, e: 'Anscombe’s four data sets share all these numbers, yet one is curved, one has an outlier and one is decided by a single point (Figure 7).' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

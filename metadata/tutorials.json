@@ -1,0 +1,834 @@
+{
+  "name": "Artificial Intelligence Applications",
+  "tutorial_count": 12,
+  "tutorials": [
+    {
+      "slug": "decision-trees",
+      "filename": "dt-tutorial.html",
+      "title": "Decision Trees",
+      "lecture": 1,
+      "lectureslug": "decision-trees",
+      "duration": 30,
+      "concepts": [
+        "entropy",
+        "gini",
+        "information-gain",
+        "cart",
+        "random-forest"
+      ],
+      "description": "A lightweight, hands-on tutorial on decision trees and random forests for students, with interactive demos and a quiz.",
+      "objectives": [
+        "How a decision tree makes a prediction by following a path of questions .",
+        "How to measure how mixed a group is (Gini impurity and entropy).",
+        "How the computer picks the best question at each step, and grows a whole tree.",
+        "Why deep trees overfit , and how to stop them.",
+        "Why a random forest of many trees usually beats a single tree."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "What is a decision tree?"
+        },
+        {
+          "anchor": "s2",
+          "title": "Good questions make groups pure"
+        },
+        {
+          "anchor": "s3",
+          "title": "Finding the best question"
+        },
+        {
+          "anchor": "s4",
+          "title": "Growing a whole tree"
+        },
+        {
+          "anchor": "s5",
+          "title": "Trees cut space into boxes"
+        },
+        {
+          "anchor": "s6",
+          "title": "How deep should a tree grow?"
+        },
+        {
+          "anchor": "s7",
+          "title": "Many trees are better than one: random forests"
+        },
+        {
+          "anchor": "s8",
+          "title": "Strengths, weaknesses and uses"
+        },
+        {
+          "anchor": "s9",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s10",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "2a7a00a4bd773f2cdc373ed1733cbf72a0c25845a450103036d8e5f9a3b5c7d3",
+      "size_bytes": 122378
+    },
+    {
+      "slug": "recommender-systems",
+      "filename": "rs-tutorial.html",
+      "title": "Recommender Systems",
+      "lecture": 2,
+      "lectureslug": "recommender-systems",
+      "duration": 30,
+      "concepts": [
+        "user-item-matrix",
+        "similarity",
+        "collaborative-filtering",
+        "cold-start"
+      ],
+      "description": "A lightweight, hands-on tutorial on recommender systems for students: ratings matrix, content-based and collaborative filtering, matrix factorisation, evaluation and feedback loops, with interactive demos and a quiz.",
+      "objectives": [
+        "How user preferences are stored in a ratings matrix , and why it is mostly empty.",
+        "Content-based filtering : recommending items similar to what you already liked.",
+        "Collaborative filtering : recommending what similar people liked.",
+        "Matrix factorisation : discovering hidden “taste dimensions” from ratings alone.",
+        "How recommenders are evaluated , and how they can create feedback loops and filter bubbles."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "Too many choices"
+        },
+        {
+          "anchor": "s2",
+          "title": "The ratings matrix"
+        },
+        {
+          "anchor": "s3",
+          "title": "Content-based filtering: more of what you like"
+        },
+        {
+          "anchor": "s4",
+          "title": "Measuring similarity"
+        },
+        {
+          "anchor": "s5",
+          "title": "Collaborative filtering: people like you liked…"
+        },
+        {
+          "anchor": "s6",
+          "title": "Matrix factorisation: hidden taste dimensions"
+        },
+        {
+          "anchor": "s7",
+          "title": "Does it work? Evaluating recommenders"
+        },
+        {
+          "anchor": "s8",
+          "title": "Feedback loops and filter bubbles"
+        },
+        {
+          "anchor": "s9",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s10",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "d083d25039a932437ebb54c2eb586f28f8579618d47670d7556a2d724a2c63eb",
+      "size_bytes": 126105
+    },
+    {
+      "slug": "clustering",
+      "filename": "clu-tutorial.html",
+      "title": "Clustering",
+      "lecture": 4,
+      "lectureslug": "clustering",
+      "duration": 30,
+      "concepts": [
+        "k-means",
+        "distance-metrics",
+        "unsupervised-learning"
+      ],
+      "description": "A lightweight, hands-on tutorial on clustering for students: distances and scaling, k-means, elbow and silhouette, hierarchical clustering, DBSCAN and Gaussian mixtures, with interactive demos and a quiz.",
+      "objectives": [
+        "What clustering is, and how it differs from supervised learning.",
+        "Why the choice of distance and feature scaling matters.",
+        "How k-means works step by step, and how to choose the number of clusters with the elbow and silhouette .",
+        "Hierarchical clustering and dendrograms; DBSCAN for clusters of any shape and noise.",
+        "Gaussian mixtures for soft, flexible clusters, and how to judge whether clusters are real."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "What is clustering?"
+        },
+        {
+          "anchor": "s2",
+          "title": "Similarity, distance and scaling"
+        },
+        {
+          "anchor": "s3",
+          "title": "k-means: the classic algorithm"
+        },
+        {
+          "anchor": "s4",
+          "title": "How many clusters?"
+        },
+        {
+          "anchor": "s5",
+          "title": "Hierarchical clustering"
+        },
+        {
+          "anchor": "s6",
+          "title": "DBSCAN: clusters of any shape"
+        },
+        {
+          "anchor": "s7",
+          "title": "Soft clustering: Gaussian mixtures"
+        },
+        {
+          "anchor": "s8",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s9",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "23046e6194090ad85b73ba39c96c68068ea0b6f0b4ccd513bdadb2781fe99f01",
+      "size_bytes": 123581
+    },
+    {
+      "slug": "time-series",
+      "filename": "ts-tutorial.html",
+      "title": "Time Series Prediction",
+      "lecture": 5,
+      "lectureslug": "time-series-prediction",
+      "duration": 30,
+      "concepts": [
+        "forecasting",
+        "seasonality",
+        "autocorrelation",
+        "stationarity"
+      ],
+      "description": "A lightweight, hands-on tutorial on time series prediction for students: trend and seasonality, baselines, smoothing, decomposition, autocorrelation, autoregressive models, prediction intervals and rolling-origin evaluation, with interactive demos and a quiz.",
+      "objectives": [
+        "What a time series is, and its building blocks: trend , seasonality and noise .",
+        "Simple baseline forecasts, and why every clever model must beat them.",
+        "Moving averages , exponential smoothing and decomposition .",
+        "How autocorrelation reveals patterns, and how a model learns from past values .",
+        "Forecast uncertainty , and how to test forecasts honestly without peeking into the future."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "What is a time series?"
+        },
+        {
+          "anchor": "s2",
+          "title": "Simple forecasts and baselines"
+        },
+        {
+          "anchor": "s3",
+          "title": "Smoothing: separating signal from noise"
+        },
+        {
+          "anchor": "s4",
+          "title": "Decomposition: taking a series apart"
+        },
+        {
+          "anchor": "s5",
+          "title": "Autocorrelation: how the past echoes"
+        },
+        {
+          "anchor": "s6",
+          "title": "Learning from past values"
+        },
+        {
+          "anchor": "s7",
+          "title": "Testing forecasts honestly"
+        },
+        {
+          "anchor": "s8",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s9",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "7261ec230451a9b90065a39a31d0dfb3ff06c2ce31285e74ab83a6abe75431eb",
+      "size_bytes": 121815
+    },
+    {
+      "slug": "regression",
+      "filename": "reg-tutorial.html",
+      "title": "Regression",
+      "lecture": 6,
+      "lectureslug": "regression",
+      "duration": 30,
+      "concepts": [
+        "linear-regression",
+        "loss-functions",
+        "gradient-descent",
+        "regression-metrics"
+      ],
+      "description": "A lightweight, hands-on tutorial on regression for students: fitting lines, squared and absolute errors, gradient descent, multiple and polynomial regression, overfitting, logistic regression and residual plots, with interactive demos and a quiz.",
+      "objectives": [
+        "What regression is: predicting a number from one or more inputs.",
+        "How to judge a line with errors (residuals), and why we usually square them.",
+        "How a computer finds the best line by gradient descent , and what the learning rate does.",
+        "How to use several features at once, and how to fit curves without overfitting .",
+        "Logistic regression for yes/no questions, and why you should always plot your data ."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "What is regression?"
+        },
+        {
+          "anchor": "s2",
+          "title": "Drawing the best line"
+        },
+        {
+          "anchor": "s3",
+          "title": "Measuring errors"
+        },
+        {
+          "anchor": "s4",
+          "title": "How the computer finds the line: gradient descent"
+        },
+        {
+          "anchor": "s5",
+          "title": "More than one feature"
+        },
+        {
+          "anchor": "s6",
+          "title": "Curves and overfitting"
+        },
+        {
+          "anchor": "s7",
+          "title": "Yes or no? Logistic regression"
+        },
+        {
+          "anchor": "s8",
+          "title": "Check your model: always plot your data"
+        },
+        {
+          "anchor": "s9",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s10",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "907ecdfc9cf7c95fdc94a1083d79e3a6d2926dbb99c8b0b224a44042cae697f5",
+      "size_bytes": 133523
+    },
+    {
+      "slug": "neural-networks",
+      "filename": "ann-tutorial.html",
+      "title": "Artificial Neural Networks",
+      "lecture": 7,
+      "lectureslug": "neural-networks",
+      "duration": 30,
+      "concepts": [
+        "neuron",
+        "activation",
+        "backpropagation"
+      ],
+      "description": "A lightweight, hands-on tutorial on artificial neural networks for students, with interactive demos and a quiz.",
+      "objectives": [
+        "What an artificial neuron is and how it turns inputs into an output.",
+        "What weights , bias and activation functions do.",
+        "Why one neuron can only draw a straight line, and why we need layers .",
+        "How a network learns : loss, gradient descent and backpropagation.",
+        "How to recognise good training, a bad learning rate and overfitting ."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "What is a neural network?"
+        },
+        {
+          "anchor": "s2",
+          "title": "The artificial neuron"
+        },
+        {
+          "anchor": "s3",
+          "title": "Activation functions"
+        },
+        {
+          "anchor": "s4",
+          "title": "One neuron draws one straight line"
+        },
+        {
+          "anchor": "s5",
+          "title": "Layers: neurons working together"
+        },
+        {
+          "anchor": "s6",
+          "title": "How networks learn: loss and gradient descent"
+        },
+        {
+          "anchor": "s7",
+          "title": "Backpropagation: who is to blame?"
+        },
+        {
+          "anchor": "s8",
+          "title": "Training a network: the playground"
+        },
+        {
+          "anchor": "s9",
+          "title": "Neural networks in the real world"
+        },
+        {
+          "anchor": "s10",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s11",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "f725d83e053c4331a9bb3fef9a8c586693a9577ec55e3c987c8d0849890515df",
+      "size_bytes": 130493
+    },
+    {
+      "slug": "recurrent-networks",
+      "filename": "rnn-tutorial.html",
+      "title": "Recurrent Neural Networks — Beginner",
+      "lecture": 7,
+      "lectureslug": "neural-networks",
+      "duration": 25,
+      "concepts": [
+        "rnn",
+        "lstm"
+      ],
+      "description": "A lightweight, hands-on tutorial on recurrent neural networks for students, with interactive demos and a quiz.",
+      "objectives": [
+        "Why some problems need a network with memory .",
+        "How a recurrent neural network (RNN) reads a sequence step by step , carrying a memory along.",
+        "Why plain RNNs forget things that happened long ago.",
+        "How an LSTM uses “gates” to remember for longer.",
+        "How RNNs are wired up for tasks such as translation, tagging and text generation."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "Why do we need memory?"
+        },
+        {
+          "anchor": "s2",
+          "title": "How an RNN reads a sentence"
+        },
+        {
+          "anchor": "s3",
+          "title": "Inside one step: the memory mixer"
+        },
+        {
+          "anchor": "s4",
+          "title": "How far back can it remember?"
+        },
+        {
+          "anchor": "s5",
+          "title": "Teaching an RNN to predict the next letter"
+        },
+        {
+          "anchor": "s6",
+          "title": "LSTM: a network with a better memory"
+        },
+        {
+          "anchor": "s7",
+          "title": "Memory challenge: plain RNN vs. LSTM"
+        },
+        {
+          "anchor": "s8",
+          "title": "Different shapes of RNNs"
+        },
+        {
+          "anchor": "s9",
+          "title": "Where RNNs are used today"
+        },
+        {
+          "anchor": "s10",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s11",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "fc7a72e0ebe2ca9d5a101c1e19fed3387eca51daafd290000742c274badc2aac",
+      "size_bytes": 140466
+    },
+    {
+      "slug": "recurrent-networks-advanced",
+      "filename": "rnn-interactive-article.html",
+      "title": "Recurrent Neural Networks — Advanced Primer",
+      "lecture": 7,
+      "lectureslug": "neural-networks",
+      "duration": 40,
+      "concepts": [
+        "rnn",
+        "lstm",
+        "backpropagation"
+      ],
+      "description": "An interactive, self-contained scientific article on recurrent neural networks: unrolling, dynamics, backpropagation through time, vanishing gradients, LSTM, architectures and linear recurrences.",
+      "objectives": [
+        "Model recurrent state and parameter sharing over variable-length sequences.",
+        "Understand RNN dynamics and backpropagation through time.",
+        "Explain vanishing and exploding gradients, and gating in LSTM and GRU.",
+        "Explore long-range memory experiments and linear recurrent models."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "Motivation: why sequences need memory"
+        },
+        {
+          "anchor": "s2",
+          "title": "The core idea: state, recurrence and unrolling"
+        },
+        {
+          "anchor": "s3",
+          "title": "Mathematical foundations: the Elman network"
+        },
+        {
+          "anchor": "s4",
+          "title": "RNNs as dynamical systems"
+        },
+        {
+          "anchor": "s5",
+          "title": "Training: backpropagation through time"
+        },
+        {
+          "anchor": "s6",
+          "title": "Gated recurrence: LSTM and GRU"
+        },
+        {
+          "anchor": "s7",
+          "title": "Experiment: learning a long-range dependency"
+        },
+        {
+          "anchor": "s8",
+          "title": "Architectural patterns"
+        },
+        {
+          "anchor": "s9",
+          "title": "Linear recurrences and the modern revival"
+        },
+        {
+          "anchor": "s10",
+          "title": "Applications and implications"
+        },
+        {
+          "anchor": "s11",
+          "title": "Limitations and open research questions"
+        },
+        {
+          "anchor": "s12",
+          "title": "Key takeaways"
+        }
+      ],
+      "interactive_figures": 8,
+      "quiz": false,
+      "sha256": "7a1aba13270f98d4b4e9feb3688a96a62070538567332d1362d733cb991260f2",
+      "size_bytes": 179863
+    },
+    {
+      "slug": "reinforcement-learning",
+      "filename": "rl-tutorial.html",
+      "title": "Reinforcement Learning",
+      "lecture": 8,
+      "lectureslug": "reinforcement-learning",
+      "duration": 30,
+      "concepts": [
+        "agent",
+        "reward",
+        "policy",
+        "q-learning"
+      ],
+      "description": "A lightweight, hands-on tutorial on reinforcement learning for students: bandits, discounting, value iteration, Q-learning and reward design, with interactive demos and a quiz.",
+      "objectives": [
+        "The basic loop of agent , environment , action , state and reward .",
+        "The explore vs. exploit dilemma, and a simple strategy for handling it.",
+        "Why future rewards are discounted , and what a value is.",
+        "How value iteration plans with a known map, and how Q-learning learns without one.",
+        "Why choosing the reward carefully matters so much."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "Learning from rewards"
+        },
+        {
+          "anchor": "s2",
+          "title": "The agent–environment loop"
+        },
+        {
+          "anchor": "s3",
+          "title": "Explore or exploit?"
+        },
+        {
+          "anchor": "s4",
+          "title": "Rewards now vs. rewards later"
+        },
+        {
+          "anchor": "s5",
+          "title": "Values: how good is each square?"
+        },
+        {
+          "anchor": "s6",
+          "title": "Q-learning: learning without a map"
+        },
+        {
+          "anchor": "s7",
+          "title": "Be careful what you reward"
+        },
+        {
+          "anchor": "s8",
+          "title": "Where reinforcement learning is used"
+        },
+        {
+          "anchor": "s9",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s10",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "15033f8bd4e584bfdbd0b8d6aaa945f22f5b1064ca0a10c8f74469c1b80b9208",
+      "size_bytes": 123758
+    },
+    {
+      "slug": "convolutional-networks",
+      "filename": "cnn-tutorial.html",
+      "title": "Convolutional Neural Networks",
+      "lecture": 9,
+      "lectureslug": "cnn",
+      "duration": 30,
+      "concepts": [
+        "convolution",
+        "kernel",
+        "pooling",
+        "feature-map"
+      ],
+      "description": "A lightweight, hands-on tutorial on convolutional neural networks for students: pixels, convolution, filters, stride, padding, pooling and a CNN trained in the browser, with interactive demos and a quiz.",
+      "objectives": [
+        "How a computer stores an image as a grid of numbers .",
+        "What a convolution is: sliding a small filter over an image to detect features.",
+        "What stride , padding and pooling do.",
+        "How layers of filters are stacked into a CNN and trained.",
+        "How to watch a trained CNN recognise a shape that you draw ."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "Why images need special networks"
+        },
+        {
+          "anchor": "s2",
+          "title": "An image is a grid of numbers"
+        },
+        {
+          "anchor": "s3",
+          "title": "Convolution: sliding a filter over the image"
+        },
+        {
+          "anchor": "s4",
+          "title": "Filters find features"
+        },
+        {
+          "anchor": "s5",
+          "title": "Stride and padding"
+        },
+        {
+          "anchor": "s6",
+          "title": "Pooling: shrinking while keeping what matters"
+        },
+        {
+          "anchor": "s7",
+          "title": "Putting it together: training a CNN"
+        },
+        {
+          "anchor": "s8",
+          "title": "Draw a shape: what does the CNN see?"
+        },
+        {
+          "anchor": "s9",
+          "title": "CNNs in the real world"
+        },
+        {
+          "anchor": "s10",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s11",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "1f9a58dc2ff6e7385a356f292174e574d00e006e5f468e3da4be39d73a01a3fb",
+      "size_bytes": 117719
+    },
+    {
+      "slug": "image-segmentation",
+      "filename": "seg-tutorial.html",
+      "title": "Image Segmentation",
+      "lecture": 10,
+      "lectureslug": "image-segmentation",
+      "duration": 35,
+      "concepts": [
+        "image-segmentation",
+        "iou",
+        "dice"
+      ],
+      "description": "A lightweight, hands-on tutorial on image segmentation for students: thresholding and Otsu, region growing, k-means colour clustering, morphology and counting, pixel classifiers, U-Net, IoU and Dice, with interactive demos and a quiz.",
+      "objectives": [
+        "What image segmentation is, and how it differs from classification and object detection.",
+        "Classic methods: thresholding (with Otsu's method), region growing and k-means colour clustering.",
+        "How to clean up a mask and count objects with morphology, even when they touch.",
+        "How a model learns to segment from examples, and how the U-Net deep network works.",
+        "How to measure quality with IoU and the Dice score , and why pixel accuracy can mislead."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "What is image segmentation?"
+        },
+        {
+          "anchor": "s2",
+          "title": "The simplest method: thresholding"
+        },
+        {
+          "anchor": "s3",
+          "title": "Region growing: start from a seed"
+        },
+        {
+          "anchor": "s4",
+          "title": "Grouping colours: k-means clustering"
+        },
+        {
+          "anchor": "s5",
+          "title": "Cleaning up and counting objects"
+        },
+        {
+          "anchor": "s6",
+          "title": "Learning to segment from examples"
+        },
+        {
+          "anchor": "s7",
+          "title": "Deep learning: U-Net and friends"
+        },
+        {
+          "anchor": "s8",
+          "title": "How good is a segmentation?"
+        },
+        {
+          "anchor": "s9",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s10",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 8,
+      "quiz": true,
+      "sha256": "2fc1b92eaec1f9ea6504411ad65344b75b7e03023cdbec3306fd097ab51e5e3c",
+      "size_bytes": 145695
+    },
+    {
+      "slug": "ai-explainability",
+      "filename": "xai-tutorial.html",
+      "title": "AI Explainability",
+      "lecture": 11,
+      "lectureslug": "explainability",
+      "duration": 35,
+      "concepts": [
+        "feature-importance",
+        "lime",
+        "shap",
+        "counterfactual",
+        "grad-cam"
+      ],
+      "description": "A lightweight, hands-on tutorial on explainable AI for students: shortcut learning, glass-box models, permutation importance, partial dependence and ICE, LIME, Shapley values and counterfactual explanations, with interactive demos and a quiz.",
+      "objectives": [
+        "Why we need to explain AI models, and how explanations reveal hidden shortcuts .",
+        "The difference between glass-box and black-box models, and between global and local explanations.",
+        "How permutation importance , partial dependence and ICE plots describe a whole model.",
+        "How LIME , Shapley values and counterfactuals explain a single decision.",
+        "The limits of explanations, and how to use them responsibly."
+      ],
+      "sections": [
+        {
+          "anchor": "s1",
+          "title": "Why explain AI?"
+        },
+        {
+          "anchor": "s2",
+          "title": "Glass-box models"
+        },
+        {
+          "anchor": "s3",
+          "title": "Which features matter? Permutation importance"
+        },
+        {
+          "anchor": "s4",
+          "title": "How does a feature change the prediction? PDP and ICE"
+        },
+        {
+          "anchor": "s5",
+          "title": "Explaining one decision: LIME"
+        },
+        {
+          "anchor": "s6",
+          "title": "Fair credit for each feature: Shapley values"
+        },
+        {
+          "anchor": "s7",
+          "title": "What would change the decision? Counterfactuals"
+        },
+        {
+          "anchor": "s8",
+          "title": "Using explanations responsibly"
+        },
+        {
+          "anchor": "s9",
+          "title": "Check your understanding"
+        },
+        {
+          "anchor": "s10",
+          "title": "Summary"
+        }
+      ],
+      "interactive_figures": 7,
+      "quiz": true,
+      "sha256": "f548949b4d237016ebfe312962eb13efd8028af30dbdb4043b9fca19735cc9d9",
+      "size_bytes": 133641
+    }
+  ],
+  "integration_notes": [
+    "Original HTML files copied without modification; SHA-256 digests verified.",
+    "See docs/tutorials/index.md for searchable overview pages.",
+    "All launch URLs are relative to the published GitHub Pages subpath."
+  ]
+}

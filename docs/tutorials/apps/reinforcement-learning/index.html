@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reinforcement Learning — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on reinforcement learning for students: bandits, discounting, value iteration, Q-learning and reward design, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Reinforcement Learning</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Machine learning basics</div>
+  <h1>Reinforcement Learning</h1>
+  <p class="sub">A hands-on introduction to how an agent learns good behaviour by trial and error: acting, receiving rewards, and gradually working out which choices pay off in the long run.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 30 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>The basic loop of <b>agent</b>, <b>environment</b>, <b>action</b>, <b>state</b> and <b>reward</b>.</li>
+<li>The <b>explore vs. exploit</b> dilemma, and a simple strategy for handling it.</li>
+<li>Why future rewards are <b>discounted</b>, and what a <b>value</b> is.</li>
+<li>How <b>value iteration</b> plans with a known map, and how <b>Q-learning</b> learns without one.</li>
+<li>Why choosing the <b>reward</b> carefully matters so much.</li>
+</ul>
+<p class="hint">Every figure is live: choose options, drag the sliders, and use the ▶ / ⏭ buttons to step through each animation. All agents really learn, in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>Learning from rewards</h2>
+<p>How does a child learn to ride a bicycle? Nobody gives them a list of correct muscle movements. They try, wobble, fall, try again, and slowly discover what works. <b>Reinforcement learning</b> (RL) is the branch of machine learning built on the same idea: learning by <b>trial and error</b>, guided by <b>rewards</b>.</p>
+<p>In supervised learning, the computer is shown the correct answer for every example. In RL, nobody tells the learner the right action. It only receives a number, the reward, saying how good or bad the result was, and the reward often arrives much later than the actions that earned it. This makes RL a natural fit for games, robots, and other problems where you must make a <b>sequence of decisions</b>.</p>
+
+<h2 id="s2"><span class="n">2</span>The agent–environment loop</h2>
+<div class="steps-row"><span><i>1</i>Observe the state</span><span><i>2</i>Choose an action</span><span><i>3</i>Get a reward and a new state</span><span><i>4</i>Repeat</span></div>
+<p>Every RL problem has the same parts:</p>
+<ul>
+<li>The <b>agent</b> is the learner and decision maker, such as a robot, a game player or a thermostat.</li>
+<li>The <b>environment</b> is everything the agent interacts with.</li>
+<li>The <b>state</b> describes the current situation, such as the robot's position.</li>
+<li>An <b>action</b> is a choice the agent can make, such as moving up, down, left or right.</li>
+<li>The <b>reward</b> is a number the environment sends back after each action: positive is good, negative is bad.</li>
+<li>The <b>policy</b> is the agent's strategy: which action to take in each state.</li>
+</ul>
+<p>The agent's goal is to collect as much reward as possible <b>over time</b>, not just at the next step. Figure 1 shows a robot in a small <b>grid world</b>, which we will use throughout this tutorial. It must reach the star (+1) without falling into a pit (−1), and every step costs a little (−0.04), so wandering around is discouraged.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">The agent–environment loop in a grid world</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Policy <select data-p="pol"><option value="random">Random moves</option><option value="right">Always go right, then up</option><option value="good" selected>A good plan (from Section 5)</option></select></label>
+    <label>Slippery floor <input type="range" data-p="slip" min="0" max="0.4" step="0.05" value="0"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">Left: a 6 by 5 grid with walls, two pits, a star goal and a robot. Right: a loop diagram in which the agent sends an action to the environment and receives a new state and a reward.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>robot (agent)</span><span><span class="chip" style="background:var(--c-y)"></span>goal +1</span><span><span class="chip" style="background:var(--c-g)"></span>pit −1</span><span><span class="chip" style="background:var(--faint)"></span>wall</span></div>
+  <figcaption><b>Figure 1.</b> One episode, one time step per animation step. With a slippery floor, the robot sometimes slides sideways instead of moving where it intended (half the slip chance to each side). The episode ends at the goal, in a pit, or after 30 steps.</figcaption>
+</div></figure>
+
+<h2 id="s3"><span class="n">3</span>Explore or exploit?</h2>
+<p>Imagine four slot machines, each paying out with a different, hidden probability. You want to win as often as possible. Should you keep playing the machine that has paid best so far (<b>exploit</b>), or try the others in case one of them is even better (<b>explore</b>)? Exploit too early and you may get stuck with a mediocre machine; explore too much and you waste plays on bad ones. This is the <b>multi-armed bandit</b> problem, the simplest RL problem of all.</p>
+<p>A simple and popular strategy is <b>ε-greedy</b> (epsilon-greedy). Most of the time it picks the machine with the best average so far, but with a small probability ε (for example 10%) it picks a machine at random.</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">The multi-armed bandit: four slot machines</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Exploration ε <input type="range" data-p="eps" min="0" max="0.5" step="0.01" value="0.1"><output></output></label>
+    <label>Machines <select data-p="odds"><option value="easy">Easy: one clear winner</option><option value="hard" selected>Harder: close odds</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="2" min="1" max="9999"></label>
+    <label><input type="checkbox" data-p="reveal"> reveal true odds</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 440" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">Left: four slot machines showing how often each was played and the agent's estimate of its win rate. Right: average reward per play for three strategies, averaged over 500 simulated players.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>your ε</span><span><span class="chip" style="background:var(--c-x)"></span>always greedy (ε = 0)</span><span><span class="chip" style="background:var(--faint)"></span>always random</span><span>dashed: best machine</span></div>
+  <figcaption><b>Figure 2.</b> Left: one player using your ε, five plays per step. Bars show the player's current estimate of each machine's win rate; tick “reveal true odds” to compare. Right: average reward per play so far, averaged over 500 simulated players per strategy. Pure greed often locks onto whichever machine paid first, while a little exploration finds the best machine.</figcaption>
+</div></figure>
+
+<h2 id="s4"><span class="n">4</span>Rewards now vs. rewards later</h2>
+<p>An agent adds up its future rewards, but usually counts rewards that come later as worth a bit less. Each step into the future multiplies a reward by a <b>discount factor</b> γ (gamma), a number between 0 and 1:</p>
+<div class="eq-words">return = reward₁ + γ × reward₂ + γ² × reward₃ + γ³ × reward₄ + …</div>
+<p>With γ = 0.9, a reward one step away is worth 0.9 of its value, two steps away 0.81, and ten steps away only about 0.35. A small γ makes the agent <b>short-sighted</b> (impatient); a γ close to 1 makes it <b>far-sighted</b>. Discounting also keeps the total finite for tasks that never end, and it encourages reaching goals sooner. Figure 3 compares two choices: one small cookie now, or a bigger reward later.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">Discounting: which option is worth more?</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Discount γ <input type="range" data-p="gamma" min="0" max="1" step="0.01" value="0.8"><output></output></label>
+    <label>Choice <select data-p="sc"><option value="cookie" selected>1 now vs. 3 in 5 steps</option><option value="stream">Small steady rewards vs. one big prize</option><option value="pain">Pay now, gain later</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Top: discount weights for each future step. Below: the rewards of options A and B at each step, with their discounted values filled in, and running totals on the right.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 3.</b> Outlined bars are the raw rewards; filled bars are what they are worth today after discounting. Steps reveal one future time step at a time. Find the value of γ at which the agent changes its mind!</figcaption>
+</div></figure>
+
+<h2 id="s5"><span class="n">5</span>Values: how good is each square?</h2>
+<p>The <b>value</b> of a state is the total discounted reward the agent can expect from that state onwards, if it behaves as well as possible. If we knew the value of every square, choosing actions would be easy: step towards the neighbour with the highest value.</p>
+<p>When the agent knows exactly how the world works (the “map”: where each action leads and what reward it gives), it can compute the values by <b>planning</b>. <b>Value iteration</b> (based on the work of Richard Bellman, 1957) starts with all values at zero and repeatedly updates every square:</p>
+<div class="eq-words">value(square) = best over actions of [ expected reward + γ × value(next square) ]</div>
+<p>Each sweep spreads information one more step outwards from the goal and the pits, like ripples in a pond, until the values stop changing. Watch it in Figure 4.</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">Value iteration: planning with a known map</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Discount γ <input type="range" data-p="gamma" min="0.5" max="0.99" step="0.01" value="0.9"><output></output></label>
+    <label>Cost per step <input type="range" data-p="step" min="-0.5" max="0" step="0.01" value="-0.04"><output></output></label>
+    <label>Slippery floor <input type="range" data-p="slip" min="0" max="0.4" step="0.05" value="0.2"><output></output></label>
+    <label><input type="checkbox" data-p="arrows" checked> show best actions</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Left: the grid with each square coloured and labelled by its current value, and arrows for the best action. Right: the four action values at the start square and a chart of the biggest change per sweep.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 4.</b> Green squares have positive value and red ones negative. Each step is one sweep over all squares. Things to try: (1) set the slippery floor to 0.4 and see the arrows steer away from the pits, sometimes by deliberately bumping into a wall; (2) set the step cost to −0.5, which makes the agent desperate to end the episode quickly, even in a pit if that is closer.</figcaption>
+</div></figure>
+
+<h2 id="s6"><span class="n">6</span>Q-learning: learning without a map</h2>
+<p>Usually the agent does <b>not</b> know the map. It has to learn from experience. <b>Q-learning</b> (Watkins, 1989; Watkins &amp; Dayan, 1992) keeps a table of <b>Q-values</b>: Q(state, action) estimates how good it is to take a given action in a given state and then act well afterwards. After every single step, it nudges one entry of the table towards a better estimate:</p>
+<div class="eq-words">new Q = old Q + α × ( reward + γ × best Q in the next state − old Q )</div>
+<p>The part in brackets is the <b>surprise</b>: the difference between what actually happened (the reward plus the best value the agent now expects from the new state) and what the agent expected. The <b>learning rate</b> α controls how big each nudge is. Figure 5 performs one update with real numbers.</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">One Q-learning update, by hand</span><span class="tools"></span></div>
+  <div class="params">
+    <label>old Q(s, →) <input type="range" data-p="q" min="-1" max="1" step="0.05" value="0.2"><output></output></label>
+    <label>reward r <input type="range" data-p="r" min="-1" max="1" step="0.02" value="-0.04"><output></output></label>
+    <label>best Q in s′ <input type="range" data-p="qn" min="-1" max="1" step="0.05" value="0.6"><output></output></label>
+    <label>learning rate α <input type="range" data-p="alpha" min="0.05" max="1" step="0.05" value="0.5"><output></output></label>
+    <label>discount γ <input type="range" data-p="gamma" min="0" max="1" step="0.05" value="0.9"><output></output></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">Left: two squares, s and s′, each split into four triangles holding Q-values; the robot moves right from s to s′. Right: a number line showing the old estimate, the target and the new estimate.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 5.</b> Each square holds four Q-values, one per action (triangles pointing up, right, down and left). The update moves the old estimate a fraction α of the way towards the target. With α = 1 it jumps all the way; with small α it moves cautiously, which helps when results are noisy.</figcaption>
+</div></figure>
+
+<p>Repeat this update over thousands of steps and the Q-table slowly fills with good estimates, even though the agent was never given the map. While learning, the agent uses ε-greedy exploration (Section 3) so that it keeps trying new routes. Q-learning has a reassuring property: under suitable conditions (every action tried in every state infinitely often, and a slowly shrinking learning rate) it is guaranteed to converge to the best possible Q-values (Watkins &amp; Dayan, 1992).</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Q-learning in the grid world, live</span><span class="tools"></span></div>
+  <div class="params">
+    <label>learning rate α <input type="range" data-p="alpha" min="0.05" max="1" step="0.05" value="0.2"><output></output></label>
+    <label>exploration ε <input type="range" data-p="eps" min="0" max="0.5" step="0.05" value="0.1"><output></output></label>
+    <label>discount γ <input type="range" data-p="gamma" min="0.5" max="0.99" step="0.01" value="0.9"><output></output></label>
+    <label>Slippery floor <input type="range" data-p="slip" min="0" max="0.4" step="0.05" value="0"><output></output></label>
+    <label>Seed <input type="number" data-p="seed" value="2" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 440" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Left: the grid with four coloured triangles per square showing the learned Q-values, arrows for the best action, and the path the agent would take now. Right: return per episode during training.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-y)"></span>high Q</span><span><span class="chip" style="background:var(--c-g)"></span>low Q</span><span><span class="chip" style="background:var(--c-h)"></span>dashed: path using the best action everywhere</span><span>grey trail: last training episode</span></div>
+  <figcaption><b>Figure 6.</b> Each timeline step adds 10 training episodes (400 in total). An episode starts at the bottom-left and ends at the goal, in a pit, or after 100 steps. Things to try: set ε to 0 (no exploration) or α to 1, and compare how well and how quickly the agent learns; add a slippery floor to make learning noisier.</figcaption>
+</div></figure>
+
+<p>A Q-table only works when the number of states is small. For problems like video games, where the “state” is a screen full of pixels, the table is replaced by a <b>neural network</b> that estimates Q-values. This combination, deep Q-learning, learned to play dozens of Atari games directly from the screen (Mnih et al., 2015).</p>
+
+<h2 id="s7"><span class="n">7</span>Be careful what you reward</h2>
+<p>An RL agent optimises <em>exactly</em> the reward it is given, and nothing else. If the reward does not capture what we really want, the agent may find a clever loophole. This is called <b>reward hacking</b> or <b>specification gaming</b> (Amodei et al., 2016). In a well-known example, an agent trained on a boat-racing game discovered it could score more points by circling forever to hit the same reward targets than by finishing the race.</p>
+<p>In Figure 7 we add a coin to the grid world. Picking up the coin gives a small bonus, and the coin reappears after the agent leaves the square. We intended the coin as a small extra treat on the way to the goal. What does the best possible agent actually do?</p>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">Reward design: the agent does what you reward, not what you want</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Coin reward <input type="range" data-p="coin" min="0" max="0.5" step="0.01" value="0.3"><output></output></label>
+    <label>Goal reward <input type="range" data-p="goal" min="0.5" max="5" step="0.1" value="1"><output></output></label>
+    <label>Cost per step <input type="range" data-p="step" min="-0.2" max="0" step="0.01" value="-0.04"><output></output></label>
+    <label>Discount γ <input type="range" data-p="gamma" min="0.5" max="0.99" step="0.01" value="0.9"><output></output></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">Left: the grid world with a coin square; the robot follows the best policy for the chosen rewards. Right: the reward received at each step and the running total.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 7.</b> The policy is computed exactly by value iteration for the chosen rewards (no slipping); the robot then follows it for up to 30 steps. With the default settings it never reaches the goal. Try lowering the coin reward to 0.1, or raising the goal reward, and watch the behaviour change completely.</figcaption>
+</div></figure>
+
+<p>Real systems face the same problem. Designers must think hard about what they reward, test agents for unexpected behaviour, and sometimes learn the reward itself from human feedback. That last approach, called reinforcement learning from human feedback (RLHF), is used to fine-tune large language models (Christiano et al., 2017; Ouyang et al., 2022).</p>
+
+<h2 id="s8"><span class="n">8</span>Where reinforcement learning is used</h2>
+<ul>
+<li><b>Games</b>: TD-Gammon learned backgammon at expert level by playing against itself (Tesauro, 1995). Deep Q-networks played Atari games from pixels (Mnih et al., 2015). AlphaGo and AlphaGo Zero beat the world's best Go players (Silver et al., 2016; 2017).</li>
+<li><b>Robotics</b>: learning to walk, grasp objects and balance, often first in simulation and then on real hardware.</li>
+<li><b>Control and operations</b>: energy management, traffic-light timing, and resource allocation in data centres.</li>
+<li><b>Recommendation and advertising</b>: bandit algorithms choose which item to show next while still exploring new options.</li>
+<li><b>Language models</b>: RLHF adjusts chatbot behaviour using rewards learned from human preferences.</li>
+</ul>
+<p><b>Challenges</b> include needing a very large amount of experience, which is expensive or unsafe to collect in the real world; delayed rewards that make it hard to tell which earlier action deserves the credit; the difficulty of designing good rewards (Section 7); and safe exploration, since a robot should not “explore” by driving off a cliff.</p>
+
+<table class="cmp" aria-label="Types of machine learning">
+<thead><tr><th></th><th>Supervised learning</th><th>Reinforcement learning</th></tr></thead>
+<tbody>
+<tr><td><b>Feedback</b></td><td>The correct answer for every example</td><td>A reward number, often delayed</td></tr>
+<tr><td><b>Data</b></td><td>A fixed dataset collected in advance</td><td>Experience the agent gathers through its own actions</td></tr>
+<tr><td><b>Goal</b></td><td>Predict answers for new inputs</td><td>Choose actions that maximise long-term reward</td></tr>
+<tr><td><b>Example</b></td><td>Recognise a cat in a photo</td><td>Learn to win at a game</td></tr>
+</tbody></table>
+
+<h2 id="s9"><span class="n">9</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s10"><span class="n">10</span>Summary</h2>
+<ol>
+<li>In RL an agent repeatedly observes a state, takes an action, and receives a reward and a new state.</li>
+<li>The goal is to maximise the total (discounted) reward over time, not just the next reward.</li>
+<li>Agents must balance exploring new options with exploiting what they already know; ε-greedy is a simple way to do this.</li>
+<li>The discount factor γ sets how much the agent cares about the future.</li>
+<li>A state's value is the reward you can expect from it onwards. With a known map, value iteration computes all the values.</li>
+<li>Q-learning learns action values from experience alone, nudging estimates towards reward + γ × best next value.</li>
+<li>Agents optimise exactly what they are rewarded for, so reward design matters.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Agent / environment</dt><dd>The learner that takes actions / everything the agent interacts with.</dd>
+<dt>State</dt><dd>A description of the current situation.</dd>
+<dt>Action</dt><dd>A choice available to the agent.</dd>
+<dt>Reward</dt><dd>A number received after each action that tells the agent how good the outcome was.</dd>
+<dt>Episode</dt><dd>One run from a starting state until the task ends.</dd>
+<dt>Policy</dt><dd>The agent's rule for choosing an action in each state.</dd>
+<dt>Return</dt><dd>The total discounted reward collected from a point in time onwards.</dd>
+<dt>Discount factor γ</dt><dd>A number between 0 and 1 that makes future rewards count less.</dd>
+<dt>Value</dt><dd>The expected return from a state when acting well.</dd>
+<dt>Q-value</dt><dd>The expected return from taking a given action in a given state and then acting well.</dd>
+<dt>Exploration / exploitation</dt><dd>Trying new actions to learn more / choosing the best-known action.</dd>
+<dt>ε-greedy</dt><dd>Choose the best-known action, except with probability ε choose a random one.</dd>
+<dt>Learning rate α</dt><dd>How strongly each new experience changes the estimates.</dd>
+<dt>Reward hacking</dt><dd>When an agent maximises its reward in a way the designer did not intend.</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Sutton, R. S., &amp; Barto, A. G. (2018). <i>Reinforcement Learning: An Introduction</i> (2nd ed.). MIT Press.</li>
+<li>Bellman, R. (1957). <i>Dynamic Programming</i>. Princeton University Press.</li>
+<li>Watkins, C. J. C. H. (1989). <i>Learning from Delayed Rewards</i> [PhD thesis]. University of Cambridge.</li>
+<li>Watkins, C. J. C. H., &amp; Dayan, P. (1992). Q-learning. <i>Machine Learning</i>, 8, 279–292.</li>
+<li>Kaelbling, L. P., Littman, M. L., &amp; Moore, A. W. (1996). Reinforcement learning: A survey. <i>Journal of Artificial Intelligence Research</i>, 4, 237–285.</li>
+<li>Auer, P., Cesa-Bianchi, N., &amp; Fischer, P. (2002). Finite-time analysis of the multiarmed bandit problem. <i>Machine Learning</i>, 47, 235–256.</li>
+<li>Tesauro, G. (1995). Temporal difference learning and TD-Gammon. <i>Communications of the ACM</i>, 38(3), 58–68.</li>
+<li>Mnih, V., et al. (2015). Human-level control through deep reinforcement learning. <i>Nature</i>, 518, 529–533.</li>
+<li>Silver, D., et al. (2016). Mastering the game of Go with deep neural networks and tree search. <i>Nature</i>, 529, 484–489.</li>
+<li>Silver, D., et al. (2017). Mastering the game of Go without human knowledge. <i>Nature</i>, 550, 354–359.</li>
+<li>Amodei, D., Olah, C., Steinhardt, J., Christiano, P., Schulman, J., &amp; Mané, D. (2016). Concrete problems in AI safety. arXiv:1606.06565.</li>
+<li>Christiano, P., Leike, J., Brown, T. B., Martic, M., Legg, S., &amp; Amodei, D. (2017). Deep reinforcement learning from human preferences. <i>Advances in NeurIPS</i>, 30.</li>
+<li>Ouyang, L., et al. (2022). Training language models to follow instructions with human feedback. <i>Advances in NeurIPS</i>, 35.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run small simulations in your browser on toy problems. Figures 2, 4, 6 and 7 run real algorithms (ε-greedy bandits, value iteration, Q-learning); Figures 1, 3 and 5 illustrate the ideas with chosen numbers. None of them reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Reinforcement Learning — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ===================== Reinforcement-learning core: grid world, value iteration, Q-learning, bandits ===================== */
+const RL = (() => {
+  const W = 6, H = 5;
+  const WALLS = new Set([1 * W + 1, 2 * W + 1, 1 * W + 3, 3 * W + 3]);
+  const PITS = new Set([1 * W + 5, 3 * W + 4]);
+  const GOAL = 0 * W + 5, START = 4 * W + 0, COIN = 4 * W + 3;
+  const ACTS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left  (dx, dy)
+  const ANAME = ['up', 'right', 'down', 'left'], ARROW = ['↑', '→', '↓', '←'];
+  const rc = s => [s % W, Math.floor(s / W)];
+  const terminal = s => s === GOAL || PITS.has(s);
+  function move(s, a) {
+    const [x, y] = rc(s), nx = x + ACTS[a][0], ny = y + ACTS[a][1];
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return s;
+    const t = ny * W + nx; return WALLS.has(t) ? s : t;
+  }
+  // outcomes of action a in s with slip probability (split equally between the two perpendicular moves)
+  function outcomes(s, a, slip) {
+    const o = [{ p: 1 - slip, s2: move(s, a) }];
+    if (slip > 0) { o.push({ p: slip / 2, s2: move(s, (a + 1) % 4) }); o.push({ p: slip / 2, s2: move(s, (a + 3) % 4) }); }
+    return o;
+  }
+  function reward(s, s2, P) {
+    let r = P.step;
+    if (s2 === GOAL) r += P.goal; else if (PITS.has(s2)) r += P.pit;
+    if (P.coin && s2 === COIN && s !== s2) r += P.coin;
+    return r;
+  }
+  const defaults = { step: -0.04, goal: 1, pit: -1, coin: 0, gamma: 0.9, slip: 0.2 };
+  function qFromV(V, s, a, P) { let q = 0; for (const o of outcomes(s, a, P.slip)) q += o.p * (reward(s, o.s2, P) + P.gamma * (terminal(o.s2) ? 0 : V[o.s2])); return q; }
+  function valueIteration(P, sweeps) {
+    P = Object.assign({}, defaults, P);
+    let V = new Float64Array(W * H); const hist = [{ V: Float64Array.from(V), delta: 0 }];
+    for (let k = 0; k < sweeps; k++) {
+      const N = new Float64Array(W * H); let delta = 0;
+      for (let s = 0; s < W * H; s++) {
+        if (WALLS.has(s) || terminal(s)) continue;
+        let best = -Infinity; for (let a = 0; a < 4; a++) best = Math.max(best, qFromV(V, s, a, P));
+        N[s] = best; delta = Math.max(delta, Math.abs(best - V[s]));
+      }
+      V = N; hist.push({ V: Float64Array.from(V), delta });
+    }
+    return hist;
+  }
+  function greedy(V, s, P) { P = Object.assign({}, defaults, P); let b = 0, bv = -Infinity; for (let a = 0; a < 4; a++) { const q = qFromV(V, s, a, P); if (q > bv + 1e-12) { bv = q; b = a; } } return b; }
+  function stepEnv(s, a, P, rng) {
+    let u = rng(), s2 = s;
+    for (const o of outcomes(s, a, P.slip)) { if (u < o.p) { s2 = o.s2; break; } u -= o.p; s2 = o.s2; }
+    return { s2, r: reward(s, s2, P), done: terminal(s2) };
+  }
+  const argmaxQ = (Q, s, rng) => { let best = [], bv = -Infinity; for (let a = 0; a < 4; a++) { const v = Q[s * 4 + a]; if (v > bv + 1e-12) { bv = v; best = [a]; } else if (Math.abs(v - bv) <= 1e-12) best.push(a); } return best.length === 1 ? best[0] : best[Math.floor(rng() * best.length)]; };
+  // Q-learning; returns snapshots every `per` episodes plus per-episode returns and lengths
+  function qLearning(P, episodes, per, rng, maxLen = 100) {
+    P = Object.assign({}, defaults, P);
+    const Q = new Float64Array(W * H * 4), snaps = [{ Q: Float64Array.from(Q), ep: 0 }], rets = [], lens = [], paths = [];
+    for (let e = 0; e < episodes; e++) {
+      let s = START, G = 0, t = 0; const path = [s];
+      while (t < maxLen) {
+        const a = rng() < P.eps ? Math.floor(rng() * 4) : argmaxQ(Q, s, rng);
+        const { s2, r, done } = stepEnv(s, a, P, rng);
+        const target = r + (done ? 0 : P.gamma * Math.max(Q[s2 * 4], Q[s2 * 4 + 1], Q[s2 * 4 + 2], Q[s2 * 4 + 3]));
+        Q[s * 4 + a] += P.alpha * (target - Q[s * 4 + a]);
+        G += r * Math.pow(P.gamma, t); t++; s = s2; path.push(s);
+        if (done) break;
+      }
+      rets.push(G); lens.push(t); paths.push(path);
+      if ((e + 1) % per === 0) snaps.push({ Q: Float64Array.from(Q), ep: e + 1 });
+    }
+    return { snaps, rets, lens, paths };
+  }
+  function greedyPathQ(Q, maxLen = 30) {
+    let s = START; const path = [s];
+    for (let t = 0; t < maxLen && !terminal(s); t++) { let b = 0; for (let a = 1; a < 4; a++) if (Q[s * 4 + a] > Q[s * 4 + b] + 1e-12) b = a; const s2 = move(s, b); path.push(s2); if (s2 === s) break; s = s2; }
+    return path;
+  }
+  // ---------- bandits ----------
+  function banditRun(probs, eps, n, rng) {
+    const k = probs.length, cnt = new Array(k).fill(0), est = new Array(k).fill(0), log = [];
+    for (let t = 0; t < n; t++) {
+      let a, explore = rng() < eps;
+      if (explore) a = Math.floor(rng() * k);
+      else { const m = Math.max(...est), best = est.map((v, i) => (v === m ? i : -1)).filter(i => i >= 0); a = best[Math.floor(rng() * best.length)]; }
+      const r = rng() < probs[a] ? 1 : 0; cnt[a]++; est[a] += (r - est[a]) / cnt[a];
+      log.push({ a, r, explore, cnt: cnt.slice(), est: est.slice() });
+    }
+    return log;
+  }
+  function banditAverage(probs, eps, n, runs, seed) {
+    const avg = new Float64Array(n);
+    for (let i = 0; i < runs; i++) { const log = banditRun(probs, eps, n, Train.rngFrom(seed + i * 7919)); let s = 0; log.forEach((l, t) => { s += l.r; avg[t] += s / (t + 1); }); }
+    return Array.from(avg, v => v / runs);
+  }
+  return { W, H, WALLS, PITS, GOAL, START, COIN, ACTS, ANAME, ARROW, rc, terminal, move, outcomes, reward, defaults, qFromV, valueIteration, greedy, stepEnv, argmaxQ, qLearning, greedyPathQ, banditRun, banditAverage };
+})();
+if (typeof module !== 'undefined') module.exports = RL;
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display', 'paint-order', 'stroke-linejoin'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ shared grid-world drawing ============================ */
+function makeGrid(svg, X0, Y0, CS, opt = {}) {
+  const { W, H, WALLS, PITS, GOAL, START, COIN, rc } = RL;
+  const cx = s => X0 + (rc(s)[0] + 0.5) * CS, cy = s => Y0 + (rc(s)[1] + 0.5) * CS;
+  const gBase = S(svg, 'g'), gOver = S(svg, 'g'), gTop = S(svg, 'g');
+  const cells = [];
+  for (let s = 0; s < W * H; s++) {
+    const [x, y] = rc(s), r = S(gBase, 'rect', { x: X0 + x * CS, y: Y0 + y * CS, width: CS, height: CS, class: 'sm', 'stroke-width': 1 });
+    if (WALLS.has(s)) r.style.fill = 'color-mix(in srgb, var(--faint) 70%, var(--bg))';
+    else if (s === GOAL) r.style.fill = 'color-mix(in srgb, var(--c-y) 26%, var(--bg))';
+    else if (PITS.has(s)) r.style.fill = 'color-mix(in srgb, var(--c-g) 24%, var(--bg))';
+    else r.style.fill = 'var(--bg)';
+    cells.push(r);
+  }
+  S(gBase, 'rect', { x: X0, y: Y0, width: W * CS, height: H * CS, class: 'nofill sf', 'stroke-width': 2 });
+  const lab = (s, txt, cls, dy = 0, size = 22) => T(gTop, cx(s), cy(s) + dy, txt, cls, { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': size });
+  lab(GOAL, '★', 'fy', 4, opt.small ? 18 : 26); lab(GOAL, '+1', 'fy', opt.small ? 24 : 26, 13);
+  for (const p of PITS) { lab(p, '✖', 'fg', 4, opt.small ? 16 : 22); lab(p, '−1', 'fg', opt.small ? 24 : 26, 13); }
+  T(gTop, X0 + rc(START)[0] * CS + 5, Y0 + rc(START)[1] * CS + 14, 'S', 'tm ts', { 'font-weight': 700 });
+  let coinEl = null;
+  if (opt.coin) { coinEl = S(gTop, 'g'); S(coinEl, 'circle', { cx: cx(COIN), cy: cy(COIN), r: 13, class: 'sh', 'stroke-width': 2.5 }).style.fill = 'color-mix(in srgb, var(--c-h) 30%, var(--bg))'; T(coinEl, cx(COIN), cy(COIN) + 5, '¢', 'fh', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 15 }); }
+  function robot(parent) {
+    const g = S(parent || svg, 'g');
+    S(g, 'rect', { x: -16, y: -14, width: 32, height: 28, rx: 8, class: 'fh', stroke: 'white', 'stroke-width': 2 });
+    S(g, 'circle', { cx: -6, cy: -2, r: 3.5, fill: 'white' }); S(g, 'circle', { cx: 6, cy: -2, r: 3.5, fill: 'white' });
+    S(g, 'line', { x1: 0, y1: -14, x2: 0, y2: -21, class: 'sh', 'stroke-width': 2 }); S(g, 'circle', { cx: 0, cy: -22, r: 2.6, class: 'fh' });
+    return g;
+  }
+  return { cx, cy, cells, gOver, gTop, robot, coinEl };
+}
+/* ============================ Figure 1: agent-environment loop ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f1');
+  const G = makeGrid(svg, 30, 35, 70);
+  const MAXT = 30;
+  let ep;
+  const prm = bindParams(fig, { slip: v => Math.round(v * 100) + '%' }, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() {
+    const P = Object.assign({}, RL.defaults, { slip: prm.P.slip }), rng = mulberry(prm.P.seed * 977 + 1);
+    let V = null; if (prm.P.pol === 'good') { const h = RL.valueIteration(P, 80); V = h[h.length - 1].V; }
+    let s = RL.START, G_ = 0; ep = [{ s, a: null, r: 0, G: 0, slip: false }];
+    for (let t = 0; t < MAXT; t++) {
+      let a;
+      if (prm.P.pol === 'random') a = Math.floor(rng() * 4);
+      else if (prm.P.pol === 'right') a = RL.move(s, 1) !== s ? 1 : 0;
+      else a = RL.greedy(V, s, P);
+      const intended = RL.move(s, a), out = RL.stepEnv(s, a, P, rng);
+      G_ += out.r;
+      ep.push({ s: out.s2, a, r: out.r, G: G_, slip: out.s2 !== intended, done: out.done });
+      s = out.s2; if (out.done) break;
+    }
+    drawTrail();
+  }
+  const trail = S(G.gOver, 'polyline', { class: 'nofill sh', 'stroke-width': 3, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: 0.7 });
+  function drawTrail() {}
+  const bot = G.robot();
+  // loop diagram
+  const AX = 720, AY = 90, EY = 300, BW = 200, BH = 56;
+  const agentBox = S(svg, 'rect', { x: AX - BW / 2, y: AY - BH / 2, width: BW, height: BH, rx: 12, class: 'fb sh', 'stroke-width': 2.4 });
+  T(svg, AX, AY + 7, 'Agent (robot)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 17 });
+  const envBox = S(svg, 'rect', { x: AX - BW / 2, y: EY - BH / 2, width: BW, height: BH, rx: 12, class: 'fb sw', 'stroke-width': 2.4 });
+  T(svg, AX, EY + 7, 'Environment (grid)', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 17 });
+  const aPath = S(svg, 'path', { d: `M${AX + BW / 2},${AY} C${AX + BW / 2 + 70},${AY} ${AX + BW / 2 + 70},${EY} ${AX + BW / 2 + 4},${EY}`, class: 'nofill sh', 'stroke-width': 2.6, 'marker-end': AH('h') });
+  const sPath = S(svg, 'path', { d: `M${AX - BW / 2},${EY} C${AX - BW / 2 - 70},${EY} ${AX - BW / 2 - 70},${AY} ${AX - BW / 2 - 4},${AY}`, class: 'nofill sw', 'stroke-width': 2.6, 'marker-end': AH('w') });
+  const tAct = T(svg, AX + BW / 2 + 74, (AY + EY) / 2 - 6, '', 't', { 'font-weight': 700, 'font-size': 15 });
+  T(svg, AX + BW / 2 + 74, (AY + EY) / 2 + 14, 'action', 'tm ts');
+  const tState = T(svg, AX - BW / 2 - 88, (AY + EY) / 2 - 14, '', 't', { 'text-anchor': 'end', 'font-weight': 700, 'font-size': 14 });
+  const tRew = T(svg, AX - BW / 2 - 88, (AY + EY) / 2 + 8, '', 't', { 'text-anchor': 'end', 'font-weight': 700, 'font-size': 14 });
+  T(svg, AX - BW / 2 - 88, (AY + EY) / 2 + 28, 'new state, reward', 'tm ts', { 'text-anchor': 'end' });
+  const tT = T(svg, AX, 372, '', 't', { 'text-anchor': 'middle', 'font-size': 15 });
+  const tG = T(svg, AX, 398, '', 't', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700 });
+  const posName = s => { const [x, y] = RL.rc(s); return `(${x}, ${y})`; };
+  const COUNT = () => ep.length;
+  function state(k) { const e = ep[k]; return { x: G.cx(e.s), y: G.cy(e.s) }; }
+  function draw(s, k) {
+    bot.setAttribute('transform', `translate(${s.x},${s.y})`);
+    trail.setAttribute('points', ep.slice(0, k + 1).map(e => G.cx(e.s) + ',' + G.cy(e.s)).join(' '));
+    const e = ep[k];
+    tAct.textContent = e.a === null ? '—' : `${RL.ARROW[e.a]} ${RL.ANAME[e.a]}`;
+    tState.textContent = `state ${posName(e.s)}`; tRew.textContent = e.a === null ? 'reward —' : `reward ${e.r > 0 ? '+' : ''}${fmt(e.r, 2)}`;
+    tRew.setAttribute('class', e.r > 0 ? 'fy' : e.r < -0.5 ? 'fg' : 't');
+    tT.textContent = `time step t = ${k}`; tG.textContent = `total reward so far: ${fmt(e.G, 2)}`;
+    for (const p of [aPath, sPath]) p.classList.toggle('flow', k > 0 && !REDUCED);
+  }
+  function text(k) {
+    const e = ep[k], last = k === ep.length - 1;
+    if (k === 0) return { h: 'The robot starts at S', p: `The agent observes its state, position ${posName(e.s)}. Its policy (“${fig.querySelector('[data-p=pol]').selectedOptions[0].text}”) decides which action to take.` };
+    let p = `The agent chose <b>${RL.ANAME[e.a]}</b>. ${e.slip ? '<b>The floor was slippery: it slid sideways!</b> ' : ''}The environment answered with the new state ${posName(e.s)} and reward <b>${fmt(e.r, 2)}</b>.`;
+    if (last) {
+      if (e.s === RL.GOAL) p += ` <b>Goal reached in ${k} steps!</b> Total reward ${fmt(e.G, 2)}: the +1 minus the step costs.`;
+      else if (RL.PITS.has(e.s)) p += ` <b>It fell into a pit.</b> Total reward ${fmt(e.G, 2)}.`;
+      else p += ` Time is up after ${MAXT} steps without reaching the goal. Total reward ${fmt(e.G, 2)}.`;
+    }
+    return { h: `Step ${k}`, p };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 900, dur: 450, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 2: multi-armed bandit ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const ODDS = { easy: [0.2, 0.35, 0.3, 0.75], hard: [0.45, 0.55, 0.5, 0.6] }, NAMES = ['A', 'B', 'C', 'D'];
+  const PER = 5, NCK = 40, N = PER * NCK;
+  let probs, log, avgE, avg0, avgR;
+  const prm = bindParams(fig, { eps: v => fmt(v, 2) }, key => { if (key === 'reveal') { st.refresh(0); return; } compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() {
+    probs = ODDS[prm.P.odds];
+    log = RL.banditRun(probs, prm.P.eps, N, mulberry(prm.P.seed * 131 + 7));
+    avgE = RL.banditAverage(probs, prm.P.eps, N, 500, prm.P.seed * 1000);
+    avg0 = RL.banditAverage(probs, 0, N, 500, prm.P.seed * 1000);
+    avgR = RL.banditAverage(probs, 1, N, 500, prm.P.seed * 1000);
+    drawChartStatic();
+  }
+  // machines
+  const MX = i => 40 + i * 112, MW = 92, MY0 = 50, MY1 = 270, BH = 170;
+  const mach = NAMES.map((nm, i) => {
+    const g = S(svg, 'g'), x = MX(i);
+    const body = S(g, 'rect', { x, y: MY0, width: MW, height: MY1 - MY0, rx: 12, class: 'fb sw', 'stroke-width': 2 });
+    T(g, x + MW / 2, MY0 - 10, `machine ${nm}`, 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+    S(g, 'rect', { x: x + 26, y: MY1 - 20 - BH, width: MW - 52, height: BH, rx: 3, class: 'fp' });
+    const bar = S(g, 'rect', { x: x + 26, y: MY1 - 20, width: MW - 52, height: 0, rx: 3, class: 'fh' });
+    const truth = S(g, 'line', { x1: x + 14, x2: x + MW - 14, class: 'sf', 'stroke-width': 2.4, 'stroke-dasharray': '5 3' });
+    const tEst = T(g, x + MW / 2, MY1 + 22, '', 't mono', { 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 });
+    const tCnt = T(g, x + MW / 2, MY1 + 42, '', 'tm ts', { 'text-anchor': 'middle' });
+    const tTrue = T(g, x + MW / 2, MY1 + 60, '', 'ts mono', { 'text-anchor': 'middle', 'font-weight': 700 });
+    const flash = T(g, x + MW / 2, MY0 + 26, '', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+    return { body, bar, truth, tEst, tCnt, tTrue, flash, x };
+  });
+  T(svg, 40, 30 + 368, 'bars = estimated win rate (wins ÷ plays)', 'tm ts');
+  const tTot = T(svg, 40, 420, '', 't', { 'font-weight': 700, 'font-size': 14 });
+  // chart
+  const C = { x0: 540, x1: 930, y0: 40, y1: 370 };
+  const cx = t => C.x0 + t / N * (C.x1 - C.x0);
+  let ylo = 0.3, yhi = 0.8; const cy = v => C.y1 - (clamp(v, ylo, yhi) - ylo) / (yhi - ylo) * (C.y1 - C.y0);
+  T(svg, C.x0, C.y0 - 14, 'Average reward per play (500 players)', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  const gAx = S(svg, 'g');
+  const lE = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6 }), l0 = S(svg, 'polyline', { class: 'nofill sx', 'stroke-width': 2.2 }), lR = S(svg, 'polyline', { class: 'nofill sm', 'stroke-width': 2.2 });
+  const best = S(svg, 'line', { x1: C.x0, x2: C.x1, class: 'sy', 'stroke-dasharray': '6 4', 'stroke-width': 1.6 });
+  const tBest = T(svg, C.x1 - 4, 0, '', 'ts fy', { 'text-anchor': 'end', 'font-weight': 700 });
+  const labE = T(svg, 0, 0, '', 'ts fh', { 'font-weight': 700 }), lab0 = T(svg, 0, 0, 'greedy', 'ts fx', { 'font-weight': 700 }), labR = T(svg, 0, 0, 'random', 'tm ts', { 'font-weight': 700 });
+  const cur = S(svg, 'line', { y1: C.y0, y2: C.y1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  function drawChartStatic() {
+    ylo = Math.floor((probs.reduce((a, b) => a + b, 0) / 4 - 0.08) * 20) / 20; yhi = Math.ceil((Math.max(...probs) + 0.04) * 20) / 20;
+    while (gAx.firstChild) gAx.removeChild(gAx.firstChild);
+    for (let v = ylo; v <= yhi + 1e-9; v += 0.05) { S(gAx, 'line', { x1: C.x0, x2: C.x1, y1: cy(v), y2: cy(v), class: 'grid' }); T(gAx, C.x0 - 6, cy(v) + 4, fmt(v, 2), 'tm ts', { 'text-anchor': 'end' }); }
+    for (let t = 0; t <= N; t += 50) T(gAx, cx(t), C.y1 + 18, String(t), 'tm ts', { 'text-anchor': 'middle' });
+    T(gAx, C.x1, C.y1 + 36, 'number of plays →', 'tm ts', { 'text-anchor': 'end' });
+    best.setAttribute('y1', cy(Math.max(...probs))); best.setAttribute('y2', cy(Math.max(...probs)));
+    tBest.setAttribute('y', cy(Math.max(...probs)) - 6); tBest.textContent = `always the best machine: ${fmt(Math.max(...probs), 2)}`;
+  }
+  const pts = (arr, n) => arr.slice(0, Math.max(1, n)).map((v, t) => cx(t + 1) + ',' + cy(v)).join(' ');
+  const COUNT = NCK + 1;
+  function state(k) { return { n: k * PER }; }
+  function draw(s, k) {
+    const n = k * PER, L = n > 0 ? log[n - 1] : { cnt: [0, 0, 0, 0], est: [0, 0, 0, 0] };
+    const recent = log.slice(Math.max(0, n - PER), n);
+    mach.forEach((m, i) => {
+      const e = L.est[i], h = e * BH;
+      m.bar.setAttribute('y', MY1 - 20 - h); m.bar.setAttribute('height', Math.max(0.001, h));
+      m.truth.setAttribute('y1', MY1 - 20 - probs[i] * BH); m.truth.setAttribute('y2', MY1 - 20 - probs[i] * BH); m.truth.setAttribute('opacity', prm.P.reveal ? 1 : 0);
+      m.tTrue.textContent = prm.P.reveal ? `true ${fmt(probs[i], 2)}` : ''; m.tTrue.setAttribute('class', 'ts mono fy');
+      m.tEst.textContent = L.cnt[i] ? fmt(e, 2) : '?'; m.tCnt.textContent = `played ${L.cnt[i]}×`;
+      const hits = recent.filter(r => r.a === i);
+      m.body.setAttribute('stroke-width', hits.length ? 4 : 2); m.body.style.stroke = hits.length ? 'var(--c-h)' : '';
+      m.flash.textContent = hits.length ? `${hits.filter(h => h.r).length}/${hits.length} wins` : '';
+    });
+    const wins = log.slice(0, n).reduce((a, l) => a + l.r, 0);
+    tTot.textContent = n ? `this player: ${wins} wins in ${n} plays (${fmt(wins / n, 2)} per play)` : 'no plays yet';
+    const m = Math.max(1, Math.round(s.n));
+    lE.setAttribute('points', pts(avgE, m)); l0.setAttribute('points', pts(avg0, m)); lR.setAttribute('points', pts(avgR, m));
+    labE.textContent = `ε = ${fmt(prm.P.eps, 2)}`;
+    const ys = [[labE, avgE], [lab0, avg0], [labR, avgR]].map(([l, a]) => ({ l, y: cy(a[m - 1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ys.length; i++) if (ys[i].y - ys[i - 1].y < 14) ys[i].y = ys[i - 1].y + 14;
+    ys.forEach(o => { o.l.setAttribute('x', Math.min(cx(m) + 6, C.x1 - 64)); o.l.setAttribute('y', o.y + 4); });
+    cur.setAttribute('x1', cx(m)); cur.setAttribute('x2', cx(m));
+  }
+  function text(k) {
+    const n = k * PER;
+    if (k === 0) return { h: 'Four machines, unknown odds', p: `The player knows nothing yet: every estimate starts at 0. With ε = ${fmt(prm.P.eps, 2)}, about ${Math.round(prm.P.eps * 100)}% of plays will be random explorations.` };
+    const recent = log.slice(n - PER, n), ex = recent.filter(r => r.explore).length, L = log[n - 1];
+    const bestEst = L.est.indexOf(Math.max(...L.est)), trueBest = probs.indexOf(Math.max(...probs));
+    let p = `Plays ${n - PER + 1}–${n}: ${ex} random exploration${ex === 1 ? '' : 's'}, ${PER - ex} greedy choice${PER - ex === 1 ? '' : 's'}, ${recent.filter(r => r.r).length} win${recent.filter(r => r.r).length === 1 ? '' : 's'}. Current favourite: machine <b>${NAMES[bestEst]}</b> (estimate ${fmt(L.est[bestEst], 2)}).`;
+    if (k === NCK) {
+      p += bestEst === trueBest ? ` <b>The player found the best machine.</b>` : ` <b>The player is stuck on a machine that is not the best.</b>`;
+      p += ` Averaged over 500 players after ${N} plays: ε = ${fmt(prm.P.eps, 2)} earns ${fmt(avgE[N - 1], 3)} per play, always-greedy ${fmt(avg0[N - 1], 3)}, random ${fmt(avgR[N - 1], 3)}.`;
+    }
+    return { h: `After ${n} plays`, p };
+  }
+  CSV.fig2 = () => { let s = `# bandit: probs=${probs.join(' ')},eps=${prm.P.eps},seed=${prm.P.seed},runs=500\nplays,avg_reward_eps,avg_reward_greedy,avg_reward_random\n`; for (let t = 0; t < N; t++) s += `${t + 1},${avgE[t]},${avg0[t]},${avgR[t]}\n`; return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 500, dur: 400, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 3: discounting ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const NT = 10;
+  const SC = {
+    cookie: { A: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], B: [0, 0, 0, 0, 0, 3, 0, 0, 0, 0], na: 'A: 1 cookie now', nb: 'B: 3 cookies in 5 steps' },
+    stream: { A: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], B: [0, 0, 0, 0, 0, 0, 0, 0, 0, 4], na: 'A: 0.3 every step', nb: 'B: 4 at the very end' },
+    pain: { A: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], B: [-1, 0, 0, 0, 0, 2.5, 0, 0, 0, 0], na: 'A: do nothing', nb: 'B: pay 1 now, get 2.5 later' }
+  };
+  const prm = bindParams(fig, { gamma: v => fmt(v, 2) }, key => { if (key === 'sc') { st.pause(); st.goTo(0, { animate: false }); } else st.refresh(0); });
+  const X = t => 230 + t * 62, BW = 34;
+  const WY = 100, WH = 56, AY = 205, BY = 325, AMP = 46;
+  T(svg, 20, 50, 'weight γᵗ', 't', { 'font-weight': 700, 'font-size': 14 });
+  T(svg, 20, 70, 'what 1 point is worth', 'tm ts');
+  T(svg, 20, 90, 'today, t steps away', 'tm ts');
+  const wBars = [], wTxt = [];
+  for (let t = 0; t < NT; t++) {
+    T(svg, X(t), 26, `t=${t}`, 'tm ts', { 'text-anchor': 'middle' });
+    S(svg, 'rect', { x: X(t) - BW / 2, y: WY - WH, width: BW, height: WH, class: 'fp' });
+    wBars.push(S(svg, 'rect', { x: X(t) - BW / 2, y: WY, width: BW, height: 0, class: 'fw', rx: 2 }));
+    wTxt.push(T(svg, X(t), WY + 16, '', 'ts mono', { 'text-anchor': 'middle' }));
+  }
+  const rows = ['A', 'B'].map((k, ri) => {
+    const base = ri ? BY : AY, g = { base };
+    S(svg, 'line', { x1: X(0) - 30, x2: X(NT - 1) + 30, y1: base, y2: base, class: 'lnm' });
+    g.name = T(svg, 20, base - 6, '', 't', { 'font-weight': 700, 'font-size': 14 });
+    g.raw = []; g.disc = []; g.lbl = [];
+    for (let t = 0; t < NT; t++) {
+      g.raw.push(S(svg, 'rect', { x: X(t) - BW / 2, width: BW, class: 'nofill sf', 'stroke-width': 1.4, 'stroke-dasharray': '3 2' }));
+      g.disc.push(S(svg, 'rect', { x: X(t) - BW / 2, width: BW, class: ri ? 'fx' : 'fh', rx: 2 }));
+      g.lbl.push(T(svg, X(t), 0, '', 'ts mono halo', { 'text-anchor': 'middle', 'font-weight': 700 }));
+    }
+    g.tot = T(svg, 900, base + 6, '', 't mono', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 18 });
+    T(svg, 900, base - 22, 'worth today', 'tm ts', { 'text-anchor': 'middle' });
+    return g;
+  });
+  const verdict = T(svg, 480, 392, '', 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 15 });
+  const COUNT = NT + 1;
+  const val = (arr, g, upto) => arr.reduce((a, r, t) => a + (t <= upto ? r * Math.pow(g, t) : 0), 0);
+  function state(k) { return { rev: [...Array(NT)].map((_, t) => (t <= k ? 1 : 0)) }; }
+  function draw(s, k) {
+    const g = prm.P.gamma, sc = SC[prm.P.sc], mx = Math.max(...sc.A.map(Math.abs), ...sc.B.map(Math.abs));
+    for (let t = 0; t < NT; t++) { const w = Math.pow(g, t), h = w * WH; wBars[t].setAttribute('y', WY - h); wBars[t].setAttribute('height', Math.max(0.001, h)); wTxt[t].textContent = fmt(w, 2); }
+    [sc.A, sc.B].forEach((arr, ri) => {
+      const R = rows[ri]; R.name.textContent = ri ? sc.nb : sc.na;
+      for (let t = 0; t < NT; t++) {
+        const r = arr[t], v = r * Math.pow(g, t) * s.rev[t], hr = Math.abs(r) / mx * AMP, hv = Math.abs(v) / mx * AMP;
+        R.raw[t].setAttribute('y', r >= 0 ? R.base - hr : R.base); R.raw[t].setAttribute('height', Math.max(0.001, hr)); R.raw[t].setAttribute('opacity', r ? 1 : 0);
+        R.disc[t].setAttribute('y', v >= 0 ? R.base - hv : R.base); R.disc[t].setAttribute('height', Math.max(0.001, hv));
+        R.lbl[t].setAttribute('y', r >= 0 ? R.base - hr - 6 : R.base + hr + 14); R.lbl[t].textContent = r && s.rev[t] > 0.5 ? fmt(r * Math.pow(g, t), 2) : (r ? fmt(r, 1) : '');
+        R.lbl[t].setAttribute('class', r && s.rev[t] > 0.5 ? 'ts mono halo ' + (ri ? 'fx' : 'fh') : 'ts mono halo tm');
+      }
+      R.tot.textContent = fmt(val(arr, g, k), 2);
+    });
+    if (k === NT) { const a = val(sc.A, g, NT), b = val(sc.B, g, NT); verdict.textContent = Math.abs(a - b) < 0.005 ? 'A tie!' : a > b ? `With γ = ${fmt(g, 2)} the agent prefers A` : `With γ = ${fmt(g, 2)} the agent prefers B`; verdict.setAttribute('class', a >= b ? 'fh' : 'fx'); }
+    else verdict.textContent = '';
+  }
+  function text(k) {
+    const g = prm.P.gamma, sc = SC[prm.P.sc];
+    if (k === NT) {
+      const a = val(sc.A, g, NT), b = val(sc.B, g, NT);
+      const hint = { cookie: 'B wins once γ is above about 0.80 (3 × γ⁵ &gt; 1).', stream: 'B wins only when γ is close to 1 (above about 0.94).', pain: 'B is worth it once γ is above about 0.83: a patient agent accepts a cost now for a bigger gain later.' }[prm.P.sc];
+      return { h: 'Which option is worth more?', p: `Option A is worth <b>${fmt(a, 2)}</b> today and option B <b>${fmt(b, 2)}</b>, so a rational agent picks <b>${a >= b ? 'A' : 'B'}</b>. ${hint} Move the γ slider to see the decision flip.` };
+    }
+    const w = Math.pow(g, k);
+    return { h: `Time step t = ${k}`, p: `A reward ${k} step${k === 1 ? '' : 's'} away is multiplied by γ<sup>${k}</sup> = ${fmt(g, 2)}<sup>${k}</sup> = <b>${fmt(w, 3)}</b>. ${k === 0 ? 'Rewards right now count fully.' : sc.A[k] || sc.B[k] ? `Here: A gets ${fmt(sc.A[k], 1)} (worth ${fmt(sc.A[k] * w, 2)}), B gets ${fmt(sc.B[k], 1)} (worth ${fmt(sc.B[k] * w, 2)}).` : 'No rewards at this step.'}` };
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 900, dur: 400, onReset: () => prm.reset() });
+  return st;
+}
+/* ============================ Figure 4: value iteration ============================ */
+function valueFill(v, scale = 1) { const a = Math.round(Math.min(1, Math.abs(v) / scale) * 55); return `color-mix(in srgb, var(${v >= 0 ? '--c-y' : '--c-g'}) ${a}%, var(--bg))`; }
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const SW = 30, CS = 70, X0 = 30, Y0 = 35;
+  const G = makeGrid(svg, X0, Y0, CS);
+  let hist, P;
+  const prm = bindParams(fig, { gamma: v => fmt(v, 2), step: v => fmt(v, 2), slip: v => Math.round(v * 100) + '%' }, key => { if (key !== 'arrows') compute(); st.refresh(0); });
+  function compute() { P = Object.assign({}, RL.defaults, { gamma: prm.P.gamma, step: prm.P.step, slip: prm.P.slip }); hist = RL.valueIteration(P, SW); }
+  const vEls = [], aEls = [];
+  for (let s = 0; s < RL.W * RL.H; s++) {
+    if (RL.WALLS.has(s) || RL.terminal(s)) { vEls.push(null); aEls.push(null); continue; }
+    vEls.push(T(G.gTop, G.cx(s), G.cy(s) - 4, '', 't mono', { 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700 }));
+    aEls.push(T(G.gTop, G.cx(s), G.cy(s) + 22, '', 't', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700 }));
+  }
+  // right panel: action values at start
+  const RX = 520;
+  T(svg, RX, 40, 'At the start square S: value of each action', 't', { 'font-weight': 700, 'font-size': 14 });
+  const qRows = [0, 1, 2, 3].map(a => {
+    const y = 58 + a * 30;
+    T(svg, RX + 70, y + 15, `${RL.ARROW[a]} ${RL.ANAME[a]}`, 't', { 'text-anchor': 'end', 'font-size': 13.5 });
+    S(svg, 'line', { x1: RX + 230, x2: RX + 230, y1: 56, y2: 180, class: 'lnm' });
+    return { bar: S(svg, 'rect', { y: y + 3, height: 18, rx: 3 }), val: T(svg, 0, y + 16, '', 'ts mono', { 'font-weight': 700 }) };
+  });
+  const C = { x0: RX + 30, x1: 930, y0: 230, y1: 380 };
+  T(svg, RX, C.y0 - 14, 'Biggest change in any square, per sweep', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  const gAx = S(svg, 'g');
+  for (let k = 0; k <= SW; k += 5) T(svg, C.x0 + k / SW * (C.x1 - C.x0), C.y1 + 16, String(k), 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, C.x1, C.y1 + 32, 'sweep →', 'tm ts', { 'text-anchor': 'end' });
+  const dLine = S(svg, 'polyline', { class: 'nofill sw', 'stroke-width': 2.4 }), dDot = S(svg, 'circle', { r: 5, class: 'fw' });
+  const COUNT = SW + 1;
+  function state(k) { return { V: Array.from(hist[k].V) }; }
+  function draw(s, k) {
+    const V = s.V, Vk = hist[k].V;
+    for (let x = 0; x < RL.W * RL.H; x++) {
+      if (!vEls[x]) continue;
+      G.cells[x].style.fill = valueFill(V[x]);
+      vEls[x].textContent = fmt(V[x], 2);
+      const a = RL.greedy(Vk, x, P), tie = [0, 1, 2, 3].every(b => Math.abs(RL.qFromV(Vk, x, b, P) - RL.qFromV(Vk, x, 0, P)) < 1e-9);
+      aEls[x].textContent = prm.P.arrows && !tie ? RL.ARROW[a] : ''; aEls[x].setAttribute('class', 'fh');
+    }
+    const qs = [0, 1, 2, 3].map(a => RL.qFromV(Vk, RL.START, a, P)), sc = Math.max(0.2, ...qs.map(Math.abs)), best = qs.indexOf(Math.max(...qs));
+    qRows.forEach((r, a) => {
+      const w = Math.abs(qs[a]) / sc * 150, x0 = RX + 230;
+      r.bar.setAttribute('x', qs[a] >= 0 ? x0 : x0 - w); r.bar.setAttribute('width', Math.max(0.5, w)); r.bar.setAttribute('class', a === best ? 'fh' : 'fw'); r.bar.setAttribute('opacity', a === best ? 1 : 0.5);
+      r.val.setAttribute('x', qs[a] >= 0 ? x0 + w + 6 : x0 - w - 6); r.val.setAttribute('text-anchor', qs[a] >= 0 ? 'start' : 'end'); r.val.textContent = fmt(qs[a], 3);
+    });
+    const ds = hist.slice(1).map(h => h.delta), dmax = Math.max(0.05, ...ds);
+    const px = j => C.x0 + j / SW * (C.x1 - C.x0), py = d => C.y1 - d / dmax * (C.y1 - C.y0 - 8);
+    while (gAx.firstChild) gAx.removeChild(gAx.firstChild);
+    T(gAx, C.x0 - 6, py(dmax) + 4, fmt(dmax, 2), 'tm ts', { 'text-anchor': 'end' }); T(gAx, C.x0 - 6, py(0) + 4, '0', 'tm ts', { 'text-anchor': 'end' });
+    const pts = []; for (let j = 1; j <= k; j++) pts.push(px(j) + ',' + py(hist[j].delta));
+    dLine.setAttribute('points', pts.join(' ')); dDot.setAttribute('cx', px(Math.max(k, 0))); dDot.setAttribute('cy', py(k ? hist[k].delta : 0)); dDot.setAttribute('opacity', k ? 1 : 0);
+  }
+  function text(k) {
+    const V = hist[k].V, vs = V[RL.START];
+    if (k === 0) return { h: 'Start: every value is 0', p: 'The agent knows the map (where each action leads and the rewards), but has not yet worked out any values. Each sweep updates every square once using the rule above.' };
+    const reached = [...V].filter((v, s) => !RL.WALLS.has(s) && !RL.terminal(s) && Math.abs(v - k * 0) > 0).length;
+    const conv = hist[k].delta < 0.001;
+    return { h: `Sweep ${k}`, p: `${k <= 3 ? `Information has now travelled ${k} step${k > 1 ? 's' : ''} out from the goal and the pits. ` : ''}Value of the start square: <b>${fmt(vs, 3)}</b>. Biggest change in this sweep: ${fmt(hist[k].delta, 4)}.${conv ? ' <b>The values have essentially stopped changing (converged).</b> The arrows now show the best policy.' : ''}` };
+  }
+  CSV.fig4 = () => { let s = `# value iteration: gamma=${P.gamma},step=${P.step},slip=${P.slip}\nsweep,state_x,state_y,value\n`; hist.forEach((h, k) => { for (let x = 0; x < RL.W * RL.H; x++) if (!RL.WALLS.has(x)) { const [a, b] = RL.rc(x); s += `${k},${a},${b},${h.V[x]}\n`; } }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 700, dur: 400, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 5: one Q-learning update ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f5');
+  const prm = bindParams(fig, { q: v => fmt(v, 2), r: v => fmt(v, 2), qn: v => fmt(v, 2), alpha: v => fmt(v, 2), gamma: v => fmt(v, 2) }, () => st.refresh(0));
+  const calc = () => { const { q, r, qn, alpha, gamma } = prm.P, target = r + gamma * qn, err = target - q, nq = q + alpha * err; return { q, r, qn, alpha, gamma, target, err, nq }; };
+  const CSZ = 150, S1 = [70, 70], S2 = [300, 70];
+  function cellQ(x0, y0, label) {
+    const c = [x0 + CSZ / 2, y0 + CSZ / 2], tris = [], txt = [];
+    const pts = [[[x0, y0], [x0 + CSZ, y0]], [[x0 + CSZ, y0], [x0 + CSZ, y0 + CSZ]], [[x0 + CSZ, y0 + CSZ], [x0, y0 + CSZ]], [[x0, y0 + CSZ], [x0, y0]]];
+    const off = [[0, -44], [44, 0], [0, 44], [-44, 0]];
+    for (let a = 0; a < 4; a++) {
+      const [p, q] = pts[a]; tris.push(S(svg, 'polygon', { points: `${c[0]},${c[1]} ${p[0]},${p[1]} ${q[0]},${q[1]}`, class: 'sm', 'stroke-width': 1 }));
+      txt.push(T(svg, c[0] + off[a][0], c[1] + off[a][1] + 5, '', 't mono', { 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }));
+    }
+    T(svg, c[0], y0 + CSZ + 22, label, 't', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 15 });
+    return { tris, txt, c };
+  }
+  const A = cellQ(S1[0], S1[1], 'state s'), B = cellQ(S2[0], S2[1], 'next state s′');
+  const move = S(svg, 'line', { x1: S1[0] + CSZ + 6, y1: 145, x2: S2[0] - 6, y2: 145, class: 'sh', 'stroke-width': 3, 'marker-end': AH('h') });
+  const tR = T(svg, (S1[0] + CSZ + S2[0]) / 2, 52, '', 't mono', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+  const bot = S(svg, 'g');
+  S(bot, 'rect', { x: -14, y: -12, width: 28, height: 24, rx: 7, class: 'fh', stroke: 'white', 'stroke-width': 2 });
+  S(bot, 'circle', { cx: -5, cy: -1, r: 3, fill: 'white' }); S(bot, 'circle', { cx: 5, cy: -1, r: 3, fill: 'white' });
+  // number line
+  const NX0 = 520, NX1 = 930, NY = 120, VMIN = -1.5, VMAX = 2;
+  const nx = v => NX0 + (clamp(v, VMIN, VMAX) - VMIN) / (VMAX - VMIN) * (NX1 - NX0);
+  T(svg, NX0, 40, 'The estimate moves towards the target', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'line', { x1: NX0, x2: NX1, y1: NY, y2: NY, class: 'ln' });
+  for (let v = -1.5; v <= 2.001; v += 0.5) { S(svg, 'line', { x1: nx(v), x2: nx(v), y1: NY - 4, y2: NY + 4, class: 'ln' }); T(svg, nx(v), NY + 20, fmt(v, 1), 'tm ts', { 'text-anchor': 'middle' }); }
+  const mOld = S(svg, 'circle', { cy: NY, r: 8, class: 'fm' }), lOld = T(svg, 0, NY - 16, 'old', 'ts', { 'text-anchor': 'middle', 'font-weight': 700, class: 'ts fm' });
+  const mTgt = S(svg, 'rect', { y: NY - 8, width: 16, height: 16, transform: '', class: 'fy' }), lTgt = T(svg, 0, NY - 16, 'target', 'ts fy', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const span = S(svg, 'line', { y1: NY + 34, y2: NY + 34, class: 'sh', 'stroke-width': 3, 'marker-end': AH('h') });
+  const mNew = S(svg, 'circle', { cy: NY, r: 9, class: 'fh', stroke: 'white', 'stroke-width': 2 }), lNew = T(svg, 0, NY + 54, 'new', 'ts fh', { 'text-anchor': 'middle', 'font-weight': 700 });
+  const lines = [0, 1, 2, 3, 4].map(i => T(svg, NX0 - 10, 220 + i * 30, '', 't mono', { 'font-size': 14 }));
+  const COUNT = 7;
+  function state(k) {
+    const c = calc();
+    return { bx: k >= 1 ? B.c[0] : A.c[0], tgt: k >= 3 ? 1 : 0, nw: k >= 5 ? 1 : 0, newQ: k >= 5 ? c.nq : c.q };
+  }
+  function draw(s, k) {
+    const c = calc();
+    const others = [0.1, null, -0.2, 0.05], nexts = [c.qn, c.qn - 0.35, c.qn - 0.6, c.qn - 0.25];
+    for (let a = 0; a < 4; a++) {
+      const vA = a === 1 ? s.newQ : others[a];
+      A.tris[a].style.fill = valueFill(vA, 1); A.txt[a].textContent = fmt(vA, 2); A.tris[a].setAttribute('stroke-width', a === 1 ? 3 : 1); A.tris[a].style.stroke = a === 1 ? 'var(--c-h)' : '';
+      B.tris[a].style.fill = valueFill(nexts[a], 1); B.txt[a].textContent = fmt(nexts[a], 2);
+      B.tris[a].setAttribute('stroke-width', a === 0 && k >= 2 ? 3 : 1); B.tris[a].style.stroke = a === 0 && k >= 2 ? 'var(--c-y)' : '';
+      B.txt[a].setAttribute('opacity', k >= 1 ? 1 : 0.35);
+    }
+    bot.setAttribute('transform', `translate(${s.bx},${A.c[1] + 4})`);
+    move.setAttribute('opacity', k >= 1 ? 1 : 0.2); tR.textContent = k >= 1 ? `reward r = ${fmt(c.r, 2)}` : 'action: →';
+    mOld.setAttribute('cx', nx(c.q)); lOld.setAttribute('x', nx(c.q));
+    mTgt.setAttribute('x', nx(c.target) - 8); lTgt.setAttribute('x', nx(c.target)); mTgt.setAttribute('opacity', s.tgt); lTgt.setAttribute('opacity', s.tgt);
+    if (Math.abs(nx(c.q) - nx(c.target)) < 40) { lTgt.setAttribute('y', NY - 32); } else lTgt.setAttribute('y', NY - 16);
+    mNew.setAttribute('cx', nx(s.newQ)); mNew.setAttribute('opacity', s.nw > 0.01 ? 1 : 0); lNew.setAttribute('x', nx(s.newQ)); lNew.setAttribute('opacity', s.nw);
+    span.setAttribute('x1', nx(c.q)); span.setAttribute('x2', nx(c.q) + (nx(c.nq) - nx(c.q)) * s.nw); span.setAttribute('opacity', s.nw > 0.05 && Math.abs(nx(c.nq) - nx(c.q)) > 10 ? 1 : 0);
+    const L = [
+      k >= 0 ? `old estimate   Q(s, →) = ${fmt(c.q, 2)}` : '',
+      k >= 2 ? `best Q in s′   max(...) = ${fmt(c.qn, 2)}` : '',
+      k >= 3 ? `target  = ${fmt(c.r, 2)} + ${fmt(c.gamma, 2)} × ${fmt(c.qn, 2)} = ${fmt(c.target, 3)}` : '',
+      k >= 4 ? `surprise = ${fmt(c.target, 3)} − ${fmt(c.q, 2)} = ${fmt(c.err, 3)}` : '',
+      k >= 5 ? `new Q   = ${fmt(c.q, 2)} + ${fmt(c.alpha, 2)} × ${fmt(c.err, 3)} = ${fmt(c.nq, 3)}` : ''
+    ];
+    lines.forEach((l, i) => { l.textContent = L[i]; l.setAttribute('class', i === 4 ? 't mono fh' : i === 2 ? 't mono fy' : 't mono'); });
+  }
+  function text(k) {
+    const c = calc();
+    switch (k) {
+      case 0: return { h: 'The robot is in state s', p: `Its Q-table says that moving right from here is worth Q(s, →) = <b>${fmt(c.q, 2)}</b>. It takes that action.` };
+      case 1: return { h: 'Act, then observe', p: `The robot lands in s′ and receives reward <b>${fmt(c.r, 2)}</b> (a small step cost).` };
+      case 2: return { h: 'Look ahead: the best option from s′', p: `From s′ the best Q-value is <b>${fmt(c.qn, 2)}</b> (moving up). Q-learning assumes the agent will act well from now on, so it uses the <em>best</em> next value, whatever action it actually takes next.` };
+      case 3: return { h: 'The target', p: `What moving right seems to be worth, based on this experience: reward + γ × best next value = ${fmt(c.r, 2)} + ${fmt(c.gamma, 2)} × ${fmt(c.qn, 2)} = <b>${fmt(c.target, 3)}</b>.` };
+      case 4: return { h: 'The surprise', p: `target − old estimate = <b>${fmt(c.err, 3)}</b>. ${c.err > 0 ? 'Things went better than expected, so the estimate should go up.' : c.err < 0 ? 'Things went worse than expected, so the estimate should go down.' : 'No surprise: the estimate was already right.'}` };
+      case 5: return { h: 'Update: move part of the way', p: `new Q = old + α × surprise = ${fmt(c.q, 2)} + ${fmt(c.alpha, 2)} × ${fmt(c.err, 3)} = <b>${fmt(c.nq, 3)}</b>. With α = ${fmt(c.alpha, 2)} the estimate moves ${Math.round(c.alpha * 100)}% of the way to the target.` };
+      default: return { h: 'Repeat, millions of times', p: 'One update changes a single number in the table. Over many episodes, good values from the goal flow backwards through the table, step by step, until the best action in each square stands out (Figure 6).' };
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2400, onReset: () => prm.reset() });
+  return st;
+}
+/* ============================ Figure 6: Q-learning live ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg');
+  const CS = 70, X0 = 30, Y0 = 35, EPS = 400, PER = 10, NCK = EPS / PER;
+  const G = makeGrid(svg, X0, Y0, CS);
+  let R;
+  const prm = bindParams(fig, { alpha: v => fmt(v, 2), eps: v => fmt(v, 2), gamma: v => fmt(v, 2), slip: v => Math.round(v * 100) + '%' }, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() { R = RL.qLearning({ alpha: prm.P.alpha, eps: prm.P.eps, gamma: prm.P.gamma, slip: prm.P.slip }, EPS, PER, mulberry(prm.P.seed * 53 + 9)); }
+  // triangles
+  const tris = [], arrows = [];
+  for (let s = 0; s < RL.W * RL.H; s++) {
+    if (RL.WALLS.has(s) || RL.terminal(s)) { tris.push(null); arrows.push(null); continue; }
+    const [x, y] = RL.rc(s), x0 = X0 + x * CS, y0 = Y0 + y * CS, c = [x0 + CS / 2, y0 + CS / 2];
+    const corners = [[[x0, y0], [x0 + CS, y0]], [[x0 + CS, y0], [x0 + CS, y0 + CS]], [[x0 + CS, y0 + CS], [x0, y0 + CS]], [[x0, y0 + CS], [x0, y0]]];
+    tris.push(corners.map(([p, q]) => S(G.gOver, 'polygon', { points: `${c[0]},${c[1]} ${p[0]},${p[1]} ${q[0]},${q[1]}`, class: 'sm', 'stroke-width': 0.6 })));
+    arrows.push(T(G.gTop, c[0], c[1] + 7, '', 'tl', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700 }));
+  }
+  const trail = S(G.gTop, 'polyline', { class: 'nofill sm', 'stroke-width': 2.5, opacity: 0.9, 'stroke-linejoin': 'round' });
+  const gpath = S(G.gTop, 'polyline', { class: 'nofill sh', 'stroke-width': 4, 'stroke-dasharray': '8 5', 'stroke-linejoin': 'round' });
+  // chart
+  const C = { x0: 540, x1: 930, y0: 40, y1: 270 }, RMIN = -1.6, RMAX = 0.8;
+  const cx = e => C.x0 + e / EPS * (C.x1 - C.x0), cy = v => C.y1 - (clamp(v, RMIN, RMAX) - RMIN) / (RMAX - RMIN) * (C.y1 - C.y0);
+  T(svg, C.x0, C.y0 - 14, 'Return of each training episode', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  for (const v of [-1.5, -1, -0.5, 0, 0.5]) { S(svg, 'line', { x1: C.x0, x2: C.x1, y1: cy(v), y2: cy(v), class: v === 0 ? 'lnm' : 'grid' }); T(svg, C.x0 - 6, cy(v) + 4, fmt(v, 1), 'tm ts', { 'text-anchor': 'end' }); }
+  for (let e = 0; e <= EPS; e += 100) T(svg, cx(e), C.y1 + 16, String(e), 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, C.x1, C.y1 + 32, 'episode →', 'tm ts', { 'text-anchor': 'end' });
+  const gDots = S(svg, 'g'), avgLine = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6 });
+  const tInfo = [0, 1, 2].map(i => T(svg, C.x0, 330 + i * 24, '', 't', { 'font-size': 14 }));
+  const COUNT = NCK + 1;
+  function state(k) { return { Q: Array.from(R.snaps[k].Q) }; }
+  function draw(s, k) {
+    const Q = s.Q;
+    for (let x = 0; x < RL.W * RL.H; x++) {
+      if (!tris[x]) continue;
+      const q = [0, 1, 2, 3].map(a => Q[x * 4 + a]);
+      q.forEach((v, a) => { tris[x][a].style.fill = valueFill(v, 0.8); });
+      const m = Math.max(...q), b = q.indexOf(m), seen = q.some(v => Math.abs(v) > 1e-9);
+      arrows[x].textContent = seen ? RL.ARROW[b] : ''; arrows[x].setAttribute('class', 'tl ff');
+    }
+    const ep = k * PER;
+    const lp = ep > 0 ? R.paths[ep - 1] : [RL.START];
+    trail.setAttribute('points', lp.map(s2 => G.cx(s2) + ',' + G.cy(s2)).join(' '));
+    const gp = RL.greedyPathQ(Float64Array.from(Q));
+    gpath.setAttribute('points', gp.map(s2 => G.cx(s2) + ',' + G.cy(s2)).join(' ')); gpath.setAttribute('opacity', k ? 1 : 0);
+    while (gDots.firstChild) gDots.removeChild(gDots.firstChild);
+    for (let e = 0; e < ep; e++) S(gDots, 'circle', { cx: cx(e + 1), cy: cy(R.rets[e]), r: 1.8, class: 'fm', opacity: 0.6 });
+    const av = []; for (let e = 0; e < ep; e++) { const a = R.rets.slice(Math.max(0, e - 19), e + 1); av.push(cx(e + 1) + ',' + cy(a.reduce((x, y) => x + y, 0) / a.length)); }
+    avgLine.setAttribute('points', av.join(' '));
+    const reaches = gp[gp.length - 1] === RL.GOAL, last20 = R.rets.slice(Math.max(0, ep - 20), ep);
+    tInfo[0].textContent = `episodes so far: ${ep}`;
+    tInfo[1].textContent = ep ? `average return (last ${last20.length}): ${fmt(last20.reduce((a, b) => a + b, 0) / last20.length, 2)}` : '';
+    tInfo[2].textContent = k ? (reaches ? `best-action path: reaches the goal in ${gp.length - 1} steps ✓` : 'best-action path: does not reach the goal yet') : '';
+    tInfo[2].setAttribute('class', reaches ? 'fy' : 't');
+  }
+  function text(k) {
+    const ep = k * PER;
+    if (k === 0) return { h: 'Before any experience', p: 'All Q-values are 0, so the agent has no idea where to go. It will wander randomly until it bumps into the goal or a pit and starts learning from the rewards.' };
+    const gp = RL.greedyPathQ(R.snaps[k].Q), reaches = gp[gp.length - 1] === RL.GOAL;
+    const lens = R.lens.slice(ep - PER, ep), ends = R.paths.slice(ep - PER, ep).map(p => p[p.length - 1]);
+    const g = ends.filter(e => e === RL.GOAL).length, pit = ends.filter(e => RL.PITS.has(e)).length;
+    return { h: `After ${ep} episodes`, p: `In the last ${PER} episodes the agent reached the goal ${g} time${g === 1 ? '' : 's'}, fell into a pit ${pit} time${pit === 1 ? '' : 's'}, and took ${Math.round(lens.reduce((a, b) => a + b, 0) / lens.length)} steps on average. ${reaches ? `Following its best actions it would now reach the goal in ${gp.length - 1} steps${gp.length - 1 === 9 ? ' (the shortest possible route)' : ''}.` : 'Its best actions do not lead to the goal yet: keep training.'}${prm.P.eps > 0 ? ' Random exploration (ε) still makes some training episodes go wrong.' : ''}` };
+  }
+  CSV.fig6 = () => { let s = `# Q-learning: alpha=${prm.P.alpha},eps=${prm.P.eps},gamma=${prm.P.gamma},slip=${prm.P.slip},seed=${prm.P.seed}\nepisode,discounted_return,steps,ended_at_x,ended_at_y\n`; R.rets.forEach((r, e) => { const end = R.paths[e][R.paths[e].length - 1], [x, y] = RL.rc(end); s += `${e + 1},${r},${R.lens[e]},${x},${y}\n`; }); return s; };
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 500, dur: 400, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 7: reward design ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const CS = 70, X0 = 30, Y0 = 35, MAXT = 30;
+  const G = makeGrid(svg, X0, Y0, CS, { coin: true });
+  let path, rewards, P, V;
+  const prm = bindParams(fig, { coin: v => fmt(v, 2), goal: v => fmt(v, 1), step: v => fmt(v, 2), gamma: v => fmt(v, 2) }, () => { compute(); st.pause(); st.goTo(0, { animate: false }); });
+  function compute() {
+    P = Object.assign({}, RL.defaults, { coin: prm.P.coin, goal: prm.P.goal, step: prm.P.step, gamma: prm.P.gamma, slip: 0 });
+    const h = RL.valueIteration(P, 300); V = h[h.length - 1].V;
+    let s = RL.START; path = [s]; rewards = [0];
+    for (let t = 0; t < MAXT && !RL.terminal(s); t++) { const a = RL.greedy(V, s, P), s2 = RL.move(s, a); rewards.push(RL.reward(s, s2, P)); path.push(s2); s = s2; }
+    drawArrows();
+  }
+  const arrows = [];
+  for (let s = 0; s < RL.W * RL.H; s++) arrows.push(RL.WALLS.has(s) || RL.terminal(s) ? null : T(G.gTop, G.cx(s) + 22, G.cy(s) - 18, '', 'tm', { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700 }));
+  function drawArrows() { arrows.forEach((el, s) => { if (el) el.textContent = RL.ARROW[RL.greedy(V, s, P)]; }); }
+  const trail = S(G.gTop, 'polyline', { class: 'nofill sh', 'stroke-width': 3, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round' });
+  const bot = G.robot(G.gTop);
+  const C = { x0: 540, x1: 930, y0: 40, y1: 300 };
+  T(svg, C.x0, C.y0 - 14, 'Reward at each step and running total', 't', { 'font-weight': 700, 'font-size': 14 });
+  S(svg, 'rect', { x: C.x0, y: C.y0, width: C.x1 - C.x0, height: C.y1 - C.y0, class: 'nofill sm' });
+  const gAx = S(svg, 'g'), gBars = S(svg, 'g'), cum = S(svg, 'polyline', { class: 'nofill sw', 'stroke-width': 2.6 });
+  const tInfo = [0, 1, 2].map(i => T(svg, C.x0, 345 + i * 24, '', 't', { 'font-size': 14 }));
+  const cx = t => C.x0 + 6 + t / MAXT * (C.x1 - C.x0 - 12);
+  function axes(lo, hi) {
+    while (gAx.firstChild) gAx.removeChild(gAx.firstChild);
+    const cy = v => C.y1 - (v - lo) / (hi - lo) * (C.y1 - C.y0);
+    S(gAx, 'line', { x1: C.x0, x2: C.x1, y1: cy(0), y2: cy(0), class: 'lnm' });
+    for (const v of [lo, hi]) T(gAx, C.x0 - 6, cy(v) + 4, fmt(v, 1), 'tm ts', { 'text-anchor': 'end' });
+    T(gAx, C.x0 - 6, cy(0) + 4, '0', 'tm ts', { 'text-anchor': 'end' });
+    for (const t of [0, 10, 20, 30]) T(gAx, cx(t), C.y1 + 16, String(t), 'tm ts', { 'text-anchor': 'middle' });
+    T(gAx, C.x1, C.y1 + 32, 'time step →', 'tm ts', { 'text-anchor': 'end' });
+    return cy;
+  }
+  const loops = () => path.length > 6 && !RL.terminal(path[path.length - 1]);
+  const COUNT = () => path.length;
+  function state(k) { return { x: G.cx(path[k]), y: G.cy(path[k]) }; }
+  function draw(s, k) {
+    bot.setAttribute('transform', `translate(${s.x},${s.y})`);
+    trail.setAttribute('points', path.slice(0, k + 1).map(x => G.cx(x) + ',' + G.cy(x)).join(' '));
+    const cs = []; let a = 0; rewards.forEach(r => { a += r; cs.push(a); });
+    const lo = Math.min(-0.5, ...cs, ...rewards) , hi = Math.max(1, ...cs, ...rewards);
+    const cy = axes(Math.floor(lo * 2) / 2, Math.ceil(hi * 2) / 2);
+    while (gBars.firstChild) gBars.removeChild(gBars.firstChild);
+    for (let t = 1; t <= k; t++) { const r = rewards[t]; S(gBars, 'rect', { x: cx(t) - 4, width: 8, y: Math.min(cy(0), cy(r)), height: Math.max(0.5, Math.abs(cy(r) - cy(0))), class: r > 0.5 ? 'fy' : r > 0 ? 'fh' : 'fg', opacity: 0.85 }); }
+    cum.setAttribute('points', cs.slice(0, k + 1).map((v, t) => cx(t) + ',' + cy(v)).join(' '));
+    const coins = path.slice(1, k + 1).filter((x, i) => x === RL.COIN && path[i] !== RL.COIN).length;
+    tInfo[0].textContent = `step ${k} · total reward ${fmt(cs[k], 2)}`;
+    tInfo[1].textContent = `coins collected: ${coins}`;
+    tInfo[2].textContent = k === path.length - 1 ? (path[k] === RL.GOAL ? 'reached the goal ✓' : loops() ? 'never reaches the goal: reward hacking!' : '') : '';
+    tInfo[2].setAttribute('class', path[k] === RL.GOAL ? 'fy' : 'fg');
+  }
+  function text(k) {
+    const last = k === path.length - 1;
+    if (k === 0) return { h: 'What is the best behaviour for these rewards?', p: `Coin +${fmt(prm.P.coin, 2)} (every time the robot enters its square), goal +${fmt(prm.P.goal, 1)}, step cost ${fmt(prm.P.step, 2)}, γ = ${fmt(prm.P.gamma, 2)}. The small arrows show the best action in every square, computed exactly.` };
+    if (!last) return { h: `Step ${k}`, p: `The robot moves to (${RL.rc(path[k]).join(", ")}) and receives ${fmt(rewards[k], 2)}${path[k] === RL.COIN && path[k - 1] !== RL.COIN ? ' (coin!)' : ''}.` };
+    if (path[k] === RL.GOAL) return { h: 'It goes for the goal', p: `With these rewards the best policy heads for the star${path.includes(RL.COIN) ? ', picking up the coin on the way' : ''} and finishes in ${k} steps. This is what the designer intended.` };
+    return { h: 'Reward hacking: it never finishes!', p: `Stepping in and out of the coin square forever earns more discounted reward than finishing the task, so the “best” agent does exactly that. The agent is not broken: it is doing precisely what the reward told it to do. Lower the coin reward to about 0.1 (or raise the goal reward) to fix the incentive.` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 700, dur: 400, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'What makes reinforcement learning different from supervised learning?', o: ['It needs no computer', 'The agent gets a reward signal instead of the correct answer, and must discover good actions by trying them', 'It only works with images', 'It always uses decision trees'], a: 1, e: 'Nobody tells the agent the right action; it only learns how good the outcome was, often with a delay.' },
+    { q: 'In the grid world, what is the “state”?', o: ['The reward', 'The robot’s current position', 'The list of all possible actions', 'The discount factor'], a: 1, e: 'The state describes the current situation, here simply where the robot is.' },
+    { q: 'What is a policy?', o: ['A rule that tells the agent which action to take in each state', 'The total reward of an episode', 'The map of the environment', 'A type of reward'], a: 0, e: 'The policy is the agent’s strategy. Learning a good policy is the goal of RL.' },
+    { q: 'Why does a purely greedy bandit player (ε = 0) often do badly?', o: ['It explores too much', 'It can lock onto the first machine that pays out and never discover a better one', 'It ignores rewards', 'It plays too slowly'], a: 1, e: 'Without exploration, early luck decides which machine it keeps playing (Figure 2).' },
+    { q: 'With discount factor γ = 0.5, how much is a reward of 8 worth if it arrives 3 steps from now?', o: ['8', '4', '1', '0.5'], a: 2, e: '8 × 0.5 × 0.5 × 0.5 = 1. Each step multiplies the value by γ.' },
+    { q: 'What happens as γ gets closer to 0?', o: ['The agent becomes more far-sighted', 'The agent becomes short-sighted and mainly cares about immediate rewards', 'Rewards become larger', 'The agent stops moving'], a: 1, e: 'Future rewards are multiplied by powers of γ, so with a small γ they barely count.' },
+    { q: 'What does the value of a state measure?', o: ['How many times it was visited', 'The total discounted reward expected from that state onwards when acting well', 'The reward for entering it', 'Its distance from the start'], a: 1, e: 'Values look ahead: a square next to the goal has high value even though entering it gives no reward by itself.' },
+    { q: 'What does value iteration need that Q-learning does not?', o: ['A reward function', 'A full model (map) of the environment: where actions lead and what rewards they give', 'A discount factor', 'A starting state'], a: 1, e: 'Value iteration plans with a known model. Q-learning learns from experience alone.' },
+    { q: 'In the Q-learning update, what is the “target”?', o: ['The old Q-value', 'reward + γ × the best Q-value in the next state', 'The learning rate', 'The number of episodes'], a: 1, e: 'The estimate is nudged a fraction α of the way towards this target (Figure 5).' },
+    { q: 'An agent collects a respawning coin forever instead of finishing its task. This is an example of…', o: ['overfitting', 'reward hacking (specification gaming)', 'too much exploration', 'a bug in Q-learning'], a: 1, e: 'The agent maximises exactly the reward it was given. The reward, not the learning algorithm, is to blame (Figure 7).' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>

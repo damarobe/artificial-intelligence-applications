@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurrent Neural Networks — A Hands-on Tutorial</title>
+<meta name="description" content="A lightweight, hands-on tutorial on recurrent neural networks for students, with interactive demos and a quiz.">
+<style>
+:root{
+  --bg:#ffffff; --fg:#1b1d22; --muted:#626873; --faint:#a9aeb7; --rule:#e3e5e9; --panel:#f7f8fa; --panel2:#eef0f4;
+  --accent:#1f5fbf;
+  --c-x:#2c6fd6;   /* inputs */
+  --c-h:#e07b16;   /* hidden state */
+  --c-y:#1f9a63;   /* outputs */
+  --c-w:#7b52c7;   /* weights / parameters */
+  --c-g:#cf3349;   /* gradients */
+  --c-c:#0e8f9c;   /* LSTM cell state */
+  --hl:#fff3d6;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --col: 700px; --wide: 1060px;
+}
+html[data-theme="dark"]{
+  --bg:#121418; --fg:#e7e9ee; --muted:#a3a9b4; --faint:#5d636e; --rule:#2b2f37; --panel:#1a1d23; --panel2:#23272f;
+  --accent:#7fb0ff; --c-x:#6ea4ff; --c-h:#ffa34d; --c-y:#4fd193; --c-w:#b493ff; --c-g:#ff6b80; --c-c:#3fd0dc; --hl:#3a321c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:19px;line-height:1.62;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--c-h);z-index:50}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-family:var(--sans);font-size:14px}
+.topbar .in{max-width:var(--wide);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+.topbar .brand{font-weight:650;letter-spacing:.01em;color:var(--fg)}
+.topbar .sp{flex:1}
+.btn{font:500 13px/1 var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--panel2);border-color:var(--faint)}
+header.hero{max-width:var(--wide);margin:0 auto;padding:64px 20px 24px}
+header.hero .kicker{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--c-h)}
+header.hero h1{font:700 clamp(36px,6vw,62px)/1.05 var(--sans);letter-spacing:-.02em;margin:10px 0 14px;max-width:900px}
+header.hero .sub{font:400 clamp(19px,2.4vw,24px)/1.4 var(--serif);color:var(--muted);max-width:820px;margin:0}
+header.hero .meta{font:13px var(--sans);color:var(--muted);margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+.layout{position:relative}
+main{max-width:var(--col);margin:0 auto;padding:0 20px 80px}
+main > p, main > ul, main > ol{margin:0 0 1.05em}
+h2{font:700 30px/1.2 var(--sans);letter-spacing:-.01em;margin:2.4em 0 .6em;scroll-margin-top:70px}
+h2 .n{color:var(--faint);font-weight:600;margin-right:.45em}
+h3{font:650 21px/1.3 var(--sans);margin:1.8em 0 .5em;scroll-margin-top:70px}
+.abstract{border-left:3px solid var(--c-h);padding:4px 0 4px 20px;margin:18px 0 30px;color:var(--fg)}
+.abstract h2{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 18px;margin:1.4em 0;font-size:17px}
+.callout b.lead{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.steps-row{display:flex;gap:10px;flex-wrap:wrap;margin:-.2em 0 1.2em;font:600 13px var(--sans);color:var(--muted)}
+.steps-row span{border:1px solid var(--rule);border-radius:999px;padding:3px 11px}
+.steps-row span i{font-style:normal;color:var(--c-h);margin-right:5px}
+/* math */
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.m .u, .eq .u{font-style:normal}
+.vb{font-weight:700;font-style:italic}
+.mb{font-weight:700;font-style:normal}
+sub,sup{font-size:.72em;line-height:0}
+.eq{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:1.1em 0;padding:12px 70px 12px 16px;background:transparent;border-radius:6px;font-family:var(--serif);font-style:italic;font-size:20px;overflow-x:auto}
+.eq:hover{background:var(--panel)}
+.eq .eq-num{position:absolute;right:12px;font-style:normal;color:var(--muted);font-size:16px}
+.eq .copy{position:absolute;right:48px;opacity:0;font:500 11px var(--sans);font-style:normal;padding:3px 7px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);border-radius:4px;cursor:pointer}
+.eq:hover .copy,.eq .copy:focus-visible{opacity:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac > span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.frac > span{line-height:1.25}
+.big{font-size:1.5em;font-style:normal;vertical-align:-.12em}
+.sm-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.sm-stack small{font-size:.55em;font-style:italic}
+/* legend chips */
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.25em}
+.k-x{color:var(--c-x)} .k-h{color:var(--c-h)} .k-y{color:var(--c-y)} .k-w{color:var(--c-w)} .k-g{color:var(--c-g)} .k-c{color:var(--c-c)}
+/* figures */
+figure.fig{margin:2.2em calc(50% - min(50vw, var(--wide)/2) + 0px);padding:0 20px;max-width:none;scroll-margin-top:60px}
+figure.fig > .fi{max-width:var(--wide);margin:0 auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0 10px;background:var(--bg)}
+.fig-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--sans)}
+.fig-head .num{font-weight:700;font-size:14px;color:var(--fg)}
+.fig-head .ttl{font-weight:600;font-size:15px;color:var(--muted)}
+.fig-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fig-head .tools .btn{font-size:12px;padding:5px 8px;min-height:28px}
+.params{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font:13px var(--sans);color:var(--muted);margin:10px 0 4px;padding:8px 12px;background:var(--panel);border-radius:8px}
+.params label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.params output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:3.6em;display:inline-block}
+.params input[type=range]{width:120px;accent-color:var(--c-h)}
+.params input[type=number]{width:72px;font:13px var(--mono);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg)}
+.params select{font:13px var(--sans);padding:4px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:30px}
+.params .status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.viz{width:100%;margin:6px 0 0;touch-action:manipulation}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.steptext{font:15px/1.5 var(--sans);min-height:4.6em;padding:8px 2px 2px;color:var(--fg)}
+.steptext h4{margin:0 0 3px;font-size:15px;font-weight:650}
+.steptext h4 .sn{color:var(--c-h);font-variant-numeric:tabular-nums;margin-right:6px}
+.steptext p{margin:0;color:var(--muted)}
+.steptext p b{color:var(--fg);font-weight:600}
+.steptext .mono{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:13px var(--sans);color:var(--muted);padding:6px 0 2px}
+.ctrl .btn{min-width:34px;justify-content:center}
+.ctrl .ind{font-variant-numeric:tabular-nums;min-width:6.5em;text-align:center;color:var(--fg)}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--c-h)}
+.ctrl select{font:13px var(--sans);padding:4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);min-height:32px}
+figcaption{font:italic 15.5px/1.5 var(--serif);color:var(--muted);margin-top:8px;max-width:900px}
+figcaption b{font-style:normal;font-family:var(--sans);font-size:14px;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12.5px var(--sans);color:var(--muted);margin:4px 0 0}
+.fig:fullscreen{background:var(--bg);overflow:auto;margin:0;padding:20px}
+.fig:fullscreen > .fi{max-width:1400px}
+/* SVG semantic styles */
+svg text{font-family:var(--sans)}
+.t{fill:var(--fg);font-size:15px}
+.tm{fill:var(--muted);font-size:13px}
+.ts{font-size:12px}
+.tl{font-size:17px;font-weight:600}
+.tser{font-family:var(--serif)!important;font-style:italic}
+.mono{font-family:var(--mono)!important}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.lnm{stroke:var(--faint);stroke-width:1.2;fill:none}
+.grid{stroke:var(--rule);stroke-width:1;fill:none}
+.box{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.boxp{fill:var(--panel);stroke:var(--faint);stroke-width:1}
+.fx{fill:var(--c-x)} .fh{fill:var(--c-h)} .fy{fill:var(--c-y)} .fw{fill:var(--c-w)} .fg{fill:var(--c-g)} .fc{fill:var(--c-c)} .ff{fill:var(--fg)} .fm{fill:var(--muted)} .fb{fill:var(--bg)} .fp{fill:var(--panel)} .fhl{fill:var(--hl)}
+.sx{stroke:var(--c-x)} .sh{stroke:var(--c-h)} .sy{stroke:var(--c-y)} .sw{stroke:var(--c-w)} .sg{stroke:var(--c-g)} .sc{stroke:var(--c-c)} .sf{stroke:var(--fg)} .sm{stroke:var(--faint)}
+.nofill{fill:none}
+.flow{stroke-dasharray:8 5;animation:dashflow .8s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-13}}
+.hit{cursor:crosshair}
+/* layout: toc */
+nav.toc{font:14px/1.45 var(--sans)}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 0 3px 10px;border:0;border-left:2px solid transparent;color:var(--muted)}
+nav.toc a.active{color:var(--fg);border-left-color:var(--c-h)}
+nav.toc .tt{font-weight:650;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.toc-side{position:fixed;top:90px;left:max(16px, calc(50% - var(--col)/2 - 280px));width:220px;max-height:calc(100vh - 120px);overflow:auto;display:none}
+@media (min-width:1360px){ .toc-side{display:block} .toc-inline{display:none} }
+.toc-side{opacity:0;pointer-events:none;transition:opacity .25s}
+.toc-side.show{opacity:1;pointer-events:auto}
+@media (max-width:780px){ .viz{overflow-x:auto;-webkit-overflow-scrolling:touch} .viz svg{min-width:740px} .topbar .brand{font-size:13px} }
+.toc-inline{margin:0 0 26px;border:1px solid var(--rule);border-radius:8px;padding:8px 14px}
+.toc-inline summary{cursor:pointer;font:600 14px var(--sans)}
+.refs{font-size:15.5px;line-height:1.5;padding-left:1.6em}
+.refs li{margin-bottom:.55em}
+.refs .doi{font-family:var(--mono);font-size:12.5px}
+table.cmp{border-collapse:collapse;width:100%;font:14.5px/1.4 var(--sans);margin:1.2em 0}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:650;color:var(--muted);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+footer{border-top:1px solid var(--rule);font:13px var(--sans);color:var(--muted);text-align:center;padding:28px 20px 40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font:13px var(--sans);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  body{font-size:17.5px}
+  .eq{font-size:17px;padding-right:44px;justify-content:flex-start}
+  .eq .copy{display:none}
+  .params input[type=range]{width:100px}
+  .params label{white-space:normal;flex-wrap:wrap}
+  .params select{max-width:calc(100vw - 150px)}
+  .ctrl .btn{min-width:40px;min-height:38px}
+  h2{font-size:25px}
+}
+@media print{
+  .topbar,#progress,.toc-side,.toc-inline,.ctrl,.params,.fig-head .tools,.eq .copy,.toast{display:none!important}
+  body{font-size:11.5pt;background:#fff;color:#000}
+  figure.fig{margin:1.2em 0;padding:0;break-inside:avoid}
+  figure.fig > .fi{border:0}
+  a{border:0;color:#000}
+  h2{break-after:avoid}
+  .steptext{min-height:0}
+}
+
+.goals{margin:.3em 0 .6em;padding-left:1.2em}
+.goals li{margin:.15em 0}
+.hint{font:15px/1.5 var(--sans);color:var(--muted);margin:.4em 0 0}
+.eq-words{font:600 17px/1.5 var(--sans);text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:1em 0}
+.params input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--fg);max-width:100%}
+.params label.wide{flex-basis:100%}
+.params [hidden]{display:none!important}
+.params label.wide input{flex:1}
+.gen{font:14px var(--sans);margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px}
+.gen-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.gen-row input[type=range]{width:120px;accent-color:var(--c-h)}
+.gen-row output{font:12.5px var(--mono);color:var(--fg)}
+.gen-out{font:15px/1.6 var(--mono);margin-top:8px;word-break:break-word;color:var(--fg);min-height:1.6em}
+.gen-out .gen-prefix{background:var(--hl);border-radius:3px;padding:0 2px}
+.quiz{display:grid;gap:14px;margin:1em 0}
+.quiz fieldset{border:1px solid var(--rule);border-radius:10px;padding:12px 16px 10px;margin:0;font:15.5px/1.45 var(--sans)}
+.quiz legend{font-weight:650;padding:0 6px}
+.quiz label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.quiz label:hover{background:var(--panel)}
+.quiz input{margin-top:3px;accent-color:var(--c-h)}
+.quiz label.right{background:color-mix(in srgb,var(--c-y) 16%,transparent)}
+.quiz label.wrong{background:color-mix(in srgb,var(--c-g) 14%,transparent)}
+.quiz .fb{font-size:14.5px;color:var(--muted);margin:6px 8px 2px;min-height:0}
+.quiz .fb b{color:var(--fg)}
+.quiz-score{font:600 15px var(--sans);display:flex;gap:14px;align-items:center}
+dl.gloss{font-size:17px;margin:.6em 0}
+dl.gloss dt{font:650 15.5px var(--sans);margin-top:.7em}
+dl.gloss dd{margin:.1em 0 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="topbar"><div class="in">
+  <span class="brand">Recurrent Neural Networks</span><span class="sp"></span>
+  <button class="btn" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">◐ Dark</button>
+  <button class="btn" id="printBtn" aria-label="Print or save as PDF">⎙ PDF</button>
+</div></div>
+
+<header class="hero">
+  <div class="kicker">Student tutorial · Deep learning basics</div>
+  <h1>Recurrent Neural Networks</h1>
+  <p class="sub">A hands-on introduction to neural networks that read one step at a time and remember what came before.</p>
+  <div class="meta"><span>No advanced maths needed</span><span>7 interactive demos + quiz</span><span>≈ 25 min</span></div>
+</header>
+
+<div class="layout">
+<nav class="toc toc-side" aria-label="Table of contents"><div class="tt">Contents</div><ol id="tocSide"></ol></nav>
+<main id="main">
+<details class="toc-inline"><summary>Contents</summary><nav class="toc" aria-label="Table of contents (inline)"><ol id="tocInline"></ol></nav></details>
+
+<section class="abstract" id="abstract" aria-labelledby="abs-h">
+<h2 id="abs-h">What you will learn</h2>
+<ul class="goals">
+<li>Why some problems need a network with <b>memory</b>.</li>
+<li>How a recurrent neural network (RNN) reads a sequence <b>step by step</b>, carrying a memory along.</li>
+<li>Why plain RNNs <b>forget</b> things that happened long ago.</li>
+<li>How an <b>LSTM</b> uses “gates” to remember for longer.</li>
+<li>How RNNs are wired up for tasks such as translation, tagging and text generation.</li>
+</ul>
+<p class="hint">Every figure is live: drag the sliders, type your own text, and use the ▶ / ⏭ buttons to step through the animation. Nothing is pre-recorded, so each figure computes its result in your browser.</p>
+</section>
+
+<h2 id="s1"><span class="n">1</span>Why do we need memory?</h2>
+<p>Many kinds of data come <b>in order</b>: the words of a sentence, the notes of a song, the readings of a temperature sensor, the frames of a video. In this kind of data, the meaning of each item depends on what came before it.</p>
+<div class="callout"><b class="lead">Try it yourself</b>
+What is the next word? “I grew up in France, so I speak fluent …”<br>
+To answer “French”, you had to remember a word that appeared <em>six words earlier</em>.</div>
+<p>A normal (feed-forward) neural network looks at one fixed-size input and produces an output. It has no memory: if you show it one word at a time, it forgets each word as soon as the next one arrives. We could feed it the last few words together, but then it can never look further back than that window.</p>
+<p>A <b>recurrent neural network</b> solves this differently. It reads the sequence one item at a time and keeps a small <b>memory</b>, called the <b>hidden state</b>, which it updates after every item. You can think of a student reading a book and keeping a short running summary on a notepad: after each sentence, they update the summary instead of rereading the whole book.</p>
+
+<h2 id="s2"><span class="n">2</span>How an RNN reads a sentence</h2>
+<div class="steps-row"><span><i>1</i>Read one word</span><span><i>2</i>Mix it with the memory</span><span><i>3</i>Update the memory</span><span><i>4</i>Move to the next word</span></div>
+<p>An RNN is usually drawn as a single box with a loop: the loop means “feed the memory back in at the next step”. To see what really happens, we <b>unroll</b> the loop, drawing one copy of the box for each word. Every copy is the <em>same</em> box with the <em>same</em> settings (weights); it is simply used again at each step.</p>
+<p>Type your own sentence into Figure 1 and step through it. The orange bars inside each box show the memory: four numbers between −1 and 1.</p>
+
+<figure class="fig" id="fig1"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 1.</span><span class="ttl">Watch an RNN read your sentence</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Your sentence (2–6 words) <input type="text" data-p="text" value="the cat sat on mats" maxlength="60" size="26" aria-label="Sentence to read"></label>
+    <label>Random weights seed <input type="number" data-p="seed" value="3" min="1" max="9999"></label>
+    <label><input type="checkbox" data-p="vals" checked> show memory numbers</label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 450" role="img" aria-labelledby="fig1-desc"><desc id="fig1-desc">A single recurrent box with a loop is unrolled into one box per word. Words enter from below, outputs leave from above, and orange bars inside each box show the memory.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-x)"></span>input word</span><span><span class="chip" style="background:var(--c-h)"></span>memory (bar up = positive, down = negative)</span><span><span class="chip" style="background:var(--c-y)"></span>output</span><span><span class="chip" style="background:var(--c-w)"></span>shared weights</span></div>
+  <figcaption><b>Figure 1.</b> Unrolling an RNN. Each word is turned into three numbers (a word “embedding”, chosen at random here). The memory is updated using the same weights at every step. This network is <em>untrained</em>, so the numbers are real but do not mean anything yet.</figcaption>
+</div></figure>
+
+<p>Notice two things. First, the memory after the last word depends on <em>every</em> word, but only through the memory passed along the chain. Second, the network has the same number of settings whether the sentence has 2 words or 2,000. That is why an RNN can handle sequences of any length.</p>
+
+<h2 id="s3"><span class="n">3</span>Inside one step: the memory mixer</h2>
+<p>What happens inside the box? At each step, the RNN does three simple things:</p>
+<ol>
+<li>It takes the <b>old memory</b> and multiplies it by a “keep” weight.</li>
+<li>It takes the <b>new input</b> and multiplies it by a “listen” weight.</li>
+<li>It adds the two together and <b>squashes</b> the result so that it stays between −1 and 1. (The squashing function is called <i>tanh</i>.)</li>
+</ol>
+<div class="eq-words">new memory = squash( <span class="k-h">keep</span> × old memory + <span class="k-x">listen</span> × new input )</div>
+<p>A real RNN does exactly this, but with many memory numbers at once, and with every memory number allowed to influence every other one. Figure 2 uses a single memory number so that you can follow every calculation. <b>Click or drag on the blue bars</b> to change the inputs.</p>
+
+<figure class="fig" id="fig2"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 2.</span><span class="ttl">The memory mixer: one memory number over 12 steps</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Input pattern <select data-p="pat"><option value="blip">One blip at the start</option><option value="two">Two blips</option><option value="steady">Steady input</option><option value="alt">Alternating</option><option value="rand">Random</option></select></label>
+    <label><span class="k-h">keep</span> <input type="range" data-p="keep" min="0" max="1.5" step="0.01" value="0.8"><output></output></label>
+    <label><span class="k-x">listen</span> <input type="range" data-p="listen" min="0" max="2" step="0.01" value="1"><output></output></label>
+    <label><input type="checkbox" data-p="squash" checked> squash (tanh)</label>
+    <label>Seed <input type="number" data-p="seed" value="7" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 440" role="img" aria-labelledby="fig2-desc"><desc id="fig2-desc">Top: twelve blue input bars that you can drag. Bottom: the memory value after each step, drawn as orange dots joined by a line.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 2.</b> A one-number RNN. Things to try: (1) with the “one blip” pattern, lower <i>keep</i> and watch the memory fade faster; (2) set <i>keep</i> close to 1 and the blip is remembered for longer; (3) turn off squash and push <i>keep</i> above 1, and the memory grows out of control (“explodes”).</figcaption>
+</div></figure>
+
+<div class="callout"><b class="lead">Key idea</b>
+The <i>keep</i> weight controls how long the memory lasts. With keep = 0.5, a blip has shrunk to about 0.5<sup>10</sup> ≈ 0.001 of its size after 10 steps, so it is effectively forgotten. With keep = 0.95 it is still at about 0.6 of its size.</div>
+
+<h2 id="s4"><span class="n">4</span>How far back can it remember?</h2>
+<p>To learn, a network needs to know <b>which earlier inputs mattered</b> for its answer. Training works backwards from the answer: a “learning signal” travels back through the chain, step by step, telling each step how it should change. This is called <b>backpropagation through time</b>.</p>
+<p>The catch is that the signal passes through the same keep-and-squash operation at every step on its way back. If every step makes it a little weaker, after many steps almost nothing is left. This is the famous <b>vanishing gradient problem</b>: early words get almost no learning signal, so a plain RNN struggles to learn long-range connections. (If every step makes the signal stronger instead, it <em>explodes</em>, which makes training unstable.)</p>
+<p>In Figure 3 the network reads a 10-word sentence. Press play to send the learning signal backwards and see how much each word influences the final memory.</p>
+
+<figure class="fig" id="fig3"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 3.</span><span class="ttl">The learning signal fades as it travels back in time</span><span class="tools"></span></div>
+  <div class="params">
+    <label><span class="k-h">keep</span> <input type="range" data-p="keep" min="0.1" max="1.5" step="0.01" value="0.7"><output></output></label>
+    <label><span class="k-x">listen</span> <input type="range" data-p="listen" min="0.1" max="2" step="0.01" value="0.8"><output></output></label>
+    <label>Word values seed <input type="number" data-p="seed" value="4" min="1" max="9999"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig3-desc"><desc id="fig3-desc">Ten words in a row with a memory chain above them. Red bars below each word show how strongly that word influences the final memory, as a percentage of the last word's influence.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 3.</b> Influence of each word on the final memory, computed exactly for the one-number RNN of Figure 2 (it is the gradient: how much the final memory would change if that word's value changed slightly). Bars are shown relative to the last word. Raise <i>keep</i> to make the influence reach further back.</figcaption>
+</div></figure>
+
+<h2 id="s5"><span class="n">5</span>Teaching an RNN to predict the next letter</h2>
+<p>How does an RNN learn useful weights? By practising on examples. A classic exercise is <b>next-letter prediction</b>: the network reads a text one letter at a time and, after each letter, guesses which letter comes next. Training repeats a simple loop thousands of times:</p>
+<ol>
+<li><b>Guess</b>: read a piece of the text and predict each next letter.</li>
+<li><b>Compare</b>: measure how wrong each guess was.</li>
+<li><b>Adjust</b>: nudge every weight slightly in the direction that would have made the guesses better (using backpropagation through time).</li>
+</ol>
+<p>In Figure 4 a small RNN with real training code learns a short text in your browser. Press ▶ to train, then change the <b>“starts with”</b> box to see what it predicts. Try the custom option and type your own text!</p>
+
+<figure class="fig" id="fig4"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 4.</span><span class="ttl">Train a tiny next-letter predictor</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Training text <select data-p="corpus"><option value="days">Days of the week</option><option value="count">Counting to ten</option><option value="months">Months of the year</option><option value="custom">Custom (type below)</option></select></label>
+    <label>Starts with <input type="text" data-p="prefix" value="thu" maxlength="30" size="10" aria-label="Text the model has read so far"></label>
+    <label>Memory size <select data-p="H"><option>12</option><option selected>24</option><option>48</option></select></label>
+    <label>Learning rate <select data-p="lr"><option>0.001</option><option selected>0.003</option><option>0.01</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+    <label class="wide custom-row" hidden>Custom text <input type="text" data-p="custom" value="red green blue red green blue yellow " maxlength="300" size="50" aria-label="Custom training text"></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig4-desc"><desc id="fig4-desc">Left: accuracy of next-letter guesses during training. Right: the model's probabilities for the next letter after the text in the "starts with" box.</desc></svg></div>
+  <div class="gen" aria-live="polite">
+    <div class="gen-row"><button class="btn" type="button" data-act="gen">✎ Generate text</button>
+    <label>Creativity (temperature) <input type="range" data-p="temp" min="0.2" max="1.5" step="0.05" value="0.6"><output></output></label></div>
+    <div class="gen-out"><span class="gen-prefix"></span><span class="gen-text">Press “Generate text” to let the model continue from your “starts with” text.</span></div>
+  </div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 4.</b> A character-level RNN trained in your browser: each step of the timeline adds 10 training rounds (batches of eight 24-letter snippets). Green outlines mark the letter(s) that really follow your text in the training data. Low temperature makes generation pick the safest letter; high temperature makes it more adventurous (and error-prone).</figcaption>
+</div></figure>
+
+<p>This toy model only memorises a tiny text, but the same idea, scaled up to millions of weights and gigabytes of text, produced surprisingly fluent writing in the mid-2010s (Karpathy, 2015). Before Transformers, RNN language models of this kind powered keyboard suggestions, speech recognition and machine translation.</p>
+
+<h2 id="s6"><span class="n">6</span>LSTM: a network with a better memory</h2>
+<p>The <b>Long Short-Term Memory</b> network, or LSTM (Hochreiter &amp; Schmidhuber, 1997), was designed to fix the forgetting problem. It adds a second, protected memory called the <b>cell state</b>. Think of it as a conveyor belt running along the top of the box. Information can ride along the belt for many steps almost unchanged.</p>
+<p>Three <b>gates</b> control the belt. Each gate is a number between 0 (closed) and 1 (open) that the network computes from the current input and the previous output:</p>
+<table class="cmp" aria-label="LSTM gates">
+<thead><tr><th>Gate</th><th>Question it answers</th><th>0 means</th><th>1 means</th></tr></thead>
+<tbody>
+<tr><td><b>Forget gate</b> <span class="m">f</span></td><td>How much of the old memory should I keep?</td><td>erase it</td><td>keep it all</td></tr>
+<tr><td><b>Input gate</b> <span class="m">i</span></td><td>How much new information should I write?</td><td>write nothing</td><td>write it all</td></tr>
+<tr><td><b>Output gate</b> <span class="m">o</span></td><td>How much of the memory should I show right now?</td><td>hide it</td><td>show it all</td></tr>
+</tbody></table>
+<p>The key trick is that the memory is updated by <b>adding</b> (new memory = forget × old memory + input × new information) rather than by squashing it again at every step. When the forget gate stays close to 1, both the memory and the learning signal can travel back through many steps without fading. (The forget gate was added to the design by Gers, Schmidhuber &amp; Cummins, 2000.)</p>
+
+<figure class="fig" id="fig5"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 5.</span><span class="ttl">Inside an LSTM cell, gate by gate</span><span class="tools"></span></div>
+  <div class="params">
+    <label>input <span class="m">x</span> <input type="range" data-p="x" min="-2" max="2" step="0.05" value="0.8"><output></output></label>
+    <label>previous output <span class="m">h</span> <input type="range" data-p="h" min="-1" max="1" step="0.05" value="0.3"><output></output></label>
+    <label>previous memory <span class="m">c</span> <input type="range" data-p="c" min="-2" max="2" step="0.05" value="1.2"><output></output></label>
+    <label>forget-gate bias <input type="range" data-p="bf" min="-3" max="5" step="0.1" value="1"><output></output></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 540" role="img" aria-labelledby="fig5-desc"><desc id="fig5-desc">An LSTM cell with the memory belt along the top, the output along the bottom and four gates in the middle. Below, a plot of how much memory survives over forty steps.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-c)"></span>memory belt (cell state <span class="m">c</span>)</span><span><span class="chip" style="background:var(--c-h)"></span>output (hidden state <span class="m">h</span>)</span><span><span class="chip" style="background:var(--c-x)"></span>input <span class="m">x</span></span><span><span class="chip" style="background:var(--c-w)"></span>gates</span></div>
+  <figcaption><b>Figure 5.</b> An LSTM with a single memory number and fixed example weights. The lower plot runs the cell for 40 steps with the same input and shows how much of the original memory survives: the product of all the forget-gate values. Raise the forget-gate bias to keep memories longer.</figcaption>
+</div></figure>
+
+<p>A popular simpler cousin is the <b>GRU</b> (gated recurrent unit; Cho et al., 2014). It merges the memory belt and the output into one, and uses two gates instead of three. In practice LSTMs and GRUs usually perform similarly (Chung et al., 2014).</p>
+
+<h2 id="s7"><span class="n">7</span>Memory challenge: plain RNN vs. LSTM</h2>
+<p>Let us test the claim. Both networks get the same task: <b>remember a coin flip</b>. At the first step they see either +1 or −1, then many steps of random noise, and at the very end they must say which one it was. Guessing randomly gives 50% accuracy. To succeed, the learning signal must travel back across all the noisy steps.</p>
+<p>Both networks are trained in your browser under identical conditions (same data, same memory size, same training method).</p>
+
+<figure class="fig" id="fig6"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 6.</span><span class="ttl">Who remembers the coin flip? Live training</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Steps to remember <span class="m">T</span> <input type="range" data-p="T" min="5" max="50" step="1" value="30"><output></output></label>
+    <label>Memory size <select data-p="H"><option>4</option><option selected>8</option><option>16</option></select></label>
+    <label>Learning rate <select data-p="lr"><option>0.003</option><option selected>0.01</option><option>0.03</option></select></label>
+    <label>Seed <input type="number" data-p="seed" value="1" min="1" max="9999"></label>
+    <button class="btn" type="button" data-act="newseed">New seed</button>
+    <span class="status" aria-live="polite"></span>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 420" role="img" aria-labelledby="fig6-desc"><desc id="fig6-desc">Two charts against training rounds: test error on a log scale, and test accuracy, for a plain RNN and an LSTM.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <div class="legend"><span><span class="chip" style="background:var(--c-h)"></span>plain RNN</span><span><span class="chip" style="background:var(--c-c)"></span>LSTM</span><span>dashed: random guessing</span></div>
+  <figcaption><b>Figure 6.</b> A small classroom experiment, not a scientific benchmark. Each timeline step adds 25 training rounds. Results depend on the random seed: try several! Try short delays (T = 10) too, where both networks usually succeed. Note that the LSTM has about four times as many weights.</figcaption>
+</div></figure>
+
+<p>With the default settings, the LSTM solves the task after a few hundred training rounds, while the plain RNN stays at 50%. With other seeds the plain RNN sometimes succeeds as well, but less reliably. This pattern of fragile success for the plain RNN and reliable success for the LSTM matches what researchers have reported for much larger experiments.</p>
+
+<h2 id="s8"><span class="n">8</span>Different shapes of RNNs</h2>
+<p>The same recurrent building block can be connected in several ways, depending on the task:</p>
+<ul>
+<li><b>Many-to-one</b>: read a whole sequence, give one answer (is this review positive or negative?).</li>
+<li><b>One-to-many</b>: start from one input and produce a sequence (describe this image in words).</li>
+<li><b>Many-to-many</b>: give an answer for every input (label every word as noun, verb, …).</li>
+<li><b>Encoder–decoder</b>: one RNN reads the input, a second RNN writes the output (translation; Sutskever, Vinyals &amp; Le, 2014).</li>
+<li><b>Bidirectional</b>: one RNN reads left-to-right, another right-to-left, so every position can use both past and future words (Schuster &amp; Paliwal, 1997).</li>
+</ul>
+
+<figure class="fig" id="fig7"><div class="fi">
+  <div class="fig-head"><span class="num">Figure 7.</span><span class="ttl">How information flows in common RNN set-ups</span><span class="tools"></span></div>
+  <div class="params">
+    <label>Set-up <select data-p="sc"><option value="m2o">Many-to-one (classification)</option><option value="o2m">One-to-many (generation)</option><option value="m2m">Many-to-many (tagging)</option><option value="s2s" selected>Encoder–decoder (translation)</option><option value="bi">Bidirectional (uses future words)</option></select></label>
+  </div>
+  <div class="viz"><svg viewBox="0 0 960 400" role="img" aria-labelledby="fig7-desc"><desc id="fig7-desc">Input, memory and output nodes for the selected set-up. They light up in the order they are computed.</desc></svg></div>
+  <div class="steptext" aria-live="polite"></div>
+  <div class="ctrl"></div>
+  <figcaption><b>Figure 7.</b> Bright = being computed now, medium = already computed, faint = not yet computed. In the encoder–decoder, the dashed arrows feed each produced word back in as the next input.</figcaption>
+</div></figure>
+
+<h2 id="s9"><span class="n">9</span>Where RNNs are used today</h2>
+<ul>
+<li><b>Speech recognition</b>: deep LSTMs turned audio into text in many systems of the 2010s (Graves, Mohamed &amp; Hinton, 2013).</li>
+<li><b>Machine translation</b>: encoder–decoder LSTMs with <em>attention</em>, which lets the decoder look back at every input word (Bahdanau, Cho &amp; Bengio, 2015), powered the first large neural translation systems.</li>
+<li><b>Text generation and keyboards</b>: next-word prediction, as in Figure 4.</li>
+<li><b>Time series</b>: forecasting energy use, sensor readings or stock data, and detecting unusual patterns.</li>
+<li><b>Small devices</b>: an RNN needs the same small amount of memory for every new input, which suits phones and microcontrollers.</li>
+</ul>
+<p>Since 2017, <b>Transformers</b> (Vaswani et al., 2017) have replaced RNNs in most language tasks, because they can look at a whole sequence at once and train much faster on modern hardware. However, the idea of a compact memory updated step by step is very much alive: several recent model families revisit recurrent designs to make long texts cheaper to process.</p>
+
+<h3>Strengths and weaknesses at a glance</h3>
+<table class="cmp" aria-label="Strengths and weaknesses of RNNs">
+<thead><tr><th>Strengths</th><th>Weaknesses</th></tr></thead>
+<tbody>
+<tr><td>Handles sequences of any length</td><td>Plain RNNs forget long-range information</td></tr>
+<tr><td>Same small cost for each new input</td><td>Must process steps one after another, so training is slow</td></tr>
+<tr><td>Few weights, shared across time</td><td>All information must fit into a fixed-size memory</td></tr>
+</tbody></table>
+
+<h2 id="s10"><span class="n">10</span>Check your understanding</h2>
+<p>Choose an answer to see immediate feedback.</p>
+<div id="quiz" class="quiz"></div>
+
+<h2 id="s11"><span class="n">11</span>Summary</h2>
+<ol>
+<li>An RNN reads a sequence one step at a time and keeps a <b>memory</b> (hidden state) that is updated at every step.</li>
+<li>The same weights are reused at every step, so the network works for sequences of any length.</li>
+<li>Each step mixes the old memory with the new input and squashes the result.</li>
+<li>Training sends a learning signal backwards through the steps. In a plain RNN this signal fades (vanishes) or grows (explodes) over long distances.</li>
+<li>LSTMs and GRUs use <b>gates</b> and an additive memory to remember for much longer.</li>
+<li>RNNs can be arranged as many-to-one, one-to-many, many-to-many, encoder–decoder or bidirectional networks.</li>
+</ol>
+
+<h3 id="glossary">Glossary</h3>
+<dl class="gloss">
+<dt>Hidden state (memory)</dt><dd>The list of numbers an RNN carries from one step to the next; a running summary of the sequence so far.</dd>
+<dt>Unrolling</dt><dd>Drawing the RNN as one copy per time step to show how information flows through time.</dd>
+<dt>Weight sharing</dt><dd>Using the same weights at every time step.</dd>
+<dt>Backpropagation through time</dt><dd>The training method that sends the learning signal backwards through the unrolled steps.</dd>
+<dt>Vanishing / exploding gradient</dt><dd>The learning signal shrinking to nearly zero, or growing very large, as it passes back through many steps.</dd>
+<dt>Gate</dt><dd>A number between 0 and 1 that controls how much information passes through.</dd>
+<dt>LSTM</dt><dd>Long Short-Term Memory: an RNN with a protected memory belt and forget, input and output gates.</dd>
+<dt>GRU</dt><dd>Gated Recurrent Unit: a simpler gated RNN with two gates.</dd>
+<dt>Temperature</dt><dd>A setting for text generation: low values pick likely letters, high values pick more varied ones.</dd>
+</dl>
+
+<h2 id="refs">Further reading</h2>
+<ol class="refs">
+<li>Elman, J. L. (1990). Finding structure in time. <i>Cognitive Science</i>, 14(2), 179–211.</li>
+<li>Hochreiter, S., &amp; Schmidhuber, J. (1997). Long short-term memory. <i>Neural Computation</i>, 9(8), 1735–1780.</li>
+<li>Gers, F. A., Schmidhuber, J., &amp; Cummins, F. (2000). Learning to forget: Continual prediction with LSTM. <i>Neural Computation</i>, 12(10), 2451–2471.</li>
+<li>Bengio, Y., Simard, P., &amp; Frasconi, P. (1994). Learning long-term dependencies with gradient descent is difficult. <i>IEEE Transactions on Neural Networks</i>, 5(2), 157–166.</li>
+<li>Cho, K., et al. (2014). Learning phrase representations using RNN encoder–decoder for statistical machine translation. <i>Proceedings of EMNLP</i>, 1724–1734.</li>
+<li>Chung, J., Gulcehre, C., Cho, K., &amp; Bengio, Y. (2014). Empirical evaluation of gated recurrent neural networks on sequence modeling. arXiv:1412.3555.</li>
+<li>Sutskever, I., Vinyals, O., &amp; Le, Q. V. (2014). Sequence to sequence learning with neural networks. <i>Advances in NeurIPS</i>, 27.</li>
+<li>Schuster, M., &amp; Paliwal, K. K. (1997). Bidirectional recurrent neural networks. <i>IEEE Transactions on Signal Processing</i>, 45(11), 2673–2681.</li>
+<li>Graves, A., Mohamed, A., &amp; Hinton, G. (2013). Speech recognition with deep recurrent neural networks. <i>Proceedings of ICASSP</i>, 6645–6649.</li>
+<li>Bahdanau, D., Cho, K., &amp; Bengio, Y. (2015). Neural machine translation by jointly learning to align and translate. <i>ICLR</i>. arXiv:1409.0473.</li>
+<li>Vaswani, A., et al. (2017). Attention is all you need. <i>Advances in NeurIPS</i>, 30.</li>
+<li>Karpathy, A. (2015). The unreasonable effectiveness of recurrent neural networks. Blog post, karpathy.github.io.</li>
+<li>Olah, C. (2015). Understanding LSTM networks. Blog post, colah.github.io.</li>
+</ol>
+<p style="font-size:15px;color:var(--muted)">All demos run small models in your browser. Figures 1, 2, 3, 5 and 7 use untrained or hand-picked weights to show how things work; Figures 4 and 6 train small models on toy tasks. None of them reproduces results from the research papers.</p>
+</main>
+</div>
+<footer>Recurrent Neural Networks — a hands-on tutorial · One self-contained file, works offline · Tip: click a figure, then use ← / → to step and Space to play or pause.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== Training core: vanilla RNN & LSTM with exact BPTT ===================== */
+const Train = (() => {
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  // Delayed-recall task: x_0 = [b, 1], x_t = [eps_t, 0] (eps ~ U(-1,1)), target = (b+1)/2 at final step.
+  function makeBatch(r, n, T) {
+    const X = [], Y = [];
+    for (let s = 0; s < n; s++) {
+      const b = r() < 0.5 ? -1 : 1, seq = new Float64Array(2 * T);
+      seq[0] = b; seq[1] = 1;
+      for (let t = 1; t < T; t++) seq[2 * t] = 2 * r() - 1;
+      X.push(seq); Y.push(b > 0 ? 1 : 0);
+    }
+    return { X, Y };
+  }
+
+  // ---------- Vanilla RNN ----------
+  function initRNN(r, H) {
+    const D = 2, P = { Wx: new Float64Array(H * D), Wh: new Float64Array(H * H), bh: new Float64Array(H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) P.wy[i] = gauss(r) * Math.sqrt(1 / H);
+    return { kind: 'rnn', H, D, P };
+  }
+  function rnnSample(M, x, T, y, G) {
+    const { H, D, P } = M, hs = new Float64Array((T + 1) * H);
+    for (let t = 0; t < T; t++) {
+      for (let i = 0; i < H; i++) {
+        let z = P.bh[i];
+        for (let d = 0; d < D; d++) z += P.Wx[i * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * hs[t * H + j];
+        hs[(t + 1) * H + i] = Math.tanh(z);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dz = new Float64Array(H);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        for (let i = 0; i < H; i++) { const h = hs[(t + 1) * H + i]; dz[i] = dh[i] * (1 - h * h); }
+        const nh = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i];
+          for (let d = 0; d < D; d++) G.Wx[i * D + d] += dz[i] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t * H + j]; nh[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+        dh = nh;
+      }
+    }
+    return { loss, p };
+  }
+
+  // ---------- LSTM (gate order i, f, g, o) ----------
+  function initLSTM(r, H, forgetBias = 1) {
+    const D = 2, P = { Wx: new Float64Array(4 * H * D), Wh: new Float64Array(4 * H * H), b: new Float64Array(4 * H), wy: new Float64Array(H), by: new Float64Array(1) };
+    for (let i = 0; i < 4 * H * D; i++) P.Wx[i] = gauss(r) * Math.sqrt(1 / D);
+    for (let i = 0; i < 4 * H * H; i++) P.Wh[i] = gauss(r) * Math.sqrt(1 / H);
+    for (let i = 0; i < H; i++) { P.b[H + i] = forgetBias; P.wy[i] = gauss(r) * Math.sqrt(1 / H); }
+    return { kind: 'lstm', H, D, P };
+  }
+  function lstmSample(M, x, T, y, G) {
+    const { H, D, P } = M, H4 = 4 * H;
+    const hs = new Float64Array((T + 1) * H), cs = new Float64Array((T + 1) * H), gates = new Float64Array(T * H4);
+    for (let t = 0; t < T; t++) {
+      for (let k = 0; k < H4; k++) {
+        let a = P.b[k];
+        for (let d = 0; d < D; d++) a += P.Wx[k * D + d] * x[t * D + d];
+        for (let j = 0; j < H; j++) a += P.Wh[k * H + j] * hs[t * H + j];
+        gates[t * H4 + k] = (k >= 2 * H && k < 3 * H) ? Math.tanh(a) : sig(a);
+      }
+      for (let i = 0; i < H; i++) {
+        const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+        const c = gf * cs[t * H + i] + gi * gg;
+        cs[(t + 1) * H + i] = c; hs[(t + 1) * H + i] = go * Math.tanh(c);
+      }
+    }
+    let s = P.by[0]; for (let i = 0; i < H; i++) s += P.wy[i] * hs[T * H + i];
+    const p = sig(s), loss = -(y * Math.log(p + 1e-12) + (1 - y) * Math.log(1 - p + 1e-12));
+    if (G) {
+      const ds = p - y; G.by[0] += ds;
+      let dh = new Float64Array(H), dc = new Float64Array(H);
+      const da = new Float64Array(H4);
+      for (let i = 0; i < H; i++) { G.wy[i] += ds * hs[T * H + i]; dh[i] = ds * P.wy[i]; }
+      for (let t = T - 1; t >= 0; t--) {
+        const ndc = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          const gi = gates[t * H4 + i], gf = gates[t * H4 + H + i], gg = gates[t * H4 + 2 * H + i], go = gates[t * H4 + 3 * H + i];
+          const c = cs[(t + 1) * H + i], tc = Math.tanh(c);
+          const dO = dh[i] * tc;
+          const dC = dc[i] + dh[i] * go * (1 - tc * tc);
+          da[i] = dC * gg * gi * (1 - gi);
+          da[H + i] = dC * cs[t * H + i] * gf * (1 - gf);
+          da[2 * H + i] = dC * gi * (1 - gg * gg);
+          da[3 * H + i] = dO * go * (1 - go);
+          ndc[i] = dC * gf;
+        }
+        const nh = new Float64Array(H);
+        for (let k = 0; k < H4; k++) {
+          G.b[k] += da[k];
+          for (let d = 0; d < D; d++) G.Wx[k * D + d] += da[k] * x[t * D + d];
+          for (let j = 0; j < H; j++) { G.Wh[k * H + j] += da[k] * hs[t * H + j]; nh[j] += P.Wh[k * H + j] * da[k]; }
+        }
+        dh = nh; dc = ndc;
+      }
+    }
+    return { loss, p };
+  }
+
+  const sampleFn = M => (M.kind === 'rnn' ? rnnSample : lstmSample);
+  function zerosLike(P) { const G = {}; for (const k in P) G[k] = new Float64Array(P[k].length); return G; }
+
+  function gradBatch(M, batch, T) {
+    const G = zerosLike(M.P), f = sampleFn(M), n = batch.X.length; let L = 0;
+    for (let s = 0; s < n; s++) L += f(M, batch.X[s], T, batch.Y[s], G).loss;
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= n;
+    return { loss: L / n, G };
+  }
+  function evaluate(M, batch, T) {
+    const f = sampleFn(M); let L = 0, acc = 0;
+    for (let s = 0; s < batch.X.length; s++) { const o = f(M, batch.X[s], T, batch.Y[s], null); L += o.loss; acc += ((o.p > 0.5 ? 1 : 0) === batch.Y[s]) ? 1 : 0; }
+    return { loss: L / batch.X.length, acc: acc / batch.X.length };
+  }
+
+  class Adam {
+    constructor(P, lr, clip = 1) { this.lr = lr; this.clip = clip; this.t = 0; this.m = zerosLike(P); this.v = zerosLike(P); }
+    step(P, G) {
+      let nrm = 0; for (const k in G) for (const g of G[k]) nrm += g * g; nrm = Math.sqrt(nrm);
+      const sc = nrm > this.clip ? this.clip / nrm : 1; this.t++;
+      const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+      for (const k in P) {
+        const p = P[k], g = G[k], m = this.m[k], v = this.v[k];
+        for (let i = 0; i < p.length; i++) {
+          const gi = g[i] * sc; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi;
+          p[i] -= this.lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+        }
+      }
+      return nrm;
+    }
+  }
+  const countParams = M => Object.values(M.P).reduce((a, p) => a + p.length, 0);
+  return { rngFrom, gauss, sig, makeBatch, initRNN, initLSTM, rnnSample, lstmSample, gradBatch, evaluate, Adam, zerosLike, countParams };
+})();
+if (typeof module !== 'undefined') module.exports = Train;
+/* ===================== Character-level RNN (many-to-many, softmax, exact BPTT) ===================== */
+const CharRNN = (() => {
+  const R = (typeof Train !== 'undefined') ? Train : require('../parts/train.js');
+  function create(text, H, seed) {
+    const chars = [...new Set(text.split(''))].sort(), V = chars.length, idx = {};
+    chars.forEach((c, i) => (idx[c] = i));
+    const r = R.rngFrom(seed), g = () => R.gauss(r);
+    const P = { Wx: new Float64Array(H * V), Wh: new Float64Array(H * H), bh: new Float64Array(H), Wy: new Float64Array(V * H), by: new Float64Array(V) };
+    for (let i = 0; i < H * V; i++) P.Wx[i] = g() * 0.5;
+    for (let i = 0; i < H * H; i++) P.Wh[i] = g() / Math.sqrt(H);
+    for (let i = 0; i < V * H; i++) P.Wy[i] = g() / Math.sqrt(H);
+    return { text, chars, idx, V, H, P };
+  }
+  function softmax(o) { let m = -Infinity; for (const v of o) if (v > m) m = v; const e = o.map(v => Math.exp(v - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); }
+  function step(M, h, c) {
+    const { H, V, P } = M, hn = new Float64Array(H);
+    for (let i = 0; i < H; i++) { let z = P.bh[i] + P.Wx[i * V + c]; for (let j = 0; j < H; j++) z += P.Wh[i * H + j] * h[j]; hn[i] = Math.tanh(z); }
+    const o = new Array(V);
+    for (let k = 0; k < V; k++) { let s = P.by[k]; for (let i = 0; i < H; i++) s += P.Wy[k * H + i] * hn[i]; o[k] = s; }
+    return { h: hn, p: softmax(o) };
+  }
+  // loss and gradient over one window: inputs xs[0..L-1], targets ys[0..L-1]
+  function lossGrad(M, xs, ys, G) {
+    const { H, V, P } = M, L = xs.length, hs = [new Float64Array(H)], ps = [];
+    let loss = 0;
+    for (let t = 0; t < L; t++) { const s = step(M, hs[t], xs[t]); hs.push(s.h); ps.push(s.p); loss -= Math.log(s.p[ys[t]] + 1e-12); }
+    if (G) {
+      let dhn = new Float64Array(H);
+      for (let t = L - 1; t >= 0; t--) {
+        const dy = ps[t].slice(); dy[ys[t]] -= 1;
+        const h = hs[t + 1], dh = Float64Array.from(dhn);
+        for (let k = 0; k < V; k++) { G.by[k] += dy[k]; for (let i = 0; i < H; i++) { G.Wy[k * H + i] += dy[k] * h[i]; dh[i] += P.Wy[k * H + i] * dy[k]; } }
+        const dz = new Float64Array(H); for (let i = 0; i < H; i++) dz[i] = dh[i] * (1 - h[i] * h[i]);
+        dhn = new Float64Array(H);
+        for (let i = 0; i < H; i++) {
+          G.bh[i] += dz[i]; G.Wx[i * V + xs[t]] += dz[i];
+          for (let j = 0; j < H; j++) { G.Wh[i * H + j] += dz[i] * hs[t][j]; dhn[j] += P.Wh[i * H + j] * dz[i]; }
+        }
+      }
+    }
+    return loss / L;
+  }
+  function batchGrad(M, r, B, L) {
+    const G = R.zerosLike(M.P), n = M.text.length; let loss = 0;
+    for (let b = 0; b < B; b++) {
+      const s = Math.floor(r() * n), xs = [], ys = [];
+      for (let t = 0; t < L; t++) { xs.push(M.idx[M.text[(s + t) % n]]); ys.push(M.idx[M.text[(s + t + 1) % n]]); }
+      loss += lossGrad(M, xs, ys, G);
+    }
+    for (const k in G) for (let i = 0; i < G[k].length; i++) G[k][i] /= (B * L);
+    return { loss: loss / B, G };
+  }
+  // accuracy of greedy next-char prediction over the whole (looped) corpus, reading it once from h=0 after a warm-up pass
+  function evaluate(M) {
+    const n = M.text.length; let h = new Float64Array(M.H), ok = 0, loss = 0;
+    for (let pass = 0; pass < 2; pass++) for (let t = 0; t < n; t++) {
+      const s = step(M, h, M.idx[M.text[t]]); h = s.h;
+      if (pass === 1) { const y = M.idx[M.text[(t + 1) % n]]; loss -= Math.log(s.p[y] + 1e-12); let am = 0; for (let k = 1; k < M.V; k++) if (s.p[k] > s.p[am]) am = k; ok += am === y ? 1 : 0; }
+    }
+    return { loss: loss / n, acc: ok / n };
+  }
+  function predict(M, prefix) {
+    let h = new Float64Array(M.H), p = new Array(M.V).fill(1 / M.V);
+    for (const c of prefix) { if (!(c in M.idx)) continue; const s = step(M, h, M.idx[c]); h = s.h; p = s.p; }
+    return { h, p };
+  }
+  function generate(M, prefix, n, temp, r) {
+    let { h, p } = predict(M, prefix), out = '';
+    for (let i = 0; i < n; i++) {
+      let q = p.map(v => Math.pow(v, 1 / temp)); const s = q.reduce((a, b) => a + b, 0); q = q.map(v => v / s);
+      let u = r(), k = 0; while (k < q.length - 1 && u > q[k]) { u -= q[k]; k++; }
+      out += M.chars[k]; const st = step(M, h, k); h = st.h; p = st.p;
+    }
+    return out;
+  }
+  const snapshot = M => { const P = {}; for (const k in M.P) P[k] = Float64Array.from(M.P[k]); return Object.assign({}, M, { P }); };
+  return { create, step, lossGrad, batchGrad, evaluate, predict, generate, snapshot };
+})();
+if (typeof module !== 'undefined') module.exports = CharRNN;
+/* ============================ Core utilities ============================ */
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fmt = (v, d = 2) => {
+  if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+};
+const sci = v => {
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 3) return fmt(v, e >= 2 ? 0 : 3 - Math.max(0, e));
+  return `${m.toFixed(2)}×10<sup>${String(e).replace('-', '−')}</sup>`;
+};
+const sciPlain = v => (v === 0 ? '0' : v.toExponential(2));
+
+function S(parent, tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* math-ish labels: "W_{hh}", "h_t", "x^2", "h_{t−1}" -> tspans with sub/superscripts */
+function setMath(t, str) {
+  while (t.firstChild) t.removeChild(t.firstChild);
+  const re = /([_^])(\{([^}]*)\}|(.))/g;
+  let last = 0, m;
+  const add = (s, kind) => {
+    if (!s) return;
+    const sp = S(t, 'tspan', {}, s);
+    if (kind === '_') { sp.setAttribute('dy', '0.45em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === '^') { sp.setAttribute('dy', '-0.7em'); sp.setAttribute('font-size', '72%'); }
+    if (kind === 'back_') sp.setAttribute('dy', '-0.324em');
+    if (kind === 'back^') sp.setAttribute('dy', '0.5em');
+  };
+  let pendingBack = null;
+  while ((m = re.exec(str))) {
+    const before = str.slice(last, m.index);
+    if (before) { add(before, pendingBack); pendingBack = null; }
+    else if (pendingBack) { add('​', pendingBack); pendingBack = null; }
+    add(m[3] !== undefined ? m[3] : m[4], m[1]);
+    pendingBack = 'back' + m[1];
+    last = re.lastIndex;
+  }
+  const rest = str.slice(last);
+  if (rest) add(rest, pendingBack); else if (pendingBack) add('​', pendingBack);
+  return t;
+}
+function T(parent, x, y, str, cls = 't', attrs = {}) {
+  const t = S(parent, 'text', Object.assign({ x, y, class: cls }, attrs));
+  if (/[_^]/.test(str)) setMath(t, str); else t.textContent = str;
+  return t;
+}
+function arrowDefs(svg, pre) {
+  const defs = S(svg, 'defs');
+  for (const c of ['f', 'm', 'x', 'h', 'y', 'w', 'g', 'c']) {
+    const mk = S(defs, 'marker', { id: `${pre}-ah-${c}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' });
+    S(mk, 'path', { d: 'M0,0.8 L10,5 L0,9.2 z', class: 'f' + c });
+  }
+  return c => `url(#${pre}-ah-${c})`;
+}
+function mulberry(seed) { return Train.rngFrom(seed); }
+function lerpState(a, b, p) {
+  if (typeof b === 'number') return typeof a === 'number' && isFinite(a) && isFinite(b) ? a + (b - a) * p : b;
+  if (Array.isArray(b)) return b.map((v, i) => lerpState(Array.isArray(a) ? a[i] : undefined, v, p));
+  if (b && typeof b === 'object') { const o = {}; for (const k in b) o[k] = lerpState(a ? a[k] : undefined, b[k], p); return o; }
+  return b;
+}
+const toastEl = () => document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) { const t = toastEl(); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600); }
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============================ Step controller ============================ */
+class Stepper {
+  constructor(fig, o) {
+    this.fig = fig; this.o = Object.assign({ dwell: 2200, dur: 750 }, o);
+    this.k = 0; this.playing = false; this.speed = 1; this.raf = null; this.timer = null;
+    this.textEl = fig.querySelector('.steptext');
+    this._buildUI();
+    this.cur = this.o.state(0);
+    this._render();
+  }
+  get n() { return this.o.count(); }
+  _btn(parent, label, aria, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = label; b.setAttribute('aria-label', aria); b.title = aria; b.addEventListener('click', fn); parent.appendChild(b); return b; }
+  _buildUI() {
+    const c = this.fig.querySelector('.ctrl'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Animation controls');
+    this.bPrev = this._btn(c, '&#9198;', 'Previous step', () => { this.pause(); this.goTo(this.k - 1); });
+    this.bPlay = this._btn(c, '&#9654;', 'Play', () => this.play());
+    this.bPause = this._btn(c, '&#10073;&#10073;', 'Pause', () => this.pause());
+    this.bNext = this._btn(c, '&#9197;', 'Next step', () => { this.pause(); this.goTo(this.k + 1); });
+    this.bReplay = this._btn(c, '&#8635;', 'Replay from the start', () => this.replay());
+    this.bReset = this._btn(c, 'Reset', 'Reset figure and parameters', () => this.reset());
+    this.ind = document.createElement('span'); this.ind.className = 'ind'; this.ind.setAttribute('aria-live', 'off'); c.appendChild(this.ind);
+    this.slider = document.createElement('input'); this.slider.type = 'range'; this.slider.min = 0; this.slider.step = 1; this.slider.setAttribute('aria-label', 'Step');
+    this.slider.addEventListener('input', () => { const v = +this.slider.value; this.pause(); this.goTo(v, { dur: 260 }); });
+    c.appendChild(this.slider);
+    const lab = document.createElement('label'); lab.textContent = 'Speed ';
+    this.sp = document.createElement('select'); this.sp.setAttribute('aria-label', 'Animation speed');
+    for (const v of [0.5, 1, 1.5, 2, 3]) { const op = document.createElement('option'); op.value = v; op.textContent = v + '×'; if (v === 1) op.selected = true; this.sp.appendChild(op); }
+    this.sp.addEventListener('change', () => { this.speed = +this.sp.value; if (this.playing) this._schedule(); });
+    lab.appendChild(this.sp); c.appendChild(lab);
+    const viz = this.fig.querySelector('.viz');
+    viz.tabIndex = 0;
+    viz.setAttribute('aria-label', (this.fig.querySelector('.fig-head .num') || {}).textContent + ' visualization. Use left and right arrow keys to step, space to play or pause.');
+    this.fig.addEventListener('keydown', e => {
+      const tg = e.target.tagName;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.goTo(this.k + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.goTo(this.k - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
+    });
+  }
+  _ui() {
+    const n = this.n; this.k = clamp(this.k, 0, n - 1);
+    this.slider.max = Math.max(0, n - 1); this.slider.value = this.k;
+    this.ind.textContent = `Step ${this.k + 1} / ${n}`;
+    this.bPrev.disabled = this.k <= 0; this.bNext.disabled = this.k >= n - 1;
+    this.bPlay.setAttribute('aria-pressed', this.playing); this.bPause.setAttribute('aria-pressed', !this.playing);
+    const tx = this.o.text(this.k);
+    if (this.textEl) this.textEl.innerHTML = `<h4><span class="sn">${this.k + 1}/${n}</span>${tx.h}</h4><p>${tx.p}</p>`;
+  }
+  _render() { this.o.draw(this.cur, this.k); this._ui(); }
+  goTo(k, opt = {}) {
+    k = clamp(Math.round(k), 0, this.n - 1);
+    if (this.o.beforeStep) this.o.beforeStep(k);
+    const from = this.cur, to = this.o.state(k);
+    this.k = k; this._ui();
+    if (this.raf) cancelAnimationFrame(this.raf), (this.raf = null);
+    const dur = (opt.dur !== undefined ? opt.dur : this.o.dur) / this.speed;
+    if (REDUCED || opt.animate === false || dur <= 0) { this.cur = to; this.o.draw(to, k); return; }
+    const t0 = performance.now();
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      this.cur = p >= 1 ? to : lerpState(from, to, ease(p));
+      this.o.draw(this.cur, k);
+      this.raf = p < 1 ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  _schedule() {
+    clearTimeout(this.timer);
+    const wait = (this.o.dur + this.o.dwell) / this.speed;
+    this.timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.k >= this.n - 1) { this.pause(); return; }
+      this.goTo(this.k + 1); this._schedule();
+    }, wait);
+  }
+  play() {
+    if (this.playing) return;
+    if (this.k >= this.n - 1) this.goTo(0, { animate: false });
+    this.playing = true; this._ui();
+    if (REDUCED) { this.pause(); this.goTo(this.n - 1, { animate: false }); return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (!this.playing) return; if (this.k < this.n - 1) this.goTo(this.k + 1); this._schedule(); }, 250);
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.timer = null; this._ui(); }
+  replay() { this.pause(); this.goTo(0, { animate: false }); this.play(); }
+  reset() { this.pause(); if (this.o.onReset) this.o.onReset(); this.cur = this.o.state(0); this.k = 0; this.goTo(0, { animate: false }); }
+  refresh(dur = 220) { this.k = clamp(this.k, 0, this.n - 1); this.goTo(this.k, { dur }); }
+}
+
+/* ============================ Parameters ============================ */
+function bindParams(fig, fmts, onChange) {
+  const P = {}, defaults = {}, inputs = {};
+  const read = inp => inp.type === 'checkbox' ? inp.checked : (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) : inp.value;
+  const show = (key) => {
+    const inp = inputs[key], out = inp.parentElement.querySelector('output');
+    if (out) out.textContent = fmts[key] ? fmts[key](P[key]) : String(P[key]);
+  };
+  fig.querySelectorAll('[data-p]').forEach(inp => {
+    const key = inp.dataset.p; inputs[key] = inp; P[key] = read(inp); defaults[key] = P[key]; show(key);
+    const ev = (inp.type === 'range' || inp.type === 'text') ? 'input' : 'change';
+    inp.addEventListener(ev, () => {
+      let v = read(inp);
+      if (inp.type === 'number') { const mn = +inp.min, mx = +inp.max; if (!isFinite(v)) v = defaults[key]; v = clamp(Math.round(v), mn, mx); inp.value = v; }
+      P[key] = v; show(key); onChange(key);
+    });
+  });
+  return {
+    P,
+    set(key, v) { P[key] = v; const inp = inputs[key]; if (inp.type === 'checkbox') inp.checked = v; else inp.value = v; show(key); },
+    reset() { for (const k in defaults) this.set(k, defaults[k]); }
+  };
+}
+
+/* ============================ Export & toolbar ============================ */
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'visibility', 'display'];
+function serializeSVG(svg) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n); let st = '';
+    for (const p of STYLE_PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+    dst[i].setAttribute('style', st); dst[i].removeAttribute('class');
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute('xmlns', NS); clone.setAttribute('width', vb.width); clone.setAttribute('height', vb.height);
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', vb.x - 10); bg.setAttribute('y', vb.y - 10); bg.setAttribute('width', vb.width + 20); bg.setAttribute('height', vb.height + 20);
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('viewBox', `${vb.x - 10} ${vb.y - 10} ${vb.width + 20} ${vb.height + 20}`);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+}
+function exportPNG(svg, name) {
+  const str = serializeSVG(svg), vb = svg.viewBox.baseVal, scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = (vb.width + 20) * scale; cv.height = (vb.height + 20) * scale;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b => { if (b) download(name, b); else toast('PNG export failed'); }, 'image/png');
+  };
+  img.onerror = () => toast('PNG export failed in this browser');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+const CSV = {};
+function initToolbars() {
+  document.querySelectorAll('figure.fig').forEach(fig => {
+    const tools = fig.querySelector('.tools'), id = fig.id, svg = fig.querySelector('.viz svg');
+    const mk = (label, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.title = aria; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); tools.appendChild(b); };
+    if (document.fullscreenEnabled) mk('⛶ Full screen', 'Toggle full-screen view of this figure', () => { if (document.fullscreenElement) document.exitFullscreen(); else fig.requestFullscreen().catch(() => toast('Full screen not available')); });
+    mk('SVG', 'Download this figure as SVG', () => download(`rnn-${id}.svg`, new Blob([serializeSVG(svg)], { type: 'image/svg+xml' })));
+    mk('PNG', 'Download this figure as PNG', () => exportPNG(svg, `rnn-${id}.png`));
+    if (CSV[id]) mk('CSV', 'Download the simulation data as CSV', () => download(`rnn-${id}-data.csv`, new Blob([CSV[id]()], { type: 'text/csv' })));
+  });
+}
+
+/* ============================ Page chrome ============================ */
+function initChrome() {
+  // theme
+  const btn = document.getElementById('themeBtn'), root = document.documentElement;
+  let saved = null; try { saved = localStorage.getItem('rnn-theme'); } catch (e) {}
+  const apply = th => { root.dataset.theme = th; btn.setAttribute('aria-pressed', th === 'dark'); btn.textContent = th === 'dark' ? '◑ Light' : '◐ Dark'; };
+  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  btn.addEventListener('click', () => { const th = root.dataset.theme === 'dark' ? 'light' : 'dark'; apply(th); try { localStorage.setItem('rnn-theme', th); } catch (e) {} });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  // toc
+  const heads = [...document.querySelectorAll('main h2[id]')].filter(h => h.id !== 'abs-h');
+  for (const ol of [document.getElementById('tocSide'), document.getElementById('tocInline')]) {
+    const add = (id, label) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = label; a.dataset.t = id; li.appendChild(a); ol.appendChild(li); };
+    add('abstract', 'Abstract');
+    heads.forEach(h => add(h.id, h.textContent.replace(/^(\d+)/, '$1 ')));
+  }
+  const links = [...document.querySelectorAll('nav.toc a')], prog = document.getElementById('progress'), side = document.querySelector('.toc-side'), hero = document.querySelector('header.hero');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    const de = document.documentElement, max = de.scrollHeight - de.clientHeight, f = max > 0 ? de.scrollTop / max : 0;
+    prog.style.width = (f * 100).toFixed(2) + '%'; prog.setAttribute('aria-valuenow', Math.round(f * 100));
+    let cur = 'abstract';
+    for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h.id;
+    links.forEach(a => a.classList.toggle('active', a.dataset.t === cur));
+    side.classList.toggle('show', hero.getBoundingClientRect().bottom < 90);
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  // copyable equations
+  document.querySelectorAll('.eq[data-tex]').forEach(eq => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy TeX'; b.setAttribute('aria-label', 'Copy equation as LaTeX');
+    b.addEventListener('click', () => {
+      const tex = eq.dataset.tex;
+      const done = () => toast('LaTeX copied to clipboard');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tex).then(done, () => fallback());
+      else fallback();
+      function fallback() { const ta = document.createElement('textarea'); ta.value = tex; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } ta.remove(); }
+    });
+    eq.appendChild(b);
+    eq.setAttribute('role', 'math'); eq.setAttribute('aria-label', eq.textContent.replace('copy TeX', '').trim());
+  });
+}
+/* ============================ Figure 1: read your sentence ============================ */
+function initFig1() {
+  const fig = document.getElementById('fig1'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f1');
+  const H = 4, D = 3, CY = 210, HW = 46;
+  const root = S(svg, 'g');
+  let N, toks, model, XS, cells, hE, hEs, loop, loopLbl, h0, h0Arrow, tail, sharedLbl, h0x, warn = '';
+  const prm = bindParams(fig, {}, key => { if (key === 'vals') { st.refresh(0); return; } setup(); st.pause(); st.goTo(Math.min(st.k, COUNT() - 1), { animate: false }); });
+  function hashStr(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function setup() {
+    let w = String(prm.P.text).trim().split(/\s+/).filter(Boolean);
+    warn = '';
+    if (w.length < 2) { warn = 'Type at least two words. Showing an example instead.'; w = ['the', 'cat', 'sat', 'on', 'mats']; }
+    if (w.length > 6) { warn = `Only the first 6 of your ${w.length} words are shown.`; w = w.slice(0, 6); }
+    toks = w; N = w.length;
+    const r = mulberry(prm.P.seed * 7919 + 13), g = () => Train.gauss(r);
+    const Wxh = [...Array(H)].map(() => [...Array(D)].map(() => g() * 0.9));
+    const Whh = [...Array(H)].map(() => [...Array(H)].map(() => g() * 0.75));
+    const b = [...Array(H)].map(() => g() * 0.1);
+    const X = toks.map(tk => { const rr = mulberry(hashStr(tk.toLowerCase())); return [...Array(D)].map(() => Train.gauss(rr)); });
+    const Hs = [new Array(H).fill(0)];
+    for (let t = 0; t < N; t++) {
+      const hp = Hs[t], hn = [];
+      for (let i = 0; i < H; i++) { let z = b[i]; for (let j = 0; j < D; j++) z += Wxh[i][j] * X[t][j]; for (let j = 0; j < H; j++) z += Whh[i][j] * hp[j]; hn.push(Math.tanh(z)); }
+      Hs.push(hn);
+    }
+    model = { X, Hs };
+    const sp = N > 1 ? Math.min(190, 740 / (N - 1)) : 0, x0 = 480 - sp * (N - 1) / 2;
+    XS = i => x0 + sp * i; h0x = x0 - HW - 34;
+    build();
+  }
+  function build() {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    const gE = S(root, 'g'), gC = S(root, 'g');
+    loop = S(gE, 'path', { d: `M${480 + HW},182 C${550 + HW},182 ${550 + HW},240 ${484 + HW},240`, class: 'ln', 'marker-end': AH('f') });
+    loopLbl = T(gE, 556 + HW, 216, 'memory loop', 'tm');
+    h0 = S(gE, 'g');
+    S(h0, 'circle', { cx: h0x, cy: CY, r: 17, class: 'box' }); T(h0, h0x, CY + 5, 'h_0', 't tser', { 'text-anchor': 'middle', 'font-size': 14 });
+    T(h0, h0x, CY + 36, 'empty', 'tm ts', { 'text-anchor': 'middle' });
+    h0Arrow = S(gE, 'line', { x1: h0x + 18, y1: CY, x2: XS(0) - HW - 2, y2: CY, class: 'ln', 'marker-end': AH('f') });
+    tail = S(gE, 'g');
+    S(tail, 'line', { x1: XS(N - 1) + HW, y1: CY, x2: XS(N - 1) + HW + 32, y2: CY, class: 'lnm', 'marker-end': AH('m') });
+    hE = []; hEs = [];
+    for (let i = 0; i < N - 1; i++) {
+      hEs.push(S(gE, 'line', { class: 'sw', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0 }));
+      hE.push(S(gE, 'line', { class: 'ln', 'marker-end': AH('f') }));
+    }
+    cells = [];
+    for (let i = 0; i < N; i++) {
+      const c = {};
+      c.inA = S(gC, 'line', { class: 'ln', 'marker-end': AH('f') });
+      c.outA = S(gC, 'line', { class: 'ln', 'marker-end': AH('f') });
+      c.inS = S(gC, 'line', { class: 'sw', 'stroke-width': 5, opacity: 0, 'stroke-linecap': 'round' });
+      c.outS = S(gC, 'line', { class: 'sw', 'stroke-width': 5, opacity: 0, 'stroke-linecap': 'round' });
+      c.g = S(gC, 'g');
+      c.halo = S(c.g, 'rect', { x: -HW - 6, y: -56, width: 2 * HW + 12, height: 112, rx: 12, class: 'fhl', opacity: 0 });
+      c.box = S(c.g, 'rect', { x: -HW, y: -50, width: 2 * HW, height: 100, rx: 8, class: 'box' });
+      S(c.g, 'line', { x1: -38, x2: 38, y1: 8, y2: 8, class: 'grid' });
+      c.lbl = T(c.g, -38, -32, 'h_1', 'tm tser', { 'font-size': 14 });
+      c.bars = [...Array(H)].map((_, j) => S(c.g, 'rect', { x: -33 + j * 18, width: 12, y: 8, height: 0, class: 'fh', rx: 1.5 }));
+      c.inG = S(gC, 'g');
+      c.inC = S(c.inG, 'circle', { r: 21, class: 'fb sx', 'stroke-width': 1.8 });
+      c.inT = T(c.inG, 0, 5, 'x_1', 't tser', { 'text-anchor': 'middle' });
+      c.tok = T(gC, 0, 414, '', 't', { 'text-anchor': 'middle', 'font-weight': 600 });
+      c.vec = T(gC, 0, 437, '', 'tm mono', { 'text-anchor': 'middle', 'font-size': 11 });
+      c.outG = S(gC, 'g');
+      S(c.outG, 'circle', { r: 21, class: 'fb' });
+      c.outFill = S(c.outG, 'circle', { r: 21, class: 'fy', opacity: 0 });
+      c.outC = S(c.outG, 'circle', { r: 21, class: 'nofill sy', 'stroke-width': 1.8 });
+      c.outT = T(c.outG, 0, 5, 'y_1', 't tser', { 'text-anchor': 'middle' });
+      cells.push(c);
+    }
+    sharedLbl = T(root, 480, 22, 'The same weights are used in every box', 'fw', { 'text-anchor': 'middle', 'font-weight': 600, 'font-size': 15, opacity: 0 });
+  }
+  const COUNT = () => N + 3;
+  function state(k) {
+    const n = COUNT(), u = k === 0 ? 0 : 1, last = k === n - 1, t = k >= 2 && !last ? k - 1 : (last ? N : 0);
+    return {
+      u, shared: last ? 1 : 0,
+      rev: [...Array(N)].map((_, i) => (i < t ? 1 : 0)),
+      act: [...Array(N)].map((_, i) => (k >= 2 && !last && i === t - 1 ? 1 : 0)),
+      H: model.Hs.slice(1).map(h => h.slice())
+    };
+  }
+  const short = (v, d) => '[' + v.map(x => fmt(x, d).replace(/^(−?)0\./, '$1.')).join(' ') + ']';
+  function draw(s) {
+    const u = s.u, folded = u < 0.5, fc = Math.floor((N - 1) / 2);
+    loop.setAttribute('opacity', 1 - u); loopLbl.setAttribute('opacity', 1 - u);
+    h0.setAttribute('opacity', u); h0Arrow.setAttribute('opacity', u); tail.setAttribute('opacity', u * u);
+    const cx = i => 480 + (XS(i) - 480) * u;
+    for (let i = 0; i < N; i++) {
+      const c = cells[i], x = cx(i), op = i === fc ? 1 : clamp(u * 1.4 - 0.2, 0, 1);
+      const a = (s.act[i] || 0), rv = (s.rev[i] || 0);
+      c.g.setAttribute('transform', `translate(${x},${CY})`); c.g.setAttribute('opacity', op);
+      c.halo.setAttribute('opacity', a);
+      c.box.setAttribute('stroke-width', 1.5 + 1.5 * a); c.box.style.stroke = a > 0.5 ? 'var(--c-h)' : '';
+      setMath(c.lbl, folded ? 'h_t' : `h_${i + 1}`);
+      for (let j = 0; j < H; j++) {
+        const v = (s.H[i] ? s.H[i][j] : 0) * rv, hgt = Math.abs(v) * 32;
+        c.bars[j].setAttribute('y', v >= 0 ? 8 - hgt : 8); c.bars[j].setAttribute('height', Math.max(0.0001, hgt));
+        c.bars[j].setAttribute('opacity', v >= 0 ? 1 : 0.55);
+      }
+      for (const [ln, y1, y2] of [[c.inA, 352, 263], [c.outA, 157, 79]]) { ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.setAttribute('y1', y1); ln.setAttribute('y2', y2); ln.setAttribute('opacity', op); ln.setAttribute('stroke-width', 1.5 + 1.2 * a); }
+      for (const [ln, y1, y2] of [[c.inS, 350, 266], [c.outS, 155, 82]]) { ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.setAttribute('y1', y1); ln.setAttribute('y2', y2); ln.setAttribute('opacity', 0.35 * s.shared); }
+      c.inG.setAttribute('transform', `translate(${x},375)`); c.inG.setAttribute('opacity', op);
+      c.inC.setAttribute('stroke-width', 1.8 + 1.5 * a);
+      setMath(c.inT, folded ? 'x_t' : `x_${i + 1}`);
+      const tk = toks[i].length > 11 ? toks[i].slice(0, 10) + '…' : toks[i];
+      c.tok.setAttribute('x', x); c.tok.textContent = folded ? '' : `“${tk}”`; c.tok.setAttribute('opacity', op);
+      c.vec.setAttribute('x', x); c.vec.textContent = (prm.P.vals && !folded && rv > 0.01) ? short(model.Hs[i + 1], 1) : ''; c.vec.setAttribute('opacity', rv);
+      c.outG.setAttribute('transform', `translate(${x},55)`); c.outG.setAttribute('opacity', op);
+      c.outFill.setAttribute('opacity', 0.22 * rv); c.outC.setAttribute('stroke-width', 1.8 + 1.5 * a);
+      setMath(c.outT, folded ? 'y_t' : `y_${i + 1}`);
+    }
+    for (let i = 0; i < N - 1; i++) {
+      const x1 = cx(i) + HW + 2, x2 = cx(i + 1) - HW - 2, op = clamp(u * u, 0, 1), a = s.act[i + 1] || 0;
+      for (const ln of [hE[i], hEs[i]]) { ln.setAttribute('x1', x1); ln.setAttribute('x2', x2); ln.setAttribute('y1', CY); ln.setAttribute('y2', CY); }
+      hE[i].setAttribute('opacity', op); hE[i].setAttribute('stroke-width', 1.5 + 1.5 * a); hE[i].style.stroke = a > 0.5 ? 'var(--c-h)' : '';
+      hEs[i].setAttribute('opacity', 0.35 * s.shared);
+    }
+    const a0 = s.act[0] || 0; h0Arrow.setAttribute('stroke-width', 1.5 + 1.5 * a0); h0Arrow.style.stroke = a0 > 0.5 ? 'var(--c-h)' : '';
+    sharedLbl.setAttribute('opacity', s.shared);
+  }
+  function text(k) {
+    const n = COUNT(), w = warn ? ` <b>${warn}</b>` : '';
+    if (k === 0) return { h: 'An RNN is one box with a loop', p: 'The box reads an input <b>x</b>, updates its memory <b>h</b>, and produces an output <b>y</b>. The loop means that the memory is fed back in at the next step.' + w };
+    if (k === 1) return { h: 'Unroll the loop', p: `For a sentence of ${N} words we draw ${N} copies of the box, one per word, joined by memory arrows. The memory starts out empty (all zeros).` + w };
+    if (k === n - 1) return { h: 'One set of weights, reused', p: `All ${N} boxes are the same box with the same weights. The final memory <span class="mono">${short(model.Hs[N], 2)}</span> is a summary of the whole sentence: it depends on every word, but only through the memory chain.` + w };
+    const t = k - 1;
+    return { h: `Step ${t}: read “${toks[t - 1]}”`, p: `The word becomes the numbers <span class="mono">${short(model.X[t - 1], 2)}</span>. The box mixes them with the previous memory <span class="mono">${short(model.Hs[t - 1], 2)}</span> to get the new memory <span class="mono">${short(model.Hs[t], 2)}</span>.` + w };
+  }
+  setup();
+  const st = new Stepper(fig, { count: COUNT, state, draw, text, dwell: 2400, onReset: () => { prm.reset(); setup(); } });
+  return st;
+}
+/* ============================ Figure 2: memory mixer ============================ */
+function initFig2() {
+  const fig = document.getElementById('fig2'), svg = fig.querySelector('svg');
+  const T12 = 12, X0 = 90, X1 = 900, IY = 95, IA = 48, MY = 305, MA = 88;
+  const cxs = t => X0 + (t - 0.5) * (X1 - X0) / T12; // t = 1..12
+  let xs = [], ms = [], R = 1.2;
+  const prm = bindParams(fig, { keep: v => fmt(v), listen: v => fmt(v) }, key => {
+    if (key === 'pat' || key === 'seed') makePattern();
+    compute(); st.refresh(key === 'pat' || key === 'seed' ? 250 : 0);
+  });
+  function makePattern() {
+    const p = prm.P.pat, r = mulberry(prm.P.seed * 97 + 3);
+    xs = [...Array(T12)].map((_, i) => {
+      if (p === 'blip') return i === 0 ? 1 : 0;
+      if (p === 'two') return i === 0 ? 1 : i === 6 ? -1 : 0;
+      if (p === 'steady') return 0.5;
+      if (p === 'alt') return i % 2 ? -0.6 : 0.6;
+      return Math.round((r() * 2 - 1) * 20) / 20;
+    });
+  }
+  function compute() {
+    const { keep, listen, squash } = prm.P; ms = [0];
+    for (let t = 1; t <= T12; t++) { const z = keep * ms[t - 1] + listen * xs[t - 1]; ms.push(squash ? Math.tanh(z) : z); }
+    R = squash ? 1.2 : Math.max(1.2, Math.min(1e6, Math.max(...ms.map(Math.abs)) * 1.1));
+    drawStatic();
+  }
+  // ---------- scene ----------
+  const band = S(svg, 'rect', { y: 30, height: 380, width: (X1 - X0) / T12, class: 'fhl', opacity: 0, rx: 6 });
+  T(svg, X0, 22, 'input  x  (click or drag the bars)', 't', { 'font-weight': 600, 'font-size': 14 });
+  S(svg, 'rect', { x: X0, y: IY - IA - 6, width: X1 - X0, height: 2 * IA + 12, class: 'nofill sm' });
+  S(svg, 'line', { x1: X0, x2: X1, y1: IY, y2: IY, class: 'lnm' });
+  T(svg, X0 - 8, IY - IA + 4, '+1', 'tm ts', { 'text-anchor': 'end' }); T(svg, X0 - 8, IY + 4, '0', 'tm ts', { 'text-anchor': 'end' }); T(svg, X0 - 8, IY + IA + 4, '−1', 'tm ts', { 'text-anchor': 'end' });
+  const bars = [], btxt = [];
+  for (let t = 1; t <= T12; t++) {
+    bars.push(S(svg, 'rect', { x: cxs(t) - 16, width: 32, class: 'fx', rx: 2 }));
+    btxt.push(T(svg, cxs(t), 0, '', 'tm ts mono', { 'text-anchor': 'middle', 'font-size': 11 }));
+  }
+  const hit = S(svg, 'rect', { x: X0, y: IY - IA - 6, width: X1 - X0, height: 2 * IA + 12, fill: 'transparent', class: 'hit', style: 'cursor:ns-resize' });
+  T(svg, X0, 192, 'memory  h  after each step', 't', { 'font-weight': 600, 'font-size': 14 });
+  S(svg, 'rect', { x: X0, y: MY - MA - 10, width: X1 - X0, height: 2 * MA + 20, class: 'nofill sm' });
+  const gGrid = S(svg, 'g');
+  const mline = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6, 'stroke-linejoin': 'round' });
+  const dots = [], dtxt = [];
+  for (let t = 0; t <= T12; t++) {
+    dots.push(S(svg, 'circle', { r: t === 0 ? 4.5 : 6, class: t === 0 ? 'fb sh' : 'fh', 'stroke-width': 2 }));
+    dtxt.push(T(svg, 0, 0, '', 't mono', { 'text-anchor': 'middle', 'font-size': 11.5 }));
+  }
+  for (let t = 1; t <= T12; t++) T(svg, cxs(t), 428, `step ${t}`, 'tm ts', { 'text-anchor': 'middle' });
+  const mx = t => (t === 0 ? X0 : cxs(t)), my = v => MY - clamp(v, -R, R) / R * MA;
+  function drawStatic() {
+    while (gGrid.firstChild) gGrid.removeChild(gGrid.firstChild);
+    S(gGrid, 'line', { x1: X0, x2: X1, y1: MY, y2: MY, class: 'lnm' });
+    const ticks = prm.P.squash ? [1, -1] : [R / 1.1, -R / 1.1];
+    for (const v of ticks) { S(gGrid, 'line', { x1: X0, x2: X1, y1: my(v), y2: my(v), class: 'grid', 'stroke-dasharray': '3 4' }); T(gGrid, X0 - 8, my(v) + 4, (v > 0 ? '+' : '') + (Math.abs(v) >= 100 ? v.toExponential(0) : fmt(v, Math.abs(v) >= 10 ? 0 : 1)), 'tm ts', { 'text-anchor': 'end' }); }
+    T(gGrid, X0 - 8, MY + 4, '0', 'tm ts', { 'text-anchor': 'end' });
+    for (let t = 1; t <= T12; t++) {
+      const v = xs[t - 1], hgt = Math.abs(v) * IA;
+      bars[t - 1].setAttribute('y', v >= 0 ? IY - hgt : IY); bars[t - 1].setAttribute('height', Math.max(0.5, hgt));
+      btxt[t - 1].setAttribute('y', v >= 0 ? IY + 14 : IY - 6); btxt[t - 1].textContent = v === 0 ? '' : fmt(v, 2);
+    }
+  }
+  let dragging = false;
+  const setBar = e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const t = clamp(Math.floor((p.x - X0) / ((X1 - X0) / T12)), 0, T12 - 1);
+    xs[t] = Math.round(clamp((IY - p.y) / IA, -1, 1) * 20) / 20;
+    compute(); st.refresh(0);
+  };
+  hit.addEventListener('pointerdown', e => { dragging = true; hit.setPointerCapture(e.pointerId); setBar(e); });
+  hit.addEventListener('pointermove', e => { if (dragging) setBar(e); });
+  hit.addEventListener('pointerup', () => (dragging = false)); hit.addEventListener('pointercancel', () => (dragging = false));
+
+  const COUNT = T12 + 2;
+  function state(k) { return { k: Math.min(k, T12), fin: k === T12 + 1 ? 1 : 0 }; }
+  function draw(s) {
+    const k = clamp(s.k, 0, T12), kk = Math.floor(k), f = k - kk, pts = [];
+    for (let t = 0; t <= T12; t++) {
+      const vis = t <= kk ? 1 : (t === kk + 1 ? f : 0);
+      const x = mx(t), y = my(ms[t]);
+      dots[t].setAttribute('cx', x); dots[t].setAttribute('cy', y); dots[t].setAttribute('opacity', vis > 0.02 ? 1 : 0);
+      dots[t].setAttribute('r', t === kk && t > 0 && !s.fin ? 8 : (t === 0 ? 4.5 : 6));
+      dtxt[t].setAttribute('x', x); dtxt[t].setAttribute('y', ms[t] >= 0 ? y - 12 : y + 22);
+      dtxt[t].textContent = t > 0 && t <= kk ? (Math.abs(ms[t]) >= 1000 ? ms[t].toExponential(1) : fmt(ms[t], 2)) : '';
+      if (t <= kk) pts.push(x + ',' + y);
+    }
+    if (kk < T12 && f > 0) { const a = [mx(kk), my(ms[kk])], b = [mx(kk + 1), my(ms[kk + 1])]; pts.push((a[0] + (b[0] - a[0]) * f) + ',' + (a[1] + (b[1] - a[1]) * f)); }
+    mline.setAttribute('points', pts.join(' '));
+    for (let t = 1; t <= T12; t++) bars[t - 1].setAttribute('opacity', t <= kk || s.fin ? 1 : 0.35);
+    if (kk >= 1 && !s.fin) { band.setAttribute('x', X0 + (kk - 1) * (X1 - X0) / T12); band.setAttribute('opacity', 1); } else band.setAttribute('opacity', 0);
+  }
+  function text(k) {
+    const { keep, listen, squash } = prm.P;
+    if (k === 0) return { h: 'Start with an empty memory', p: `The memory begins at 0. At every step the box computes <b>new memory = ${squash ? 'squash(' : ''}keep × old memory + listen × input${squash ? ')' : ''}</b> with keep = ${fmt(keep)} and listen = ${fmt(listen)}.` };
+    if (k <= T12) {
+      const z = keep * ms[k - 1] + listen * xs[k - 1];
+      const big = v => (Math.abs(v) >= 1000 ? v.toExponential(2) : fmt(v, 2));
+      return { h: `Step ${k}`, p: `<span class="mono">${squash ? 'squash(' : ''}${fmt(keep)} × ${big(ms[k - 1])} + ${fmt(listen)} × ${fmt(xs[k - 1])}${squash ? `) = squash(${big(z)})` : ''} = ${big(ms[k])}</span>. ${xs[k - 1] === 0 ? 'There is no new input, so the memory only changes because of <b>keep</b>.' : 'The new input is mixed into the memory.'}${squash && Math.abs(z) > 1.5 ? ' The squash keeps the memory below 1.' : ''}` };
+    }
+    let peak = 0, pt = 0; ms.forEach((v, t) => { if (Math.abs(v) > Math.abs(peak)) { peak = v; pt = t; } });
+    const end = ms[T12];
+    let tip;
+    if (!squash && keep > 1 && Math.abs(end) > 5) tip = `Without squashing and with keep &gt; 1, the memory grows every step: it <b>explodes</b> to ${Math.abs(end) >= 1000 ? end.toExponential(1) : fmt(end, 1)}.`;
+    else if (keep < 0.6) tip = 'With a small <b>keep</b> value the memory fades quickly. This RNN only “remembers” the last few inputs.';
+    else if (keep >= 0.9) tip = 'With <b>keep</b> close to 1, old inputs fade slowly and are remembered for many steps.';
+    else tip = 'Try changing <b>keep</b> to see how quickly the memory fades.';
+    return { h: 'After 12 steps', p: `The final memory is ${fmt(end, 2)}; its largest value was ${fmt(peak, 2)} at step ${pt}. ${tip}` };
+  }
+  makePattern(); compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 1200, dur: 500, onReset: () => { prm.reset(); makePattern(); compute(); } });
+  return st;
+}
+/* ============================ Figure 3: fading learning signal ============================ */
+function initFig3() {
+  const fig = document.getElementById('fig3'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f3');
+  const WORDS = ['yesterday', 'my', 'friend', 'and', 'I', 'watched', 'a', 'really', 'great', 'film'], N = WORDS.length;
+  const X = i => 70 + i * 91, MY = 78, BY = 330, BH = 180;
+  let xs, ms, infl, pct, avgFactor;
+  const prm = bindParams(fig, { keep: v => fmt(v), listen: v => fmt(v) }, () => { compute(); st.refresh(0); });
+  function compute() {
+    const { keep, listen, seed } = prm.P, r = mulberry(seed * 131 + 9);
+    xs = WORDS.map(() => Math.round((r() * 1.6 - 0.8) * 100) / 100);
+    ms = [0]; for (let t = 1; t <= N; t++) ms.push(Math.tanh(keep * ms[t - 1] + listen * xs[t - 1]));
+    infl = new Array(N); let prod = 1, logSum = 0;
+    for (let i = N; i >= 1; i--) {
+      infl[i - 1] = listen * (1 - ms[i] * ms[i]) * prod;
+      const fct = keep * (1 - ms[i] * ms[i]); if (i > 1) logSum += Math.log(Math.abs(fct) + 1e-300);
+      prod *= fct;
+    }
+    avgFactor = Math.exp(logSum / (N - 1));
+    pct = infl.map(v => Math.abs(v) / Math.abs(infl[N - 1]) * 100);
+  }
+  // ---------- scene ----------
+  T(svg, 20, 30, 'memory', 'tm', { 'font-weight': 600 });
+  const nodes = [], lit = [], ring = [], fwdE = [], backE = [];
+  for (let i = 0; i < N; i++) {
+    if (i) { fwdE.push(S(svg, 'line', { x1: X(i - 1) + 17, x2: X(i) - 19, y1: MY, y2: MY, class: 'lnm', 'marker-end': AH('m') })); backE.push(S(svg, 'line', { x1: X(i) - 17, x2: X(i - 1) + 19, y1: MY + 0.01, y2: MY, class: 'sg', 'stroke-width': 3.2, 'marker-end': AH('g'), opacity: 0 })); }
+    S(svg, 'line', { x1: X(i), x2: X(i), y1: 360, y2: MY + 18, class: 'grid', 'stroke-dasharray': '3 4' });
+    nodes.push(S(svg, 'circle', { cx: X(i), cy: MY, r: 15, class: 'fb sm', 'stroke-width': 1.3 }));
+    lit.push(S(svg, 'circle', { cx: X(i), cy: MY, r: 15, class: 'fh', opacity: 0 }));
+    ring.push(S(svg, 'circle', { cx: X(i), cy: MY, r: 19, class: 'nofill sg', 'stroke-width': 2.4, opacity: 0 }));
+  }
+  const inj = S(svg, 'g');
+  S(inj, 'line', { x1: X(N - 1) + 50, x2: X(N - 1) + 22, y1: MY, y2: MY, class: 'sg', 'stroke-width': 2.4, 'marker-end': AH('g') });
+  T(inj, X(N - 1) + 4, MY - 26, 'learning signal starts at the final memory', 'ts fg', { 'text-anchor': 'end', 'font-weight': 600 });
+  S(svg, 'line', { x1: 30, x2: 930, y1: BY, y2: BY, class: 'lnm' });
+  S(svg, 'line', { x1: 30, x2: 930, y1: BY - BH, y2: BY - BH, class: 'grid', 'stroke-dasharray': '3 4' });
+  T(svg, 30, BY - BH - 6, '100% = influence of the last word', 'tm ts');
+  const bars = [], ptxt = [], words = [], wv = [];
+  for (let i = 0; i < N; i++) {
+    bars.push(S(svg, 'rect', { x: X(i) - 20, width: 40, y: BY, height: 0, class: 'fg', rx: 2, opacity: 0.88 }));
+    ptxt.push(T(svg, X(i), BY - 6, '', 't mono', { 'text-anchor': 'middle', 'font-size': 12 }));
+    words.push(T(svg, X(i), 362, `“${WORDS[i]}”`, 't', { 'text-anchor': 'middle', 'font-weight': 600, 'font-size': 14 }));
+    wv.push(T(svg, X(i), 384, '', 'tm ts mono', { 'text-anchor': 'middle' }));
+  }
+  for (let i = 0; i < N; i++) wv[i].setAttribute('y', 406);
+  const COUNT = N + 2;
+  function state(k) {
+    const front = k === 0 ? N + 1 : Math.max(1, N + 1 - k); // words with index >= front-1 revealed
+    return { fwd: 1, rev: [...Array(N)].map((_, i) => (k >= 1 && i + 1 >= front ? 1 : 0)), inj: k >= 1 ? 1 : 0, pct: pct.slice() };
+  }
+  function draw(s) {
+    for (let i = 0; i < N; i++) {
+      lit[i].setAttribute('opacity', 0.85); ring[i].setAttribute('opacity', s.rev[i] || 0);
+      const rv = s.rev[i] || 0, p = Math.min(100, s.pct[i]) * rv, h = p / 100 * BH;
+      bars[i].setAttribute('y', BY - h); bars[i].setAttribute('height', Math.max(0.001, h));
+      ptxt[i].setAttribute('y', BY - h - 7);
+      ptxt[i].textContent = rv > 0.5 ? (s.pct[i] >= 10 ? Math.round(s.pct[i]) + '%' : s.pct[i] >= 0.1 ? s.pct[i].toFixed(1) + '%' : '<0.1%') : '';
+      wv[i].textContent = 'x = ' + fmt(xs[i], 2);
+    }
+    for (let i = 0; i < N - 1; i++) backE[i].setAttribute('opacity', Math.min(s.rev[i] || 0, s.rev[i + 1] || 0));
+    inj.setAttribute('opacity', s.inj);
+  }
+  function text(k) {
+    const { keep } = prm.P;
+    if (k === 0) return { h: 'Read the sentence', p: `The one-number RNN from Figure 2 reads all ${N} words from left to right (keep = ${fmt(keep)}). Each word has been given a value between −0.8 and 0.8 (bottom row).` };
+    if (k === COUNT - 1) {
+      const p1 = pct[0];
+      return { h: 'Summary', p: `Each step backwards multiplies the signal by about <b>${fmt(avgFactor, 2)}</b> (keep × the slope of the squash). After ${N - 1} steps, the first word has <b>${p1 >= 0.1 ? fmt(p1, 1) + '%' : 'less than 0.1%'}</b> of the last word's influence. ${avgFactor < 0.9 ? 'Learning a link between “yesterday” and the end of the sentence would be very hard: this is the <b>vanishing gradient</b>.' : avgFactor > 1.1 ? 'The signal grows as it goes back: an <b>exploding gradient</b>, which makes training unstable.' : 'The signal stays roughly the same size, so the first word still matters. That is the balance that LSTMs are designed to achieve.'}` };
+    }
+    const i = N - k;
+    return { h: `Signal reaches word ${i + 1}: “${WORDS[i]}”`, p: `This word changes the final memory ${pct[i] >= 0.1 ? fmt(pct[i], 1) + '%' : 'less than 0.1%'} as much as the last word does. ${k === 1 ? 'The last word is the reference (100%).' : 'Every step backwards weakens the signal a little more.'}` };
+  }
+  compute();
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 1300, dur: 500, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 4: next-letter predictor ============================ */
+function initFig4() {
+  const fig = document.getElementById('fig4'), svg = fig.querySelector('svg');
+  const CORPORA = {
+    days: { text: 'monday tuesday wednesday thursday friday saturday sunday ', prefix: 'thu' },
+    count: { text: 'one two three four five six seven eight nine ten ', prefix: 'sev' },
+    months: { text: 'january february march april may june july august september october november december ', prefix: 'ju' }
+  };
+  const NCK = 30, PER = 10, B = 8, L = 24;
+  const customRow = fig.querySelector('.custom-row'), genOut = fig.querySelector('.gen-text'), genPre = fig.querySelector('.gen-prefix');
+  let sess, warn = '', genCount = 0;
+  const prm = bindParams(fig, { temp: v => fmt(v) }, key => {
+    if (key === 'prefix') { st.refresh(150); regen(); return; }
+    if (key === 'temp') { regen(); return; }
+    if (key === 'corpus') { customRow.hidden = prm.P.corpus !== 'custom'; const c = CORPORA[prm.P.corpus]; prm.set('prefix', c ? c.prefix : cleanText(prm.P.custom).slice(0, 3)); }
+    if (key === 'custom' && prm.P.corpus !== 'custom') return;
+    newSession(); st.k = 0; st.pause(); st.goTo(0, { animate: false });
+  });
+  fig.querySelector('[data-act="gen"]').addEventListener('click', () => { genCount++; regen(); });
+  function cleanText(s) { s = String(s).toLowerCase().replace(/\s+/g, ' ').trim(); return s ? s + ' ' : ''; }
+  function newSession() {
+    warn = '';
+    let text = prm.P.corpus === 'custom' ? cleanText(prm.P.custom) : CORPORA[prm.P.corpus].text;
+    if (text.length < 10) { warn = 'Custom text is too short (at least 10 characters). Using the days of the week instead.'; text = CORPORA.days.text; }
+    if (text.length > 300) text = text.slice(0, 300);
+    const M = CharRNN.create(text, +prm.P.H, prm.P.seed);
+    sess = { M, opt: new Train.Adam(M.P, +prm.P.lr, 1), r: Train.rngFrom(prm.P.seed * 7 + 1), snaps: [CharRNN.snapshot(M)], evals: [CharRNN.evaluate(M)] };
+    genCount = 0;
+  }
+  function ensure(k) {
+    while (sess.snaps.length <= k) {
+      for (let i = 0; i < PER; i++) { const { G } = CharRNN.batchGrad(sess.M, sess.r, B, L); sess.opt.step(sess.M.P, G); }
+      sess.snaps.push(CharRNN.snapshot(sess.M)); sess.evals.push(CharRNN.evaluate(sess.M));
+    }
+  }
+  const showCh = c => (c === ' ' ? '␣' : c);
+  function nextActual(M, prefix) {
+    const set = new Set(); if (!prefix) return set;
+    const tt = M.text + M.text;
+    for (let i = 0; i < M.text.length; i++) if (tt.startsWith(prefix, i)) set.add(tt[i + prefix.length]);
+    return set;
+  }
+  function regen() {
+    const M = sess.snaps[Math.min(st ? st.k : 0, sess.snaps.length - 1)], pre = String(prm.P.prefix).toLowerCase();
+    genPre.textContent = pre;
+    genOut.textContent = CharRNN.generate(M, pre, 80, prm.P.temp, mulberry(prm.P.seed * 1000 + genCount + 1));
+  }
+  // ---------- scene ----------
+  const P = { x0: 70, x1: 400, y0: 60, y1: 330 };
+  const px = c => P.x0 + c / NCK * (P.x1 - P.x0), py = a => P.y1 - a * (P.y1 - P.y0);
+  T(svg, P.x0, 32, 'How often the next-letter guess is right', 't', { 'font-weight': 600, 'font-size': 14.5 });
+  S(svg, 'rect', { x: P.x0, y: P.y0, width: P.x1 - P.x0, height: P.y1 - P.y0, class: 'nofill sm' });
+  for (const a of [0, 0.25, 0.5, 0.75, 1]) { S(svg, 'line', { x1: P.x0, x2: P.x1, y1: py(a), y2: py(a), class: 'grid' }); T(svg, P.x0 - 8, py(a) + 4, Math.round(a * 100) + '%', 'tm ts', { 'text-anchor': 'end' }); }
+  for (let c = 0; c <= NCK; c += 10) T(svg, px(c), P.y1 + 18, String(c * PER), 'tm ts', { 'text-anchor': 'middle' });
+  T(svg, (P.x0 + P.x1) / 2, P.y1 + 38, 'training rounds', 'tm ts', { 'text-anchor': 'middle' });
+  const accLine = S(svg, 'polyline', { class: 'nofill sh', 'stroke-width': 2.6, 'stroke-linejoin': 'round' });
+  const accDot = S(svg, 'circle', { r: 5.5, class: 'fh' });
+  const accTxt = T(svg, 0, 0, '', 't ts', { 'font-weight': 700 });
+  const title = T(svg, 470, 32, '', 't', { 'font-weight': 600, 'font-size': 14.5 });
+  const NB = 8, BX0 = 520, BX1 = 860, BY0 = 62, BHt = 30;
+  const rows = [];
+  for (let j = 0; j < NB; j++) {
+    const y = BY0 + j * (BHt + 3);
+    const g = S(svg, 'g');
+    const ch = T(g, BX0 - 14, y + BHt / 2 + 6, '', 't mono', { 'text-anchor': 'end', 'font-size': 17, 'font-weight': 700 });
+    S(g, 'rect', { x: BX0, y: y + 3, width: BX1 - BX0, height: BHt - 6, class: 'fp', rx: 3 });
+    const bar = S(g, 'rect', { x: BX0, y: y + 3, width: 0, height: BHt - 6, class: 'fy', rx: 3 });
+    const ok = S(g, 'rect', { x: BX0 - 36, y: y + 1, width: BX1 - BX0 + 36, height: BHt - 2, class: 'nofill sy', 'stroke-width': 2.2, rx: 5, opacity: 0 });
+    const pt = T(g, BX1 + 8, y + BHt / 2 + 5, '', 't mono', { 'font-size': 13 });
+    rows.push({ ch, bar, ok, pt });
+  }
+  const note = T(svg, 470, 352, '', 'tm ts');
+  const COUNT = NCK + 1;
+  function state(k) {
+    ensure(k);
+    const M = sess.snaps[k], pre = String(prm.P.prefix).toLowerCase();
+    return { k, p: CharRNN.predict(M, pre).p };
+  }
+  function draw(s) {
+    const k = clamp(s.k, 0, NCK), kk = Math.floor(k), f = k - kk, E = sess.evals, pts = [];
+    for (let c = 0; c <= kk && c < E.length; c++) pts.push(px(c) + ',' + py(E[c].acc));
+    let a = E[Math.min(kk, E.length - 1)].acc;
+    if (kk < NCK && f > 0 && E[kk + 1]) { a = E[kk].acc + (E[kk + 1].acc - E[kk].acc) * f; pts.push(px(k) + ',' + py(a)); }
+    accLine.setAttribute('points', pts.join(' ')); accDot.setAttribute('cx', px(k)); accDot.setAttribute('cy', py(a));
+    accTxt.setAttribute('x', Math.min(px(k) + 8, P.x1 - 40)); accTxt.setAttribute('y', py(a) - 10); accTxt.textContent = Math.round(a * 100) + '%';
+    const M = sess.M, pre = String(prm.P.prefix).toLowerCase(), act = nextActual(M, pre);
+    title.textContent = pre ? `After reading “${pre}”, the next letter is…` : 'With nothing read yet, the first letter is…';
+    const order = s.p.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).slice(0, NB);
+    order.forEach(([v, i], j) => {
+      const r = rows[j]; r.ch.textContent = showCh(M.chars[i]); r.bar.setAttribute('width', Math.max(0.5, v * (BX1 - BX0)));
+      r.pt.textContent = (v * 100).toFixed(v >= 0.1 ? 0 : 1) + '%'; r.ok.setAttribute('opacity', act.has(M.chars[i]) ? 1 : 0);
+    });
+    const unknown = [...new Set(pre.split('').filter(c => !(c in M.idx)))];
+    note.textContent = unknown.length ? `Letters not in the training text are skipped: ${unknown.map(showCh).join(' ')}` : (act.size ? `Green outline = what really follows “${pre}” in the training text (␣ = space).` : (pre ? `“${pre}” never appears in the training text, so there is no single right answer.` : ''));
+  }
+  function text(k) {
+    const E = sess.evals[k], M = sess.snaps[k], pre = String(prm.P.prefix).toLowerCase(), p = CharRNN.predict(M, pre).p;
+    let best = 0; p.forEach((v, i) => { if (v > p[best]) best = i; });
+    const w = warn ? ` <b>${warn}</b>` : '';
+    if (k === 0) return { h: 'Before training', p: `The training text has ${M.text.length} characters and ${M.V} different symbols. The untrained network's guesses are almost random: right only ${Math.round(E.acc * 100)}% of the time. Press ▶ to train.` + w };
+    const done = E.acc >= 0.95 ? ' It has now learned the text almost perfectly.' : '';
+    return { h: `After ${k * PER} training rounds`, p: `Correct next-letter guesses: <b>${Math.round(E.acc * 100)}%</b>. After “${pre}”, its top guess is “${showCh(M.chars[best])}” (${Math.round(p[best] * 100)}%).${done} Try generating text at different stages of training.` + w };
+  }
+  CSV.fig4 = () => { let s = `# char-RNN: text="${sess.M.text}",hidden=${prm.P.H},lr=${prm.P.lr},seed=${prm.P.seed},batch=${B},snippet=${L}\ncheckpoint,training_rounds,accuracy,loss\n`; sess.evals.forEach((e, c) => { s += `${c},${c * PER},${e.acc},${e.loss}\n`; }); return s; };
+  let st = null;
+  newSession();
+  st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 350, dur: 350, onReset: () => { prm.reset(); customRow.hidden = true; newSession(); } });
+  const origGo = st.goTo.bind(st);
+  st.goTo = (k, o) => { origGo(k, o); regen(); };
+  regen();
+  return st;
+}
+/* ============================ Figure 5: LSTM cell ============================ */
+function initFig5() {
+  const fig = document.getElementById('fig5'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f5');
+  const prm = bindParams(fig, { x: v => fmt(v), h: v => fmt(v), c: v => fmt(v), bf: v => fmt(v, 1) }, () => { compute(); st.refresh(); });
+  const Wt = { i: [1.2, -0.3, 0], g: [1.5, 0.6, 0], o: [0.8, 0.7, 0.2], f: [0.5, 0.4, null] };
+  const sg = z => 1 / (1 + Math.exp(-z));
+  let V;
+  function cellStep(x, h, c, bf) {
+    const f = sg(Wt.f[0] * x + Wt.f[1] * h + bf), i = sg(Wt.i[0] * x + Wt.i[1] * h + Wt.i[2]);
+    const g = Math.tanh(Wt.g[0] * x + Wt.g[1] * h + Wt.g[2]), o = sg(Wt.o[0] * x + Wt.o[1] * h + Wt.o[2]);
+    const cn = f * c + i * g, tc = Math.tanh(cn), hn = o * tc;
+    return { f, i, g, o, fc: f * c, ig: i * g, c: cn, tc, h: hn };
+  }
+  function compute() {
+    const { x, h, c, bf } = prm.P, s = cellStep(x, h, c, bf);
+    const prod = [1]; let hh = h, cc = c, P = 1;
+    for (let t = 0; t < 40; t++) { const o = cellStep(x, hh, cc, bf); P *= o.f; prod.push(P); hh = o.h; cc = o.c; }
+    const half = prod.findIndex(p => p < 0.5);
+    V = Object.assign(s, { prod, half, x, hp: h, cp: c });
+  }
+  compute();
+  // ---------- scene ----------
+  S(svg, 'rect', { x: 170, y: 46, width: 620, height: 326, rx: 18, class: 'boxp' });
+  T(svg, 780, 66, 'LSTM cell', 'tm ts', { 'text-anchor': 'end', 'font-weight': 600 });
+  const G = {}; for (const n of ['in', 'f', 'i', 'c', 'o', 'h', 'inset']) G[n] = S(svg, 'g');
+  const flowLines = { in: [], f: [], i: [], c: [], o: [], h: [] };
+  const L = (grp, d, cls, w, mk) => { const p = S(G[grp], 'path', { d, class: 'nofill ' + cls, 'stroke-width': w, 'marker-end': mk ? AH(mk) : null }); flowLines[grp].push(p); return p; };
+  const op = (grp, x, y, sym) => { S(G[grp], 'circle', { cx: x, cy: y, r: 14, class: 'fb sf', 'stroke-width': 1.5 }); T(G[grp], x, y + 5.5, sym, 't', { 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 600 }); };
+  const gate = (grp, x, y, sym, w = 56, name) => { const r = S(G[grp], 'rect', { x: x - w / 2, y: y - 17, width: w, height: 34, rx: 6, class: 'fb sw', 'stroke-width': 1.8 }); T(G[grp], x, y + 5, sym, 't', { 'text-anchor': 'middle', 'font-weight': 600 }); if (name) { const wd = name.length * 7.6 + 8; S(G[grp], 'rect', { x: x - wd / 2, y: y + 21, width: wd, height: 14, class: 'fp' }); } if (name) T(G[grp], x, y + 32, name, 'fw', { 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700 }); return r; };
+  // inputs
+  const cellLeft = L('in', 'M80,100 H284', 'sc', 4, 'c');
+  L('in', 'M80,330 H230 V302', 'sh', 2, null);
+  L('in', 'M230,428 V332', 'sx', 2, null);
+  S(G.in, 'circle', { cx: 230, cy: 330, r: 3.5, class: 'ff' });
+  L('in', 'M230,300 H620', 'sf', 1.6, null);
+  const tCp = T(G.in, 84, 86, '', 't', { 'font-size': 14 }), tHp = T(G.in, 84, 318, '', 't', { 'font-size': 14 }), tX = T(G.in, 240, 432, '', 't', { 'font-size': 14 });
+  // forget
+  L('f', 'M300,300 V268', 'sf', 1.6, 'f'); gate('f', 300, 250, 'σ', 56, 'FORGET'); L('f', 'M300,232 V116', 'sw', 1.8, 'w'); op('f', 300, 100, '×');
+  const cellMid = L('f', 'M314,100 H429', 'sc', 4, 'c');
+  const tF = T(G.f, 308, 214, '', 't fw', { 'font-size': 14, 'font-weight': 600 }), tFC = T(G.f, 372, 88, '', 't', { 'text-anchor': 'middle', 'font-size': 14 });
+  // input gate & candidate
+  L('i', 'M400,300 V268', 'sf', 1.6, 'f'); gate('i', 400, 250, 'σ', 56, 'INPUT'); L('i', 'M400,232 V170 H429', 'sw', 1.8, 'w');
+  L('i', 'M490,300 V268', 'sf', 1.6, 'f'); gate('i', 490, 250, 'tanh', 60, 'NEW INFO'); L('i', 'M490,232 V170 H461', 'sw', 1.8, 'w');
+  op('i', 445, 170, '×'); L('i', 'M445,156 V116', 'sw', 1.8, 'w');
+  const tI = T(G.i, 406, 214, '', 't fw', { 'font-size': 14, 'font-weight': 600 }), tG = T(G.i, 496, 214, '', 't fw', { 'font-size': 14, 'font-weight': 600 }), tIG = T(G.i, 455, 141, '', 't', { 'font-size': 14 });
+  // cell update
+  op('c', 445, 100, '+'); const cellRight = L('c', 'M459,100 H878', 'sc', 4, 'c');
+  const tC = T(G.c, 876, 86, '', 't', { 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600 });
+  // output gate
+  L('o', 'M620,300 V268', 'sf', 1.6, 'f'); gate('o', 620, 250, 'σ', 56, 'OUTPUT'); L('o', 'M648,250 H684', 'sw', 1.8, 'w');
+  const tO = T(G.o, 620, 222, '', 't fw', { 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 });
+  // hidden output
+  L('h', 'M720,100 V158', 'sc', 2, 'c'); S(G.h, 'circle', { cx: 720, cy: 100, r: 3.5, class: 'fc' });
+  const tb = S(G.h, 'rect', { x: 690, y: 160, width: 60, height: 30, rx: 15, class: 'fb sf', 'stroke-width': 1.5 }); T(G.h, 720, 180, 'tanh', 't', { 'text-anchor': 'middle', 'font-size': 14 });
+  L('h', 'M720,190 V234', 'sf', 1.6, 'f'); op('h', 720, 250, '×');
+  L('h', 'M720,264 V330 H878', 'sh', 2.4, 'h');
+  const tTC = T(G.h, 682, 180, '', 't', { 'font-size': 14, 'text-anchor': 'end' }), tH = T(G.h, 876, 318, '', 't', { 'text-anchor': 'end', 'font-size': 14, 'font-weight': 600 });
+  // inset
+  const IX0 = 330, IX1 = 800, IY0 = 420, IY1 = 520, ix = t => IX0 + t / 40 * (IX1 - IX0), iy = v => IY1 - v * (IY1 - IY0);
+  S(G.inset, 'rect', { x: IX0, y: IY0, width: IX1 - IX0, height: IY1 - IY0, class: 'nofill sm' });
+  S(G.inset, 'line', { x1: IX0, x2: IX1, y1: iy(0.5), y2: iy(0.5), class: 'grid', 'stroke-dasharray': '3 4' });
+  T(G.inset, IX0, IY0 - 8, 'How much of the original memory survives (forget gates multiplied together)', 't', { 'font-size': 13.5, 'font-weight': 600 });
+  T(G.inset, IX0 - 6, iy(1) + 4, '1', 'tm ts', { 'text-anchor': 'end' }); T(G.inset, IX0 - 6, iy(0.5) + 4, '½', 'tm ts', { 'text-anchor': 'end' }); T(G.inset, IX0 - 6, iy(0) + 4, '0', 'tm ts', { 'text-anchor': 'end' });
+  T(G.inset, IX1, IY1 + 16, 't = 40', 'tm ts', { 'text-anchor': 'end' }); T(G.inset, IX0, IY1 + 16, '0', 'tm ts');
+  const prodLine = S(G.inset, 'polyline', { class: 'nofill sc', 'stroke-width': 2.4 });
+  const halfMark = S(G.inset, 'line', { y1: IY0, y2: IY1, class: 'sc', 'stroke-dasharray': '3 3', 'stroke-width': 1.2 });
+  const tHalf = T(G.inset, IX1 - 6, IY0 + 18, '', 'tm ts', { 'text-anchor': 'end' });
+
+  const ORDER = ['in', 'f', 'i', 'c', 'o', 'h'];
+  const COUNT = 7;
+  function state(k) {
+    const o = {};
+    ORDER.forEach((n, j) => { o[n] = k === 6 ? 1 : j < k ? 0.55 : j === k ? 1 : 0.13; });
+    return { op: o, inset: k === 6 ? 1 : 0.45, hw: k === 6 ? 1 : 0, prod: V.prod.slice() };
+  }
+  function draw(s, k) {
+    for (const n of ORDER) G[n].setAttribute('opacity', s.op[n]);
+    G.inset.setAttribute('opacity', s.inset);
+    const cur = k < 6 ? ORDER[k] : null;
+    for (const n of ORDER) for (const p of flowLines[n]) p.classList.toggle('flow', n === cur && !REDUCED);
+    for (const p of [cellLeft, cellMid, cellRight]) { p.setAttribute('stroke-width', 4 + 3 * s.hw); p.classList.toggle('flow', s.hw > 0.5 && !REDUCED); }
+    setMath(tCp, `c_{t−1} = ${fmt(V.cp)}`); setMath(tHp, `h_{t−1} = ${fmt(V.hp)}`); setMath(tX, `x_t = ${fmt(V.x)}`);
+    tF.textContent = `f = ${fmt(V.f, 3)}`; tI.textContent = `i = ${fmt(V.i, 3)}`; tG.textContent = `g = ${fmt(V.g, 3)}`; tO.textContent = `o = ${fmt(V.o, 3)}`;
+    tFC.textContent = `f·c = ${fmt(V.fc, 3)}`; tIG.textContent = `i·g = ${fmt(V.ig, 3)}`;
+    setMath(tC, `c_t = ${fmt(V.c, 3)}`); tTC.textContent = `tanh c = ${fmt(V.tc, 3)}`; setMath(tH, `h_t = ${fmt(V.h, 3)}`);
+    prodLine.setAttribute('points', s.prod.map((p, t) => ix(t).toFixed(1) + ',' + iy(clamp(p, 0, 1)).toFixed(1)).join(' '));
+    if (V.half > 0) { halfMark.setAttribute('x1', ix(V.half)); halfMark.setAttribute('x2', ix(V.half)); halfMark.setAttribute('opacity', 1); tHalf.textContent = `falls below ½ after ${V.half} steps`; }
+    else { halfMark.setAttribute('opacity', 0); tHalf.textContent = `stays above ½ for all 40 steps (∏f = ${fmt(V.prod[40], 3)})`; }
+  }
+  function text(k) {
+    const v = V;
+    switch (k) {
+      case 0: return { h: 'Three things come in', p: `The <b>memory belt</b> c = ${fmt(v.cp)} (top), the <b>previous output</b> h = ${fmt(v.hp)} (bottom left) and the new <b>input</b> x = ${fmt(v.x)} (bottom). All gates look at h and x together.` };
+      case 1: return { h: 'Forget gate: how much to keep?', p: `The forget gate outputs f = ${fmt(v.f, 2)}, a number between 0 and 1. The old memory is multiplied by it: ${fmt(v.cp)} × ${fmt(v.f, 2)} = ${fmt(v.fc, 2)}. Close to 1 means “keep”; close to 0 means “erase”.` };
+      case 2: return { h: 'Input gate and new information: what to write?', p: `The network proposes new information g = ${fmt(v.g, 2)}, and the input gate i = ${fmt(v.i, 2)} decides how much of it to write: ${fmt(v.i, 2)} × ${fmt(v.g, 2)} = ${fmt(v.ig, 2)}.` };
+      case 3: return { h: 'Update the memory by adding', p: `New memory = kept memory + written information = ${fmt(v.fc, 2)} + ${fmt(v.ig, 2)} = <b>${fmt(v.c, 2)}</b>. Adding, rather than squashing the memory again, is what lets it survive many steps.` };
+      case 4: return { h: 'Output gate: how much to show?', p: `The output gate o = ${fmt(v.o, 2)} decides how much of the memory is shown to the rest of the network at this step.` };
+      case 5: return { h: 'Produce the output', p: `Output h = o × squash(memory) = ${fmt(v.o, 2)} × ${fmt(v.tc, 2)} = <b>${fmt(v.h, 2)}</b>. Both the new memory and this output are passed on to the next step.` };
+      default: return { h: 'Why the memory lasts', p: `Along the top belt the memory is only multiplied by the forget gate (${fmt(v.f, 2)} here) at each step. The lower plot shows what remains after 40 steps with this input: ${fmt(v.prod[40] * 100, 1)}%. Move the <b>forget-gate bias</b> slider up to keep memories for longer.` };
+    }
+  }
+  const st = new Stepper(fig, { count: () => COUNT, state, draw, text, dwell: 2600, onReset: () => { prm.reset(); compute(); } });
+  return st;
+}
+/* ============================ Figure 6: live training ============================ */
+function initFig6() {
+  const fig = document.getElementById('fig6'), svg = fig.querySelector('svg'), status = fig.querySelector('.status');
+  const NCK = 40, PER = 25, BATCH = 32;
+  let sess = null, visible = false, bgTimer = null;
+  const prm = bindParams(fig, { T: v => String(v) }, () => { newSession(); st.pause(); st.goTo(0, { animate: false }); });
+  fig.querySelector('[data-act="newseed"]').addEventListener('click', () => { prm.set('seed', 1 + Math.floor(Math.random() * 9998)); newSession(); st.pause(); st.goTo(0, { animate: false }); });
+  function newSession() {
+    const T = prm.P.T, H = +prm.P.H, lr = +prm.P.lr, seed = prm.P.seed;
+    const mk = kind => { const r = Train.rngFrom(seed); const M = kind === 'rnn' ? Train.initRNN(r, H) : Train.initLSTM(r, H, 1); return { M, opt: new Train.Adam(M.P, lr, 1) }; };
+    sess = { T, H, lr, seed, rnn: mk('rnn'), lstm: mk('lstm'), data: Train.rngFrom(seed * 31 + 5), test: Train.makeBatch(Train.rngFrom(seed * 17 + 3), 256, T), hist: [] };
+    sess.nP = { rnn: Train.countParams(sess.rnn.M), lstm: Train.countParams(sess.lstm.M) };
+    evalPush(0);
+    scheduleBg();
+  }
+  function evalPush(it) {
+    const e1 = Train.evaluate(sess.rnn.M, sess.test, sess.T), e2 = Train.evaluate(sess.lstm.M, sess.test, sess.T);
+    sess.hist.push({ it, rnn: e1, lstm: e2 });
+  }
+  function advance() {
+    for (let i = 0; i < PER; i++) {
+      const b = Train.makeBatch(sess.data, BATCH, sess.T);
+      for (const m of [sess.rnn, sess.lstm]) { const { G } = Train.gradBatch(m.M, b, sess.T); m.opt.step(m.M.P, G); }
+    }
+    evalPush(sess.hist.length * PER);
+  }
+  function ensure(k) { while (sess.hist.length <= k) advance(); updStatus(); }
+  function updStatus() { const n = sess.hist.length - 1; status.textContent = n >= NCK ? 'training complete (1,000 rounds)' : `prepared ${n * PER} / ${NCK * PER} training rounds`; }
+  function scheduleBg() {
+    clearTimeout(bgTimer);
+    const s0 = sess;
+    const tick = () => { if (sess !== s0) return; if (sess.hist.length <= NCK && visible) { advance(); updStatus(); } if (sess.hist.length <= NCK) bgTimer = setTimeout(tick, visible ? 15 : 400); };
+    bgTimer = setTimeout(tick, 60); updStatus();
+  }
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '300px' }).observe(fig);
+  else visible = true;
+
+  // ---------- scene ----------
+  const P1 = { x0: 80, x1: 440, y0: 50, y1: 360 }, P2 = { x0: 570, x1: 930, y0: 50, y1: 360 };
+  const LMIN = -4, LMAX = 0.5;
+  const px = (P, it) => P.x0 + it / (NCK * PER) * (P.x1 - P.x0);
+  const lyL = v => P1.y0 + (LMAX - clamp(Math.log10(Math.max(v, 1e-9)), LMIN, LMAX)) / (LMAX - LMIN) * (P1.y1 - P1.y0);
+  const lyA = v => P2.y1 - clamp(v, 0, 1) * (P2.y1 - P2.y0);
+  function frame(P, title, yticks, yfmt, yfun) {
+    S(svg, 'rect', { x: P.x0, y: P.y0, width: P.x1 - P.x0, height: P.y1 - P.y0, class: 'nofill sm' });
+    for (const v of yticks) { S(svg, 'line', { x1: P.x0, x2: P.x1, y1: yfun(v), y2: yfun(v), class: 'grid' }); const t = S(svg, 'text', { x: P.x0 - 8, y: yfun(v) + 4, class: 'tm ts', 'text-anchor': 'end' }); t.innerHTML = ''; yfmt(t, v); }
+    for (let it = 0; it <= 1000; it += 200) { S(svg, 'line', { x1: px(P, it), x2: px(P, it), y1: P.y1, y2: P.y1 + 5, class: 'lnm' }); T(svg, px(P, it), P.y1 + 20, String(it), 'tm ts', { 'text-anchor': 'middle' }); }
+    T(svg, (P.x0 + P.x1) / 2, P.y1 + 40, 'training rounds', 'tm ts', { 'text-anchor': 'middle' });
+    T(svg, P.x0, P.y0 - 14, title, 't', { 'font-weight': 600, 'font-size': 14.5 });
+  }
+  frame(P1, 'Test error (log scale, lower is better)', [-4, -3, -2, -1, 0], (t, v) => { t.textContent = '10'; const s = S(t, 'tspan', { dy: '-0.6em', 'font-size': '75%' }); s.textContent = String(v).replace('-', '−'); }, v => lyL(Math.pow(10, v)));
+  frame(P2, 'Test accuracy (higher is better)', [0, 0.25, 0.5, 0.75, 1], (t, v) => { t.textContent = Math.round(v * 100) + '%'; }, lyA);
+  S(svg, 'line', { x1: P1.x0, x2: P1.x1, y1: lyL(Math.LN2), y2: lyL(Math.LN2), class: 'sf', 'stroke-dasharray': '5 4', 'stroke-width': 1.2, opacity: 0.6 });
+  T(svg, P1.x0 + 6, lyL(Math.LN2) - 6, 'random guessing', 'tm ts');
+  S(svg, 'line', { x1: P2.x0, x2: P2.x1, y1: lyA(0.5), y2: lyA(0.5), class: 'sf', 'stroke-dasharray': '5 4', 'stroke-width': 1.2, opacity: 0.6 });
+  T(svg, P2.x0 + 6, lyA(0.5) + 16, 'random guessing (50%)', 'tm ts');
+  const cur1 = S(svg, 'line', { y1: P1.y0, y2: P1.y1, class: 'lnm', 'stroke-dasharray': '3 3' }), cur2 = S(svg, 'line', { y1: P2.y0, y2: P2.y1, class: 'lnm', 'stroke-dasharray': '3 3' });
+  const lines = {}, heads = {};
+  for (const m of ['rnn', 'lstm']) {
+    const cls = m === 'rnn' ? 'h' : 'c';
+    lines[m] = [S(svg, 'polyline', { class: 'nofill s' + cls, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }), S(svg, 'polyline', { class: 'nofill s' + cls, 'stroke-width': 2.4, 'stroke-linejoin': 'round' })];
+    heads[m] = [S(svg, 'circle', { r: 5, class: 'f' + cls }), S(svg, 'circle', { r: 5, class: 'f' + cls })];
+  }
+  const tagR = T(svg, 0, 0, 'RNN', 'ts fh', { 'font-weight': 700 }), tagL = T(svg, 0, 0, 'LSTM', 'ts fc', { 'font-weight': 700 });
+
+  function state(k) { return { k }; }
+  function draw(s) {
+    const k = clamp(s.k, 0, sess.hist.length - 1), i0 = Math.floor(k), f = k - i0, H = sess.hist;
+    const pt = (m, key, i) => H[i][m][key];
+    const at = (m, key) => (i0 < H.length - 1 && f > 0 ? pt(m, key, i0) + (pt(m, key, i0 + 1) - pt(m, key, i0)) * f : pt(m, key, i0));
+    const itNow = (i0 + (i0 < H.length - 1 ? f : 0)) * PER;
+    for (const m of ['rnn', 'lstm']) {
+      const a = [], b = [];
+      for (let i = 0; i <= i0; i++) { a.push(px(P1, H[i].it) + ',' + lyL(pt(m, 'loss', i))); b.push(px(P2, H[i].it) + ',' + lyA(pt(m, 'acc', i))); }
+      const L = at(m, 'loss'), A = at(m, 'acc');
+      a.push(px(P1, itNow) + ',' + lyL(L)); b.push(px(P2, itNow) + ',' + lyA(A));
+      lines[m][0].setAttribute('points', a.join(' ')); lines[m][1].setAttribute('points', b.join(' '));
+      heads[m][0].setAttribute('cx', px(P1, itNow)); heads[m][0].setAttribute('cy', lyL(L));
+      heads[m][1].setAttribute('cx', px(P2, itNow)); heads[m][1].setAttribute('cy', lyA(A));
+    }
+    for (const c of [cur1, cur2]) { const P = c === cur1 ? P1 : P2; c.setAttribute('x1', px(P, itNow)); c.setAttribute('x2', px(P, itNow)); }
+    // end tags beside heads on the accuracy panel, de-collided
+    let yr = lyA(at('rnn', 'acc')), yl = lyA(at('lstm', 'acc'));
+    if (Math.abs(yr - yl) < 14) { if (yr <= yl) { yr -= 7; yl += 7; } else { yr += 7; yl -= 7; } }
+    const xt = Math.min(px(P2, itNow) + 9, P2.x1 - 38);
+    tagR.setAttribute('x', xt); tagR.setAttribute('y', yr - 7); tagL.setAttribute('x', xt); tagL.setAttribute('y', yl + 16);
+  }
+  const pct = v => Math.round(v * 100) + '%';
+  const lf = v => (v < 0.001 ? v.toExponential(1).replace('e-', '×10<sup>−') + '</sup>' : fmt(v, 3));
+  function text(k) {
+    const H = sess.hist[Math.min(k, sess.hist.length - 1)], r = H.rnn, l = H.lstm;
+    if (k === 0) return { h: 'Before training', p: `Remember a coin flip for T = ${sess.T} steps. Memory size ${sess.H}: the plain RNN has ${sess.nP.rnn} weights and the LSTM ${sess.nP.lstm}. Both start by guessing (RNN ${pct(r.acc)}, LSTM ${pct(l.acc)} correct on 256 test sequences). Press ▶ to train.` };
+    let verdict;
+    if (r.acc >= 0.95 && l.acc >= 0.95) verdict = 'Both networks now remember the coin flip.';
+    else if (l.acc >= 0.95) verdict = r.acc < 0.6 ? 'Only the LSTM has learned it. The plain RNN is still guessing, most likely because its learning signal fades over the long delay.' : 'The LSTM has learned it; the plain RNN is still improving.';
+    else if (r.acc >= 0.95) verdict = 'With this seed the plain RNN learned first. At this delay, success depends on luck for both networks.';
+    else verdict = 'Neither network has worked out the trick yet.';
+    return { h: `After ${H.it} training rounds`, p: `<b>Plain RNN</b>: ${pct(r.acc)} correct · <b>LSTM</b>: ${pct(l.acc)} correct. ${verdict}` };
+  }
+  CSV.fig6 = () => { let s = `# delayed recall: T=${sess.T},hidden=${sess.H},lr=${sess.lr},seed=${sess.seed},batch=${BATCH},clip=1,optimizer=Adam\ncheckpoint,iteration,rnn_loss,rnn_acc,lstm_loss,lstm_acc\n`; sess.hist.forEach((h, i) => { s += `${i},${h.it},${h.rnn.loss},${h.rnn.acc},${h.lstm.loss},${h.lstm.acc}\n`; }); return s; };
+  newSession();
+  const st = new Stepper(fig, { count: () => NCK + 1, state, draw, text, dwell: 450, dur: 450, beforeStep: k => ensure(k), onReset: () => { prm.reset(); newSession(); } });
+  return st;
+}
+/* ============================ Figure 7: architectures ============================ */
+function initFig7() {
+  const fig = document.getElementById('fig7'), svg = fig.querySelector('svg');
+  const AH = arrowDefs(svg, 'f7');
+  const root = S(svg, 'g');
+  const prm = bindParams(fig, {}, () => { build(); st.pause(); st.goTo(0, { animate: false }); });
+  let SC;
+  const Y = { out: 62, hb: 140, h: 205, in: 322 };
+  function scenario(name) {
+    const nodes = {}, edges = {}, steps = [];
+    const node = (id, kind, x, y, label, sub) => (nodes[id] = { id, kind, x, y, label, sub });
+    const edge = (id, a, b, opt = {}) => (edges[id] = Object.assign({ id, a, b }, opt));
+    const xs = (n, x0 = 95, x1 = 865) => [...Array(n)].map((_, i) => (n === 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0) / (n - 1)));
+    const step = (ids, h, p) => steps.push({ ids, h, p });
+    if (name === 'm2o' || name === 'm2m') {
+      const toks = name === 'm2o' ? ['this', 'movie', 'was', 'truly', 'great'] : ['the', 'dog', 'barks', 'loudly', '.'];
+      const tags = ['DET', 'NOUN', 'VERB', 'ADV', 'PUNCT'], X = xs(5);
+      toks.forEach((tk, i) => {
+        node('x' + i, 'in', X[i], Y.in, `x_${i + 1}`, tk); node('h' + i, 'hid', X[i], Y.h, `h_${i + 1}`);
+        edge('ex' + i, 'x' + i, 'h' + i); if (i) edge('eh' + i, 'h' + (i - 1), 'h' + i);
+        if (name === 'm2m') { node('y' + i, 'out', X[i], Y.out, `y_${i + 1}`, tags[i]); edge('ey' + i, 'h' + i, 'y' + i); }
+      });
+      if (name === 'm2o') { node('y', 'out', X[4], Y.out, 'y', 'positive'); edge('ey', 'h4', 'y'); }
+      toks.forEach((tk, i) => step(['x' + i, 'ex' + i, 'h' + i, i ? 'eh' + i : null].concat(name === 'm2m' ? ['y' + i, 'ey' + i] : []), `t = ${i + 1}: read “${tk}”`,
+        name === 'm2o' ? `h<sub>${i + 1}</sub> folds “${tk}” into the running summary. No output is produced yet.` : `h<sub>${i + 1}</sub> is computed from x<sub>${i + 1}</sub> and h<sub>${i}</sub>, and a tag (${tags[i]}) is emitted immediately. It can only use the words up to and including “${tk}”.`));
+      if (name === 'm2o') step(['y', 'ey'], 'Classify from the final state', 'Only h<sub>5</sub>, a summary of the whole review, feeds the classifier. The learning signal must travel back through all five steps to reach the early words.');
+      else step([], 'All tags emitted', 'One output per input, produced in lockstep. Each tag can only use the words so far. Switch to the bidirectional set-up to see how later words can help.');
+    } else if (name === 'o2m') {
+      const outs = ['a', 'dog', 'on', 'the', 'grass'], X = xs(5);
+      node('x0', 'in', X[0], Y.in, 'v', 'image features');
+      outs.forEach((w, i) => {
+        node('h' + i, 'hid', X[i], Y.h, `h_${i + 1}`); node('y' + i, 'out', X[i], Y.out, `y_${i + 1}`, `“${w}”`);
+        edge('ey' + i, 'h' + i, 'y' + i); if (i) { edge('eh' + i, 'h' + (i - 1), 'h' + i); edge('fb' + i, 'y' + (i - 1), 'h' + i, { dashed: true, curve: true }); }
+      });
+      edge('ex0', 'x0', 'h0');
+      outs.forEach((w, i) => step(i === 0 ? ['x0', 'ex0', 'h0', 'y0', 'ey0'] : ['eh' + i, 'fb' + i, 'h' + i, 'y' + i, 'ey' + i], i === 0 ? 'Condition on one vector' : `t = ${i + 1}: generate “${w}”`,
+        i === 0 ? 'A single input (for example, a CNN image embedding) initialises the recurrence, and the first word is sampled from y<sub>1</sub>.' : `The previous word “${outs[i - 1]}” is fed back (dashed) together with h<sub>${i}</sub>; the network then emits “${w}”. Generation is autoregressive.`));
+      step([], 'Caption complete', 'Generation stops when an end-of-sequence token is produced. The same loop, conditioned on nothing at all, is an unconditional language model.');
+    } else if (name === 's2s') {
+      const src = ['the', 'cat', 'sat', '⟨eos⟩'], din = ['⟨bos⟩', 'le', 'chat', "s'assit"], dout = ['le', 'chat', "s'assit", '⟨eos⟩'];
+      const XE = xs(4, 75, 405), XD = xs(4, 555, 885);
+      src.forEach((tk, i) => { node('ex' + i, 'in', XE[i], Y.in, `x_${i + 1}`, tk); node('eh' + i, 'hid', XE[i], Y.h, `h_${i + 1}`); edge('eex' + i, 'ex' + i, 'eh' + i); if (i) edge('eeh' + i, 'eh' + (i - 1), 'eh' + i); });
+      din.forEach((tk, i) => {
+        node('dx' + i, 'in', XD[i], Y.in, '', tk); node('dh' + i, 'hid2', XD[i], Y.h, `s_${i + 1}`); node('dy' + i, 'out', XD[i], Y.out, '', dout[i]);
+        edge('ddx' + i, 'dx' + i, 'dh' + i); edge('ddy' + i, 'dh' + i, 'dy' + i);
+        if (i) { edge('ddh' + i, 'dh' + (i - 1), 'dh' + i); edge('dfb' + i, 'dy' + (i - 1), 'dx' + i, { dashed: true, curve: 'down' }); }
+      });
+      edge('ctx', 'eh3', 'dh0', { label: 'context c = h_4', ctx: true });
+      src.forEach((tk, i) => step(['ex' + i, 'eex' + i, 'eh' + i, i ? 'eeh' + i : null], `Encoder t = ${i + 1}: read “${tk}”`, `The encoder RNN updates its state with “${tk}”. It produces no outputs; its only job is to summarise the source.`));
+      din.forEach((tk, i) => step(['dx' + i, 'ddx' + i, 'dh' + i, 'dy' + i, 'ddy' + i].concat(i ? ['ddh' + i, 'dfb' + i] : ['ctx']), i === 0 ? 'Decoder starts from the context' : `Decoder t = ${i + 1}`,
+        i === 0 ? 'The final encoder state, a fixed-size vector, initialises the decoder (a second RNN with its own weights). Given ⟨bos⟩ it predicts “le”.' : `The previous output “${din[i]}” becomes the next input (dashed), and the decoder emits “${dout[i]}”.${i === 3 ? ' ⟨eos⟩ ends the translation.' : ''}`));
+      step([], 'The bottleneck', 'Everything the decoder knows about the source passed through one vector c. Attention (Bahdanau et al., 2015) removes this bottleneck by letting each decoder step look back at all encoder states.');
+    } else {
+      const toks = ['the', 'old', 'man', 'the', 'boat'], tags = ['DET', 'NOUN', 'VERB', 'DET', 'NOUN'], X = xs(5);
+      toks.forEach((tk, i) => {
+        node('x' + i, 'in', X[i], Y.in, `x_${i + 1}`, tk); node('f' + i, 'hid', X[i], Y.h, `h→_${i + 1}`); node('b' + i, 'hid2', X[i], Y.hb, `h←_${i + 1}`); node('y' + i, 'out', X[i], Y.out - 10, '', tags[i]);
+        edge('xf' + i, 'x' + i, 'f' + i); edge('xb' + i, 'x' + i, 'b' + i, { side: -1 }); edge('fy' + i, 'f' + i, 'y' + i, { side: 1 }); edge('by' + i, 'b' + i, 'y' + i);
+        if (i) edge('ff' + i, 'f' + (i - 1), 'f' + i); if (i < 4) edge('bb' + i, 'b' + (i + 1), 'b' + i);
+      });
+      toks.forEach((tk, i) => step(['x' + i, 'xf' + i, 'f' + i, i ? 'ff' + i : null], `Forward pass t = ${i + 1}`, `h→<sub>${i + 1}</sub> summarises “${toks.slice(0, i + 1).join(' ')}”.`));
+      for (let i = 4; i >= 0; i--) step(['xb' + i, 'b' + i, i < 4 ? 'bb' + i : null], `Backward pass t = ${i + 1}`, `h←<sub>${i + 1}</sub> summarises “${toks.slice(i).join(' ')}”, read right to left.`);
+      step(toks.map((_, i) => ['y' + i, 'fy' + i, 'by' + i]).flat(), 'Combine both directions', 'Each tag uses both memories, h→ (left context) and h← (right context). In this garden-path sentence, “man” is a <b>verb</b>, which only becomes clear from the words after it. A left-to-right-only tagger would probably call it a noun.');
+    }
+    return { nodes, edges, steps: steps.map(s => Object.assign(s, { ids: s.ids.filter(Boolean) })) };
+  }
+  function anchor(n, dir) {
+    if (n.kind === 'in' || n.kind === 'out') return { x: n.x + 21 * dir.x, y: n.y + 21 * dir.y };
+    return { x: n.x + 32 * dir.x, y: n.y + 21 * dir.y };
+  }
+  const els = {};
+  function build() {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    SC = scenario(prm.P.sc);
+    const gE = S(root, 'g'), gN = S(root, 'g');
+    for (const id in SC.edges) {
+      const e = SC.edges[id], a = SC.nodes[e.a], b = SC.nodes[e.b];
+      let d, cls = 'ln', mk = 'f';
+      const ox = (e.side || 0) * 12;
+      if (e.curve === true) { const p = anchor(a, { x: 0.7, y: 0.7 }), q = anchor(b, { x: -1, y: 0 }); d = `M${p.x},${p.y} C${p.x + 30},${p.y + 60} ${q.x - 40},${q.y - 40} ${q.x},${q.y}`; }
+      else if (e.curve === 'down') { const p = anchor(a, { x: 1, y: 0 }), q = anchor(b, { x: -0.7, y: -0.7 }); const mx = (p.x + q.x) / 2; d = `M${p.x},${p.y} C${mx + 6},${p.y} ${mx - 6},${q.y - 70} ${q.x},${q.y}`; }
+      else if (a.y === b.y) { const s = b.x > a.x ? 1 : -1, p = anchor(a, { x: s, y: 0 }), q = anchor(b, { x: -s, y: 0 }); d = `M${p.x},${p.y} L${q.x - s * 2},${q.y}`; }
+      else if (e.side) { const sd = e.side, ka = a.kind === 'in' ? 15 : 14, ya = a.kind === 'in' ? a.y - 15 : a.y - 21, yb = b.kind === 'out' ? b.y + 15 : b.y + 21; d = `M${a.x + sd * ka},${ya} C${a.x + sd * 58},${ya - 50} ${b.x + sd * 58},${yb + 50} ${b.x + sd * 15},${yb + 1}`; }
+      else { const s = b.y < a.y ? -1 : 1, p = anchor(a, { x: 0, y: s }), q = anchor(b, { x: 0, y: -s }); if (a.x === b.x) d = `M${p.x + ox},${p.y} L${q.x + ox},${q.y - s * 2}`; else d = `M${p.x},${p.y} C${p.x + 60},${p.y} ${q.x - 60},${q.y} ${q.x},${q.y}`; }
+      if (e.ctx) { cls = 'sw nofill'; mk = 'w'; }
+      if (e.dashed) { cls = 'lnm'; mk = 'm'; }
+      const g = S(gE, 'g');
+      const p = S(g, 'path', { d, class: cls, 'stroke-width': e.ctx ? 2.6 : 1.6, 'marker-end': AH(mk), 'stroke-dasharray': e.dashed ? '5 4' : null });
+      if (e.label) T(g, (a.x + b.x) / 2, Y.h - 30, e.label, 'ts fw tser', { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14 });
+      els[id] = { g, p, e };
+    }
+    for (const id in SC.nodes) {
+      const n = SC.nodes[id], g = S(gN, 'g', { transform: `translate(${n.x},${n.y})` });
+      let halo;
+      if (n.kind === 'in' || n.kind === 'out') {
+        halo = S(g, 'circle', { r: 27, class: 'fhl', opacity: 0 });
+        S(g, 'circle', { r: 21, class: 'fb ' + (n.kind === 'in' ? 'sx' : 'sy'), 'stroke-width': 2 });
+        if (n.label) T(g, 0, 5, n.label, 't tser', { 'text-anchor': 'middle', 'font-size': 14 });
+        if (n.sub) T(g, 0, n.kind === 'in' ? 42 : -30, n.sub, n.kind === 'in' ? 't' : 't fy', { 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 });
+      } else {
+        halo = S(g, 'rect', { x: -38, y: -27, width: 76, height: 54, rx: 12, class: 'fhl', opacity: 0 });
+        S(g, 'rect', { x: -32, y: -21, width: 64, height: 42, rx: 8, class: 'fb ' + (n.kind === 'hid' ? 'sh' : 'sw'), 'stroke-width': 2 });
+        T(g, 0, 5, n.label, 't tser', { 'text-anchor': 'middle', 'font-size': 14 });
+      }
+      els[id] = { g, halo, n };
+    }
+    if (prm.P.sc === 's2s') { T(root, 240, 392, 'ENCODER', 'tm ts', { 'text-anchor': 'middle', 'font-weight': 700, 'letter-spacing': '0.1em' }); T(root, 720, 392, 'DECODER', 'tm ts', { 'text-anchor': 'middle', 'font-weight': 700, 'letter-spacing': '0.1em' }); }
+    if (prm.P.sc === 'bi') { T(root, 22, Y.h + 5, 'fwd', 'ts fh', { 'font-weight': 700 }); T(root, 22, Y.hb + 5, 'bwd', 'ts fw', { 'font-weight': 700 }); }
+  }
+  build();
+  function state(k) {
+    const v = {};
+    for (const id in els) v[id] = 0;
+    SC.steps.forEach((s, j) => { if (j <= k) for (const id of s.ids) v[id] = j === k ? 1 : 0.5; });
+    if (k === SC.steps.length - 1 && SC.steps[k].ids.length === 0) for (const id in els) v[id] = 0.5;
+    return { v };
+  }
+  const opac = v => (v <= 0.5 ? 0.12 + v * 0.96 : 0.6 + (v - 0.5) * 0.8);
+  function draw(s) {
+    for (const id in els) {
+      const v = s.v[id] === undefined ? 0 : s.v[id], E = els[id];
+      E.g.setAttribute('opacity', opac(v));
+      if (E.halo) E.halo.setAttribute('opacity', Math.max(0, 2 * v - 1));
+      if (E.p) { E.p.classList.toggle('flow', v > 0.9 && !REDUCED && !E.e.dashed); if (!E.e.ctx) E.p.setAttribute('stroke-width', 1.6 + 1.2 * Math.max(0, 2 * v - 1)); }
+    }
+  }
+  function text(k) { const s = SC.steps[k]; return { h: s.h, p: s.p }; }
+  const st = new Stepper(fig, { count: () => SC.steps.length, state, draw, text, dwell: 1700, onReset: () => { prm.reset(); build(); } });
+  return st;
+}
+/* ============================ Quiz ============================ */
+function initQuiz() {
+  const Q = [
+    { q: 'What is the hidden state of an RNN?', o: ['The weights of the network', 'A running memory that is updated after every input', 'The final answer of the network', 'The training data'], a: 1, e: 'The hidden state is the memory the RNN carries from step to step: a summary of everything it has read so far.' },
+    { q: 'Why can a single RNN handle sentences of any length?', o: ['It has a separate set of weights for every word position', 'It reuses the same weights at every step', 'It pads every sentence to 1,000 words', 'It reads the whole sentence at once'], a: 1, e: 'Weight sharing: the same box is applied again and again, so the number of weights does not depend on the length.' },
+    { q: 'In the memory mixer (no squash), keep = 0.5 and the memory is 1. With no new input, what is the memory after 3 steps?', o: ['0.5', '0.125', '1.5', '0'], a: 1, e: '1 × 0.5 × 0.5 × 0.5 = 0.125. Each step multiplies the memory by keep.' },
+    { q: 'What is the vanishing gradient problem?', o: ['The weights become zero after training', 'The learning signal shrinks as it travels back through many steps, so early inputs barely affect learning', 'The computer runs out of memory', 'The squash function always outputs zero'], a: 1, e: 'Each step backwards multiplies the learning signal by a factor; if it is below 1, the signal fades exponentially (Figure 3).' },
+    { q: 'In an LSTM, what does a forget-gate value close to 1 mean?', o: ['Erase the memory', 'Keep the memory', 'Show the memory as output', 'Ignore the new input'], a: 1, e: 'The old memory is multiplied by the forget gate, so a value near 1 keeps it almost unchanged.' },
+    { q: 'Why does the LSTM memory last longer than a plain RNN memory?', o: ['It has more layers', 'Its memory is updated by adding, controlled by gates, instead of being squashed at every step', 'It reads the sequence backwards', 'It uses a bigger learning rate'], a: 1, e: 'The additive memory belt lets information (and the learning signal) pass through many steps when the forget gate is open.' },
+    { q: 'Which set-up fits machine translation best?', o: ['Many-to-one', 'One-to-many', 'Encoder–decoder', 'A single feed-forward layer'], a: 2, e: 'One RNN reads the source sentence (encoder), and another writes the translation (decoder); the two sentences can have different lengths.' },
+    { q: 'In “The old man the boat”, why does a bidirectional RNN tag “man” correctly as a verb?', o: ['It is faster', 'It can use the words that come after “man”', 'It has fewer weights', 'It does not need training'], a: 1, e: 'The backward RNN reads from the end of the sentence, so the tag for “man” can depend on “the boat”.' },
+    { q: 'When generating text, what does lowering the temperature do?', o: ['Makes the text more random', 'Makes the text more predictable', 'Makes the text longer', 'Changes the training data'], a: 1, e: 'Low temperature makes the model pick its most likely letters, so the text becomes safer and more repetitive.' }
+  ];
+  const root = document.getElementById('quiz'); let answered = {}, score = 0;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'quiz-score';
+  const upd = () => { scoreEl.innerHTML = `<span>Score: ${score} / ${Q.length} (answered ${Object.keys(answered).length})</span>`; scoreEl.appendChild(resetBtn); };
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'btn'; resetBtn.textContent = 'Reset quiz';
+  resetBtn.addEventListener('click', () => { answered = {}; score = 0; root.querySelectorAll('input').forEach(i => { i.checked = false; i.disabled = false; }); root.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); root.querySelectorAll('.fb').forEach(f => (f.innerHTML = '')); upd(); });
+  Q.forEach((it, qi) => {
+    const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = `${qi + 1}. ${it.q}`; fs.appendChild(lg);
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.setAttribute('aria-live', 'polite');
+    it.o.forEach((op, oi) => {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = oi;
+      inp.addEventListener('change', () => {
+        if (answered[qi] !== undefined) return;
+        answered[qi] = oi; const ok = oi === it.a; if (ok) score++;
+        fs.querySelectorAll('input').forEach(x => (x.disabled = true));
+        fs.querySelectorAll('label')[it.a].classList.add('right'); if (!ok) lab.classList.add('wrong');
+        fb.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${it.e}`; upd();
+      });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(op)); fs.appendChild(lab);
+    });
+    fs.appendChild(fb); root.appendChild(fs);
+  });
+  root.appendChild(scoreEl); upd();
+}
+/* ============================ Boot ============================ */
+(function boot() {
+  initChrome();
+  const steppers = {};
+  [['fig1', initFig1], ['fig2', initFig2], ['fig3', initFig3], ['fig4', initFig4], ['fig5', initFig5], ['fig6', initFig6], ['fig7', initFig7]].forEach(([id, f]) => {
+    try { steppers[id] = f(); } catch (e) { console.error('Figure init failed:', id, e); }
+  });
+  try { initQuiz(); } catch (e) { console.error('Quiz init failed', e); }
+  initToolbars();
+  window.__RNN = steppers;
+})();
+</script>
+</body>
+</html>
